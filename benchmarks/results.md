@@ -2794,3 +2794,21 @@ With 30,000 distinct providers, the previous list preparation performed
 A one-off Bun array benchmark of the previous lookup pattern took 650 ms at
 that size and verified identical output order. It excluded React rendering,
 installation probes, and daemon traffic.
+
+### Revision 118 split pane drag previews
+
+Split groups compute child visibility when the layout tree or maximized pane
+changes. Drag previews reuse those results instead of recursively traversing
+the same subtrees twice per update. Group rendering also reuses the first and
+last visible child indices for the window chrome.
+
+A synthetic Bun check ran the previous and current flex calculations for
+5,000 preview sizes against a subtree with 10,000 hidden leaves preceding a
+visible leaf. Both returned the same aggregate flex. Calculation time fell
+from 127 ms to 2.3 ms in a 256 MiB scope with swap disabled. The timed loop
+excludes the one-time visibility calculation, React, and browser layout.
+
+The divider-tracking browser cases passed. Across 162 pointer moves per run,
+p95 dispatch was 12.5 ms in the earlier recording and 13.6 ms after this change.
+The p95 next-frame measurement was 16.3 ms and 17.3 ms respectively.
+These single runs show no browser-level latency improvement.
