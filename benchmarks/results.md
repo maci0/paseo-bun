@@ -78,3 +78,9 @@ one sample after a warm-up. Fixture setup is excluded from wall and CPU times.
 The million-turn rewind reached 3.61 GiB peak process RSS, including setup and
 warm-up. Opening and completing the rewind both read the full prompt history
 even though the recorded provider cut already points to the target turn.
+
+Skipping the prompt read when completing an at-target cut (`ed9e7b753`) brought
+million-turn completion from 828 ms to 12.5 ms wall time and from 829 ms to
+2.84 ms process CPU. This is one sample after warm-up, using the same disk-backed
+fixture. Opening the rewind still read the prompt history in this intermediate
+revision.
