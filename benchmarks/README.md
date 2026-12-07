@@ -10,6 +10,7 @@ machine, and sample sizes when comparing two source pins.
 ```sh
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/history.ts
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-tab-focus.ts
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-layout-persistence.ts
 PASEO_BENCH_FOCUS_HISTORY=1 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-tab-focus.ts 10000 100000 1000000
 PASEO_BENCH_TAB_LOOKUP=1 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-tab-focus.ts 1000000
 bun benchmarks/worktrees.ts

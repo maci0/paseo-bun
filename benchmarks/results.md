@@ -733,3 +733,23 @@ replacing the 207 ms full index build. A repeated lookup for an already checked
 ID remained below 0.001 ms. The production browser profile with 1,000 saved
 layouts measured median renderer task times of 3.1 ms for pointer movement,
 83.9 ms for chat switching, and 93.3 ms for workspace switching.
+
+## Saving one changed workspace layout
+
+Each saved workspace has eight tabs. The benchmark changes one focused tab per
+write and checks the serialized value. Times include validation and JSON
+encoding.
+
+| Saved workspaces | Full validation and encoding | Cached validation | Cached validation and encoding |
+| ---: | ---: | ---: | ---: |
+| 1,000 | 7.58 ms | 1.81 ms | 0.50 ms |
+| 10,000 | 90.81 ms | 43.71 ms | 8.45 ms |
+
+The existing JSON format is preserved. Assembling and writing the complete
+snapshot still grows with the catalog.
+
+The browser run with 1,000 additional saved layouts recorded median renderer
+task time of 67.7 ms for chat switches and 85.4 ms for workspace switches after
+both caches. The earlier run recorded 83.9 ms and 93.3 ms. Each run sampled
+four switches of each kind, so these figures describe the runs rather than a
+stable speedup estimate.
