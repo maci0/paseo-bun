@@ -996,3 +996,12 @@ to Git, including files in added or removed directories. It falls back to a
 global comparison for type changes and when the scan or pathspec reaches
 its limit. A regression test compares Git's pairing for identical-content
 renames with the full comparison.
+
+The next pass separated Git's raw rename pairing from patch metadata and
+raised the scan limit to 512 candidate paths. With 256 edited renames and
+ten million unrelated changes, opening the selected patch fell from 2.69 s
+to 41.50 ms. The same selected patch took 68.42 ms with 100 million unrelated
+changes. These single samples verify both the rename and its changed hunk.
+The fixture uses distinct contents for each rename source and modifies one
+line at the destination, so Git exercises similarity matching. A 257-pair
+fixture with one million changes exercised the global fallback in 287.58 ms.

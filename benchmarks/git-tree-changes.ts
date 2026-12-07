@@ -29,6 +29,7 @@ try {
   if (renamed && (!Number.isSafeInteger(renamePairs) || renamePairs < 1)) {
     throw new Error("Expected a positive rename pair count");
   }
+  const editedRenames = renamed && process.argv.includes("--edited-renames");
   const withParent = renamed || process.argv.includes("--parent");
   const renameBlob = renamed
     ? git(["hash-object", "-w", "--stdin"], "unchanged rename source\n")
@@ -47,10 +48,15 @@ try {
       (_, index) => `040000 tree ${subtree}\tdir-${index}\n`,
     ).join("");
     const extraFiles = renameBlob
-      ? Array.from(
-          { length: renamePairs },
-          (_, index) => `100644 blob ${renameBlob}\t${renamePath}-${index}.txt\n`,
-        ).join("")
+      ? Array.from({ length: renamePairs }, (_, index) => {
+          const pairBlob = editedRenames
+            ? git(
+                ["hash-object", "-w", "--stdin"],
+                `${`unchanged contents for pair ${index}\n`.repeat(12)}${content}`,
+              )
+            : renameBlob;
+          return `100644 blob ${pairBlob}\t${renamePath}-${index}.txt\n`;
+        }).join("")
       : "";
     return git(["mktree"], directories + extraFiles);
   }
@@ -78,9 +84,9 @@ try {
     if (
       file?.path !== path ||
       (renamed && (file.isNew || file.isDeleted)) ||
-      file.additions !== Number(!renamed) ||
-      file.deletions !== Number(withParent && !renamed) ||
-      file.hunks.length !== Number(!renamed)
+      file.additions !== Number(!renamed || editedRenames) ||
+      file.deletions !== Number(withParent && (!renamed || editedRenames)) ||
+      file.hunks.length !== Number(!renamed || editedRenames)
     ) {
       throw new Error("Expected the requested commit patch");
     }
@@ -90,6 +96,7 @@ try {
         withParent,
         renamed,
         renamePairs,
+        editedRenames,
         fileWallMs: performance.now() - started,
       }),
     );
