@@ -3031,3 +3031,15 @@ three runs fell from 73.5 ms to 61.8 ms for ordered pages and from 71.5 ms to
 512 MiB cap with swap disabled. The timings exclude query delivery and
 rendering. Another 10,000 generated page arrangements matched a global
 stable sort, including the order of tied rows.
+
+### Paseo Bun 0.20.1-bun.14 History revisits
+
+Reopening History reuses the ordered page index while the query cache holds
+the same page snapshot. Overlapping groups remain scoped to the mounted
+screen so sorted row copies can be reclaimed on exit.
+
+With 100 million logical rows in 500,000 generated pages, the median of
+three runs was 75.0 ms to build the index and 0.22 µs per cached lookup.
+Each run performed 100 cached lookups with zero additional row reads.
+These measurements cover index work only under a 512 MiB memory cap
+with swap disabled. Run `bun benchmarks/history-page-rows.ts 100000000 --revisit`.

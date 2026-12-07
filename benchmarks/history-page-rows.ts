@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { indexSortedHistoryPages } from "../paseo/packages/app/src/hooks/history-page-rows.ts";
+import { createCachedHistoryPageIndex, indexSortedHistoryPages } from "../paseo/packages/app/src/hooks/history-page-rows.ts";
 
 const count = Number(process.argv[2] ?? 100_000_000);
 const pageSize = 200;
@@ -31,8 +31,11 @@ const pages = Array.from(
 ) as unknown as ArrayLike<Row>[];
 const compare = (a: Row, b: Row) => b.lastActivityAt - a.lastActivityAt;
 
+const revisit = process.argv.includes("--revisit");
+assert(!revisit || !overlap);
+const getIndex = createCachedHistoryPageIndex((page: ArrayLike<Row>) => page, compare);
 const start = performance.now();
-const indexed = indexSortedHistoryPages(pages, compare);
+const indexed = revisit ? getIndex(pages) : indexSortedHistoryPages(pages, compare);
 const wallMs = performance.now() - start;
 const indexReads = reads;
 assert.equal(indexed.length, count);
@@ -57,4 +60,11 @@ if (process.argv.includes("--baseline")) {
   assert.equal(rows[seam]?.id, seam);
   assert.equal(rows.at(-1)?.id, count - 1);
 }
-console.log(JSON.stringify({ count, pages: pages.length, overlap, indexReads, wallMs, baseline }));
+let revisitMs = null;
+if (revisit) {
+  const before = performance.now();
+  for (let index = 0; index < 100; index++) assert.equal(getIndex(pages), indexed);
+  revisitMs = (performance.now() - before) / 100;
+  assert.equal(reads, indexReads + 6);
+}
+console.log(JSON.stringify({ count, pages: pages.length, overlap, indexReads, wallMs, baseline, revisitMs }));
