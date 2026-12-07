@@ -10,6 +10,7 @@ machine, and sample sizes when comparing two source pins.
 ```sh
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/history.ts
 bun benchmarks/worktrees.ts
+bun benchmarks/worktree-discovery.ts 10000000
 bun benchmarks/workspace-pages.ts
 bun benchmarks/sqlite-history.ts
 bun benchmarks/prompt-outline.ts
@@ -34,6 +35,9 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   listing paths. It also checks ownership of each checkout against one shared
   registration snapshot. Pass counts to test larger fixtures, such as
   `worktrees.ts 1200`.
+- Worktree discovery generates synthetic Git porcelain in chunks and feeds
+  the production reader. Pass `--buffered` to assemble the complete output
+  first. The benchmark excludes Git execution and checkout filesystem reads.
 - Workspace pages requests ten entries from 12, 120, and 480 workspace
   records and counts the script configuration reads needed for each page.
 - SQLite history reads tail and forward catch-up pages with two stored chunks

@@ -180,3 +180,12 @@ subprocesses, patch generation, and protocol serialization.
 In alternating runs with 5,000 real untracked files, bounding pending
 metadata reads brought median listing and single-file patch wall time from
 445–494 ms to 407–452 ms. The Git command count stayed at 20.
+
+### Streaming worktree discovery
+
+The streaming Git porcelain parser returned ten million synthetic worktree
+records in 2.82 s wall and 5.55 s process CPU. Peak RSS was 4.18 GiB,
+including retained entries and fixture chunks. It no longer buffers the
+entire Git output or allocates a token array. Filesystem checks operate in
+batches of 64. The measurement includes synthetic output generation but
+excludes Git execution, actual checkout reads, and response serialization.
