@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import pino from "../paseo/node_modules/pino/pino.js";
@@ -24,6 +24,8 @@ const timestamp = "2026-01-01T00:00:00.000Z";
 const liveAppend = process.argv.includes("--live-append");
 const pagedOnly = process.argv.includes("--paged-search");
 const search = pagedOnly || process.argv.includes("--search");
+const fixtureOption = process.argv.find((arg) => arg.startsWith("--search-fixture="));
+const fixturePath = fixtureOption?.slice("--search-fixture=".length);
 const sampleOption = process.argv.find((arg) => arg.startsWith("--search-samples="));
 const searchSamples = Number(sampleOption?.slice("--search-samples=".length) ?? 9);
 if (!Number.isSafeInteger(searchSamples) || searchSamples < 1) {
@@ -36,48 +38,60 @@ const counts = process.argv
       arg !== "--search" &&
       arg !== "--paged-search" &&
       arg !== "--live-append" &&
-      arg !== sampleOption,
+      arg !== sampleOption &&
+      arg !== fixtureOption,
   )
   .map(Number);
+if (fixtureOption && (!fixturePath || !search || liveAppend || counts.length !== 1)) {
+  throw new Error("A search fixture requires a path, a search mode, and one turn count");
+}
 for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
   if (!Number.isSafeInteger(turns) || turns <= 0) throw new Error("Expected a positive turn count");
-  const directory = turns > 10_000 ? mkdtempSync(join(tmpdir(), "paseo-sqlite-bench-")) : undefined;
+  const directory =
+    !fixturePath && turns > 10_000 ? mkdtempSync(join(tmpdir(), "paseo-sqlite-bench-")) : undefined;
+  const databasePath = fixturePath ?? (directory ? join(directory, "timeline.sqlite") : ":memory:");
+  const reuseFixture = fixturePath !== undefined && existsSync(fixturePath);
   const database = openDaemonDatabase({
-    path: directory ? join(directory, "timeline.sqlite") : ":memory:",
+    path: databasePath,
     modules: [timelineSchema],
     logger: pino({ level: "silent" }),
   });
   try {
     const backend = new SqliteTimelineBackend(database);
     const scope = { agentId: "benchmark" };
-    backend.create(scope, { epoch: "benchmark" });
-    for (let start = 0; start < turns; start += 1000) {
-      const entries = Array.from(
-        { length: Math.min(1000, turns - start) },
-        (_, offset): TimelineEntry[] => {
-          const i = start + offset;
-          return [
-            {
-              item: { type: "user_message", text: `prompt ${i}`, messageId: `prompt-${i}` },
-              turnId: String(i),
-              timestamp,
-            },
-            {
-              item: { type: "assistant_message", messageId: `answer-${i}`, text: "first " },
-              turnId: String(i),
-              timestamp,
-            },
-            {
-              item: { type: "assistant_message", messageId: `answer-${i}`, text: "second" },
-              turnId: String(i),
-              timestamp,
-            },
-          ];
-        },
-      ).flat();
-      backend.append(scope, entries);
+    if (!reuseFixture) {
+      backend.create(scope, { epoch: "benchmark" });
+      for (let start = 0; start < turns; start += 1000) {
+        const entries = Array.from(
+          { length: Math.min(1000, turns - start) },
+          (_, offset): TimelineEntry[] => {
+            const i = start + offset;
+            return [
+              {
+                item: { type: "user_message", text: `prompt ${i}`, messageId: `prompt-${i}` },
+                turnId: String(i),
+                timestamp,
+              },
+              {
+                item: { type: "assistant_message", messageId: `answer-${i}`, text: "first " },
+                turnId: String(i),
+                timestamp,
+              },
+              {
+                item: { type: "assistant_message", messageId: `answer-${i}`, text: "second" },
+                turnId: String(i),
+                timestamp,
+              },
+            ];
+          },
+        ).flat();
+        backend.append(scope, entries);
+      }
     }
-    if (backend.head(scope)?.size !== turns * 2) throw new Error("Incomplete SQLite fixture");
+    const head = backend.head(scope);
+    if (head?.epoch !== "benchmark" || head.size !== turns * 2 || head.seq !== turns * 3) {
+      throw new Error(`SQLite fixture does not contain ${turns} benchmark turns`);
+    }
     if (liveAppend) {
       const timeline = new AgentTimeline(backend);
       const times: number[] = [];
