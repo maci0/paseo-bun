@@ -2533,3 +2533,11 @@ Production browser checks passed for one-file streamed refresh, compact
 Changes reopening, and the fullscreen workspace creation retry. The
 browser ledger has 1,305 passes, 46 failures, one skip, and 106,777
 next-frame timings.
+
+### Revision 101 diff file retention
+
+Five passes over a million files with one changed file and stable path order
+took 1,508 ms before the change and 57 ms after it. The 2 GiB, swap-disabled
+Bun benchmark measured client-side structural sharing and verified that the
+updated file survived. The common case now avoids building a path index and
+allocates a replacement array only on the first changed file.
