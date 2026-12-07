@@ -1563,3 +1563,13 @@ changes update the row without rebuilding the catalog used for search.
 The browser row test verifies that a mounted workspace requests its target.
 All 81 targeted tests passed. No end-to-end timing was collected for this
 change.
+
+## Reusing query preparation across search highlights
+
+Highlighting fields for the same query now reuses its tokens and matching
+options. The cache retains one query and rebuilds its tokens when the
+query or matching policy changes. With 100,000 field evaluations using
+a typo-tolerant History query, median time fell from 113.57 ms to 95.85 ms
+across five measured runs, with identical spans. This measures span
+calculation in Bun, separately from UI painting. All 17 targeted tests
+passed.
