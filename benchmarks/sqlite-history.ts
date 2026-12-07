@@ -24,9 +24,20 @@ const timestamp = "2026-01-01T00:00:00.000Z";
 const liveAppend = process.argv.includes("--live-append");
 const pagedOnly = process.argv.includes("--paged-search");
 const search = pagedOnly || process.argv.includes("--search");
+const sampleOption = process.argv.find((arg) => arg.startsWith("--search-samples="));
+const searchSamples = Number(sampleOption?.slice("--search-samples=".length) ?? 9);
+if (!Number.isSafeInteger(searchSamples) || searchSamples < 1) {
+  throw new Error("Expected a positive search sample count");
+}
 const counts = process.argv
   .slice(2)
-  .filter((arg) => arg !== "--search" && arg !== "--paged-search" && arg !== "--live-append")
+  .filter(
+    (arg) =>
+      arg !== "--search" &&
+      arg !== "--paged-search" &&
+      arg !== "--live-append" &&
+      arg !== sampleOption,
+  )
   .map(Number);
 for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
   if (!Number.isSafeInteger(turns) || turns <= 0) throw new Error("Expected a positive turn count");
@@ -127,13 +138,14 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
       for (const [kind, query, cursor, expected] of [
         ["common", "first second", 0, Math.min(200, turns)],
         ["missing", "missing marker", 0, 0],
+        ["rare", `prompt ${turns - 1}`, 0, 1],
         ["deep-cursor", "first second", Math.max(0, turns - 10) * 3, Math.min(10, turns)],
       ] as const) {
         for (const paged of pagedOnly ? [true] : [false, true]) {
           const times: number[] = [];
           const cpu: number[] = [];
           const timerDelay: number[] = [];
-          for (let run = 0; run <= 9; run++) {
+          for (let run = 0; run <= searchSamples; run++) {
             const used = process.cpuUsage();
             const started = performance.now();
             const timer = new Promise<number>((resolve) => {
@@ -148,7 +160,8 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
             const elapsed = performance.now() - started;
             const consumed = process.cpuUsage(used);
             const delayed = await timer;
-            const expectedFirst = expected ? cursor + 3 : undefined;
+            const expectedFirst =
+              kind === "rare" ? (turns - 1) * 3 + 1 : expected ? cursor + 3 : undefined;
             if (
               result.locations.length !== expected ||
               result.locations[0]?.seq !== expectedFirst ||
@@ -166,9 +179,10 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
               kind,
               turns,
               paged,
-              wallMs: times.sort((a, b) => a - b)[4],
-              processCpuMs: cpu.sort((a, b) => a - b)[4],
-              firstTimerDelayMs: timerDelay.sort((a, b) => a - b)[4],
+              samples: searchSamples,
+              wallMs: times.sort((a, b) => a - b)[Math.floor(searchSamples / 2)],
+              processCpuMs: cpu.sort((a, b) => a - b)[Math.floor(searchSamples / 2)],
+              firstTimerDelayMs: timerDelay.sort((a, b) => a - b)[Math.floor(searchSamples / 2)],
             }),
           );
         }

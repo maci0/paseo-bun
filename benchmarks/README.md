@@ -19,6 +19,7 @@ bun benchmarks/git-tree-changes.ts 1000 10000
 bun benchmarks/git-tree-changes.ts 1000 10000 --file-only
 bun benchmarks/diff-stream.ts 10000000 --wire
 bun benchmarks/sqlite-history.ts
+bun benchmarks/sqlite-history.ts 10000000 --paged-search --search-samples=3
 bun benchmarks/prompt-outline.ts
 bun benchmarks/history-search.ts
 bun benchmarks/history-rewind.ts
@@ -65,7 +66,8 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   walks up to 2,000 missed turns in 40-row pages and validates every cursor.
   The outline case measures the indexed SQLite read and serialization of the latest prompt page.
   Pass `--search` to compare loading the full transcript against scanning bounded
-  pages for a first page, a miss, and a deep cursor. Use `--paged-search` to
+  pages for a first page, a miss, a rare final-turn hit, and a deep cursor.
+  Use `--search-samples=N` to control repetitions and `--paged-search` to
   measure the production scan alone on large fixtures. Pass `--live-append`
   to measure a new turn streamed in 64 separate 2 KiB writes over an existing
   transcript. It checks sequence advancement and the assembled reply.
