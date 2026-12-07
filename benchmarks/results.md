@@ -2843,3 +2843,19 @@ ref-name extraction took 2.21 s and truncated before reaching the target.
 
 Run `bun benchmarks/worktree-branch-name.ts 100000000 --named-base` or
 `bun benchmarks/worktree-branch-name.ts 1000000 --named-base --baseline`.
+
+### Paseo Bun 0.20.1-bun.3 cached origin default branch
+
+Repositories with a valid cached origin HEAD now resolve the default branch
+through exact Git lookups. Checkout metadata also uses this path and reads
+tracking metadata for the relevant local branches only. Repositories without
+a valid cached origin HEAD still use the existing fallback.
+
+The cached origin default resolved in 7.9 ms with one million packed refs
+and 8.1 ms with 100 million packed refs. At one million refs the old listing
+and ref-name extraction took 2.23 s and truncated before the target.
+Runs used a 3 GiB cap with swap disabled. The timer excludes fixture
+generation, checkout metadata assembly, and worktree creation.
+
+Run `bun benchmarks/worktree-branch-name.ts 100000000 --origin-default` or
+`bun benchmarks/worktree-branch-name.ts 1000000 --origin-default --baseline`.
