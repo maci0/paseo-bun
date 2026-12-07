@@ -30,7 +30,7 @@ for (let sample = 0; sample <= samples; sample++) {
     },
     async load(_, seq) {
       if (!wrapPrevious || seq !== hits) throw new Error("Unexpected history load");
-      model.updateHistory("benchmark", [message("last", seq)], null);
+      model.updateHistory("benchmark", [message("before-last", seq - 1), message("last", seq)], null);
     },
     async reveal() {
       return { count: 1, occurrence: 0 };
@@ -71,7 +71,7 @@ for (let sample = 0; sample <= samples; sample++) {
       requests = 0;
       started = performance.now();
       const last = await reveal(model.previous);
-      if (last.selectedItemId !== "last" || last.occurrence !== last.count - 1) {
+      if (last.selectedItemId !== "last" || last.count !== hits || last.occurrence !== hits - 1) {
         throw new Error("Previous from the first match should reveal the final match");
       }
     }
