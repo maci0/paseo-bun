@@ -2784,3 +2784,13 @@ catalog reads, global merge, and delivery.
 Run `bun benchmarks/conversation-search-page.ts 1000000 --stored-tail`.
 For the previous bounded search, save the previous directory-page module
 beside the current module and pass its absolute path as `--previous=...`.
+
+### Revision 117 provider settings list rendering
+
+The provider list now renders directly from the ordered snapshot. It visits
+each entry once and skips building mode definitions that the list never reads.
+With 30,000 distinct providers, the previous list preparation performed
+450,015,000 provider comparisons. The current path visits 30,000 entries.
+A one-off Bun array benchmark of the previous lookup pattern took 650 ms at
+that size and verified identical output order. It excluded React rendering,
+installation probes, and daemon traffic.
