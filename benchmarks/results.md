@@ -557,6 +557,12 @@ The production paged search took 40.53 s wall and 39.72 s Bun CPU for
 the same missing query, with a 1.69 ms first timer delay. It ran in a
 separate process with three measured samples after warm-up.
 
+For a near miss whose words appear in every varied assistant reply in the
+wrong order, skipping Markdown parsing on plain single-line replies reduced
+the ten-million-turn scan median from 43.74 to 34.26 s wall and from 47.22
+to 35.42 s Bun CPU. The first timer fired after 1.41 ms before and 1.22 ms
+after. Both processes verified zero matches with three samples after warm-up.
+
 The deletable FTS5 variant used 2.15 GiB on the same varied fixture. It
 verified rollback and replacement of one projected reply, then physically
 deleted 18 million entries to model a 90% rewind. A replacement took
