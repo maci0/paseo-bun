@@ -1043,3 +1043,14 @@ be discarded when Git finds a rename partner elsewhere, so those samples
 do not establish the cost for very large individual renames. The regression
 test also verifies exact addition counts and an omitted body for an
 over-budget modified patch.
+
+## Opening large known renames
+
+The checkout UI now sends an optional rename hint for files the commit list
+already marks as renamed. When a bounded Git comparison confirms the pair,
+the daemon skips building a provisional added-file patch. Four concurrent
+edited renames of roughly 8 MiB apiece took 297.59 ms without the hint
+and 270.76 ms with it. These are medians of three alternating runs on the
+100 million-change fixture. Each run checks the requested path and its edited
+hunk. Missing or stale hints still use the ordinary comparison, and global
+rename detection remains available for larger candidate sets.

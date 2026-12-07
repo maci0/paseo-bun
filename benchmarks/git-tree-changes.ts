@@ -29,7 +29,9 @@ try {
   if (renamed && (!Number.isSafeInteger(renamePairs) || renamePairs < 1)) {
     throw new Error("Expected a positive rename pair count");
   }
-  const editedRenames = renamed && process.argv.includes("--edited-renames");
+  const largeRenames = renamed && process.argv.includes("--large-renames");
+  const editedRenames = renamed && (largeRenames || process.argv.includes("--edited-renames"));
+  const renameHint = renamed && process.argv.includes("--rename-hint");
   const withParent = renamed || process.argv.includes("--parent");
   const renameBlob = renamed
     ? git(["hash-object", "-w", "--stdin"], "unchanged rename source\n")
@@ -52,7 +54,9 @@ try {
           const pairBlob = editedRenames
             ? git(
                 ["hash-object", "-w", "--stdin"],
-                `${`unchanged contents for pair ${index}\n`.repeat(12)}${content}`,
+                largeRenames
+                  ? `${`pair ${index} ${"x".repeat(1000)}\n`.repeat(8192)}${content}`
+                  : `${`unchanged contents for pair ${index}\n`.repeat(12)}${content}`,
               )
             : renameBlob;
           return `100644 blob ${pairBlob}\t${renamePath}-${index}.txt\n`;
@@ -93,7 +97,7 @@ try {
         });
     const started = performance.now();
     const files = await Promise.all(
-      paths.map((path) => subscriptions.readCommitFile({ cwd: root, sha: head, path })),
+      paths.map((path) => subscriptions.readCommitFile({ cwd: root, sha: head, path, renameHint })),
     );
     for (const [index, file] of files.entries()) {
       if (
@@ -113,6 +117,8 @@ try {
         renamed,
         renamePairs,
         editedRenames,
+        largeRenames,
+        renameHint,
         parallel,
         fileWallMs: performance.now() - started,
       }),
