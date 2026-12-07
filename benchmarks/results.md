@@ -2552,3 +2552,16 @@ folder totals, and row flattening when the file header array changes. One
 hundred updates of the same million-file fixture took 2.20 seconds with zero
 rebuilds. The fixture stays at one million resident files, and the benchmark
 excludes initial tree load and rendering.
+
+### Revision 103 Changes tree compression
+
+On 100 million resident file references spread across 100 leaf directories,
+compressing the tree took 258 ms before and 76 ms after. It previously copied
+all 100 million references and now reuses the child arrays. The processes ran
+separately with a 3 GiB cap and no swap. Each array uses a shared file node to
+isolate compression and keep memory bounded. This fixture excludes building
+the tree from distinct paths, row flattening, and browser painting.
+
+The desktop Changes rail now keeps its file menu mode stable during inline
+review edits. The compact Jump to file sheet uses the same stable header array
+as the rail, so body-only refreshes can skip its tree work too.
