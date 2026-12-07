@@ -22,6 +22,8 @@ bun benchmarks/workspace-registry.ts 10000000
 bun benchmarks/workspace-registry.ts 10000000 --sqlite
 bun benchmarks/git-tree-changes.ts 1000 10000
 bun benchmarks/git-tree-changes.ts 1000 10000 --file-only
+bun benchmarks/git-tree-changes.ts 10000 10000 --file-only
+bun benchmarks/git-tree-changes.ts 10000 10000 --file-only --attributes
 bun benchmarks/diff-stream.ts 10000000 --wire
 bun benchmarks/sqlite-history.ts
 bun benchmarks/sqlite-history.ts 10000000 --paged-search --search-samples=3

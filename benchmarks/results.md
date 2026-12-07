@@ -937,3 +937,12 @@ conversations went from 2.82 s to 0.148 ms in paired single-sample runs.
 The old path hydrated the entire catalog. The owner index now looks up the
 daemon and execution IDs directly. Fixture creation and the one-time index
 migration are outside the lookup timing.
+
+## Open one Git patch among 100 million paths
+
+A synthetic root commit referenced the same 10,000-file subtree from 10,000
+directories. Opening the final path's one-line patch took 46.09 ms. A second
+run with attributes took 39.26 ms. Each timing is a single sample, and the
+difference between the runs is not a measured effect of enabling attributes.
+The fixture exercises path lookup and patch rendering without materializing
+an entire change list or writing 100 million physical files.
