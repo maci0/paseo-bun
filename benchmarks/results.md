@@ -586,6 +586,15 @@ read 17 false-positive pages, with zero confirmed matches. The common
 and deep-cursor queries each read one source page and took 1.17 ms and
 0.058 ms respectively.
 
+The daemon's integrated SQLite experiment learns full source pages while
+serving a search. On a copy of the ten-million-turn varied fixture, its first
+missing query took 47.02 s and cached 39,062 page filters with 152.59 MiB of
+bitmap payload. A warm miss initially took 570 ms. Reading consecutive
+cached pages in groups of up to 64 reduced that median to 96.18 ms and
+reduced the warm rare query from 1.18 s to 745.67 ms. The warm missing
+query's first timer fired after 1.12 ms. Results were checked by the same
+matcher, and the SQLite tests cover append, rewind, and replacement.
+
 On the same varied fixture, committing 32 source pages per transaction
 reduced build time from 59.35 to 28.48 s wall and from 10.17 to 7.24 s Bun
 CPU. Index size moved from 106.38 to 107.11 MiB. All four search cases
