@@ -774,3 +774,12 @@ that successive snapshots reuse the same catalog when only metadata changes.
 The next run with 1,000 saved layouts sampled median renderer task times of
 46.0 ms for chat switches and 73.1 ms for workspace switches. There were
 four samples per action, so repeat runs are needed to estimate the speedup.
+
+A focus-only transition now skips the open-chat observer's workspace scan.
+The regression test verifies that a focus switch does not read another
+workspace's layout and that closing a tab still publishes the updated IDs.
+With 1,000 cached layouts on the active host, paired production browser runs
+sampled chat switching at 46.1 ms before and 47.1 ms after, and workspace
+switching at 67.2 ms before and 76.9 ms after. These four-sample medians did
+not show an end-to-end speedup. This workload uses
+`PASEO_SIDEBAR_INTERACTION_LOCAL_LAYOUTS=1` in the updated fork harness.
