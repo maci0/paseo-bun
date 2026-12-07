@@ -48,7 +48,9 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   timeline API when only the latest turn is removed. Pass `--children=3000`
   to give that turn 3,000 spawning calls, 3,000 direct children, a chain 3,000
   scopes deep, and 3,000 unrelated scopes. The workload checks which scopes
-  survive and reports opening and completion separately.
+  survive and reports opening and completion separately. Pass `--after`
+  to model a provider that reports the last retained prompt instead of the
+  first removed prompt.
 - Chat find measures first reveal and counts page requests against a synthetic
   million-hit response. The timing starts after the input debounce.
 - Changes lists changes and opens one diff body from repositories with 12, 120,
@@ -86,6 +88,7 @@ bun benchmarks/sqlite-history.ts 1000000
 bun benchmarks/prompt-outline.ts 1000000
 bun benchmarks/history-rewind.ts 1000000 --samples=1
 bun benchmarks/history-rewind.ts 1000000 --full --samples=1
+bun benchmarks/history-rewind.ts 1000000 --after --samples=1
 bun benchmarks/sqlite-history.ts 1000000 --live-append
 ```
 

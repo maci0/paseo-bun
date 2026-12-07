@@ -15,11 +15,16 @@ import {
 const args = process.argv.slice(2);
 const counts = args
   .filter(
-    (arg) => arg !== "--full" && !arg.startsWith("--children=") && !arg.startsWith("--samples="),
+    (arg) =>
+      arg !== "--full" &&
+      arg !== "--after" &&
+      !arg.startsWith("--children=") &&
+      !arg.startsWith("--samples="),
   )
   .map(Number);
 const children = Number(args.find((arg) => arg.startsWith("--children="))?.split("=")[1] ?? 0);
-const full = args.includes("--full") || children > 0;
+const after = args.includes("--after");
+const full = args.includes("--full") || after || children > 0;
 if (!Number.isSafeInteger(children) || children < 0)
   throw new Error("Expected a nonnegative child count");
 const samples = Number(args.find((arg) => arg.startsWith("--samples="))?.split("=")[1] ?? 9);
@@ -120,7 +125,15 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
       const intent = full ? await timeline.beginRewind(scope, String(keptTurns)) : undefined;
       const beginElapsed = performance.now() - beginStarted;
       const beginConsumed = process.cpuUsage(beginUsed);
-      if (intent) await timeline.recordRewindCut(scope, intent.id, { kind: "at_target" });
+      if (intent) {
+        await timeline.recordRewindCut(
+          scope,
+          intent.id,
+          after
+            ? { kind: "after", retainedMessageId: String(keptTurns - 1) }
+            : { kind: "at_target" },
+        );
+      }
       const used = process.cpuUsage();
       const started = performance.now();
       const result = intent
@@ -161,6 +174,7 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
       mode: full ? "timeline" : "backend",
       ...(full
         ? {
+            cut: after ? "after" : "at_target",
             childScopes: children * 3,
             beginWallMs: median(beginTimes),
             beginProcessCpuMs: median(beginCpu),
