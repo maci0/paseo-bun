@@ -1986,3 +1986,9 @@ Flushing 1,000 individual timeline changes against 100,000 existing
 rows took 833.45 ms before and 5.31 ms after in one sample per version.
 The fixture warms the index before timing, uses a stub row store, and
 checks the write count and final payload. All 72 cache tests passed.
+
+Five turn-collapse scenarios passed, bringing browser recordings to
+1,281 of 1,353. The streaming cache check still issued 23 writes,
+including 11 timeline rows. The isolated two-daemon subagent scenario
+reached its 5 GiB limit with one Metro worker and a 768 MiB Node
+old-generation heap limit.
