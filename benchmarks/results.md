@@ -1735,3 +1735,18 @@ two missing React Profiler failures, and one pre-existing FIXME skip.
 Both streaming scenarios passed when rerun with development profiling,
 along with all six new-workspace preselection scenarios. The mixed
 browser inventory contains recordings for 1,190 of 1,353 scenarios.
+
+## Remembered workspace host
+
+New Workspace now checks the remembered project's eligibility directly
+before touching the project catalog. If the remembered placement is
+ineligible, one pass checks for an eligible placement or equivalent
+project. In a one-million-project fixture with an eligible remembered
+host, the median of five samples fell from 11.58 ms to 0.007 ms. Both
+versions chose the same host. All 40 targeted project and host selection
+tests passed.
+
+Eight production-mode Chromium compatibility scenarios passed against
+published daemons 0.2.5, 0.7.2, and 0.8.0 under the 5 GiB cap. Six were
+protocol-only checks, and two exercised browser input. The combined
+coverage inventory now contains recordings for 1,198 of 1,353 scenarios.

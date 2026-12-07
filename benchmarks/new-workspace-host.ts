@@ -6,6 +6,7 @@ import {
 import type { HostProjectListItem } from "../paseo/packages/app/src/projects/host-project-model.ts";
 
 const count = Number(process.argv[2] ?? 5_000);
+const remembered = process.argv[4] === "--remembered";
 assert(Number.isSafeInteger(count) && count > 0);
 const project: HostProjectListItem = {
   viewKey: "synthetic",
@@ -26,7 +27,7 @@ const project: HostProjectListItem = {
 const input: NewWorkspaceInitialServerInput = {
   allServerIds: ["empty", "ready"],
   routeServerId: null,
-  lastActiveProject: null,
+  lastActiveProject: remembered ? project : null,
   projects: Array.from({ length: count }, (_, index) => ({
     ...project,
     viewKey: String(index),

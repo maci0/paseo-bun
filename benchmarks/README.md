@@ -465,3 +465,6 @@ one. A baseline copy of `new-workspace-initial-context.ts` can be passed
 as the second argument. For revisions that import from
 `@/projects/host-projects`, point the copied module at
 `@/projects/host-project-model` to run the same pure helpers in Bun.
+
+Pass `--remembered` after the baseline path to measure the case where the
+previous project already has an eligible online host.
