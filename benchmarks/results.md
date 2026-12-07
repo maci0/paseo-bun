@@ -1184,3 +1184,23 @@ respectively. Separate cold runs varied substantially. The paired
 comparison used a temporary route switch that was removed after the run.
 Five targeted browser scenarios and 69 routing and shell-action tests
 passed.
+
+## Inserting a new workspace tab
+
+Tab creation checks the preferred ID before constructing a set of all
+occupied IDs. It also skips the insertion-anchor scan when appending and
+only searches for a fallback pane when the requested pane cannot accept
+the target. The benchmark verifies the created tab's identity and focus
+and checks allocation when a sheet reserves a collision suffix.
+
+| Existing tabs in synthetic pane | Before median | After median |
+| --- | ---: | ---: |
+| 100,000 | 24.51 ms | 11.68 ms |
+| 1,000,000 | 293.94 ms | 102.02 ms |
+
+These are seven alternating Bun samples per version after two warmups.
+The app still copies and normalizes the modified pane on insertion.
+The Chromium harness now samples the Agent menu click until the draft
+and composer are visible. That took 142 ms in one post-change sample
+with eight workspaces and eight existing chats. The microbenchmark does
+not establish a speedup for the complete browser action.

@@ -328,3 +328,6 @@ recordings.
 Run `TZ=America/New_York bun benchmarks/history-date-sections.ts 100000000`
 to compare History date grouping across 100 million classifications.
 Set `TZ` to exercise other local calendar boundaries.
+
+Run `PASEO_BENCH_TAB_CREATE=1 bun benchmarks/workspace-tab-focus.ts 100000 1000000`
+to benchmark inserting a draft into dense workspace panes.

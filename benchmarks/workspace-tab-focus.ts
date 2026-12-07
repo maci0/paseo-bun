@@ -5,6 +5,7 @@ import {
   type PaneTabFocusHistory,
 } from "../paseo/packages/app/src/stores/workspace-tab-focus-policy.ts";
 import {
+  createTabInLayout,
   findPaneById,
   findPaneContainingTab,
   focusTabInLayout,
@@ -75,6 +76,48 @@ for (const count of counts) {
     root: { kind: "pane", pane: { id: "main", tabs, focusedTabId: tabs[0].tabId } },
     focusedPaneId: "main",
   });
+
+  if (process.env.PASEO_BENCH_TAB_CREATE === "1") {
+    const baseline = process.env.PASEO_BENCH_TAB_CREATE_BASELINE;
+    const variants: [string, typeof createTabInLayout][] = baseline
+      ? [
+          ["before", (await import(baseline)).createTabInLayout],
+          ["after", createTabInLayout],
+        ]
+      : [["after", createTabInLayout]];
+    const creation = {
+      layout: initial,
+      placement: { mode: "pane" as const, paneId: "main" },
+      explorerSidebarPaneId: null,
+      target: { kind: "draft" as const, draftId: "benchmark-draft" },
+      now: 1,
+    };
+    const collision = createTabInLayout({
+      ...creation,
+      reservedTabIds: new Set(["agent_0:2"]),
+      createTabId: () => "agent_0",
+    });
+    assert.equal(collision?.tabId, "agent_0:3");
+    const timings = new Map(variants.map(([name]) => [name, [] as number[]]));
+    for (let iteration = 0; iteration < 9; iteration++) {
+      for (const [name, create] of iteration % 2 === 0 ? variants : [...variants].reverse()) {
+        Bun.gc(true);
+        const start = performance.now();
+        const result = create({ ...creation, createTabId: () => "benchmark-tab" });
+        const elapsed = performance.now() - start;
+        assert.equal(result?.tabId, "benchmark-tab");
+        const pane = findPaneById(result!.layout.root, "main");
+        assert.equal(pane?.focusedTabId, result?.tabId);
+        assert.equal(pane?.tabIds.length, count + 1);
+        if (iteration > 1) timings.get(name)!.push(elapsed);
+      }
+    }
+    for (const [name, times] of timings) {
+      times.sort((a, b) => a - b);
+      console.log(JSON.stringify({ name, tabs: count, medianMs: times[3], samples: times }));
+    }
+    continue;
+  }
 
   if (process.env.PASEO_BENCH_TAB_LOOKUP === "1") {
     const pane = findPaneById(initial.root, "main");
