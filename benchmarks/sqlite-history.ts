@@ -24,6 +24,7 @@ const timestamp = "2026-01-01T00:00:00.000Z";
 const liveAppend = process.argv.includes("--live-append");
 const pagedOnly = process.argv.includes("--paged-search");
 const seedOnly = process.argv.includes("--seed-only");
+const variedText = process.argv.includes("--varied-text");
 const search = pagedOnly || process.argv.includes("--search");
 const fixtureOption = process.argv.find((arg) => arg.startsWith("--search-fixture="));
 const fixturePath = fixtureOption?.slice("--search-fixture=".length);
@@ -42,6 +43,7 @@ const counts = process.argv
       arg !== "--paged-search" &&
       arg !== "--live-append" &&
       arg !== "--seed-only" &&
+      arg !== "--varied-text" &&
       arg !== sampleOption &&
       arg !== fixtureOption &&
       arg !== kindOption,
@@ -50,6 +52,14 @@ const counts = process.argv
 if (fixtureOption && (!fixturePath || !(search || seedOnly) || liveAppend || counts.length !== 1)) {
   throw new Error("A search fixture requires a path, search or seed-only mode, and one turn count");
 }
+if (variedText && !search && !seedOnly) {
+  throw new Error("Varied text requires search or seed-only mode");
+}
+const epoch = variedText ? "benchmark-varied" : "benchmark";
+const varyReply = (turn: number) =>
+  [2654435761, 2246822519, 3266489917, 668265263]
+    .map((factor) => (Math.imul(turn, factor) >>> 0).toString(16).padStart(8, "0"))
+    .join(" ");
 for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
   if (!Number.isSafeInteger(turns) || turns <= 0) throw new Error("Expected a positive turn count");
   const directory =
@@ -68,7 +78,7 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
     const seedCpu = process.cpuUsage();
     const seedStarted = performance.now();
     if (!reuseFixture) {
-      backend.create(scope, { epoch: "benchmark" });
+      backend.create(scope, { epoch });
       for (let start = 0; start < turns; start += 1000) {
         const entries = Array.from(
           { length: Math.min(1000, turns - start) },
@@ -86,7 +96,11 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
                 timestamp,
               },
               {
-                item: { type: "assistant_message", messageId: `answer-${i}`, text: "second" },
+                item: {
+                  type: "assistant_message",
+                  messageId: `answer-${i}`,
+                  text: variedText ? `second ${varyReply(i)}` : "second",
+                },
                 turnId: String(i),
                 timestamp,
               },
@@ -97,7 +111,7 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
       }
     }
     const head = backend.head(scope);
-    if (head?.epoch !== "benchmark" || head.size !== turns * 2 || head.seq !== turns * 3) {
+    if (head?.epoch !== epoch || head.size !== turns * 2 || head.seq !== turns * 3) {
       throw new Error(`SQLite fixture does not contain ${turns} benchmark turns`);
     }
     if (seedOnly) {
@@ -107,6 +121,7 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
         JSON.stringify({
           kind: "seed",
           turns,
+          variedText,
           wallMs,
           processCpuMs: (cpu.user + cpu.system) / 1000,
           peakRssKiB: process.resourceUsage().maxRSS,
@@ -222,6 +237,7 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
               turns,
               paged,
               samples: searchSamples,
+              variedText,
               wallMs: times.sort((a, b) => a - b)[Math.floor(searchSamples / 2)],
               processCpuMs: cpu.sort((a, b) => a - b)[Math.floor(searchSamples / 2)],
               firstTimerDelayMs: timerDelay.sort((a, b) => a - b)[Math.floor(searchSamples / 2)],

@@ -80,8 +80,11 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
 - Timeline search index builds a separate SQLite trigram index from an existing
   synthetic `--search-fixture` of at least 101 turns. It measures index size,
   build time, and query latency, and validates hits through the existing
-  history matcher. The trial handles only the fixture's plain ASCII
-  messages and query terms of at least three characters.
+  history matcher. Seed a new fixture with `--varied-text` to add unique
+  deterministic suffixes to assistant replies and stress index size.
+  Pass the same option when reopening that fixture with the scan benchmark.
+  The index trial handles the fixture's plain ASCII messages and query terms
+  of at least three characters.
 - Prompt outline builds and serializes all prompt previews with the daemon
   builder. It reports the response size and whether it fits the wire limit.
 - History search tests common, rare, absent, and deep-cursor matches in mixed

@@ -31,7 +31,13 @@ try {
   const backend = new SqliteTimelineBackend(source);
   const scope = { agentId: "benchmark" };
   const head = backend.head(scope);
-  if (head?.epoch !== "benchmark" || head.size < 202 || head.size * 3 !== head.seq * 2) {
+  const variedText = head?.epoch === "benchmark-varied";
+  if (
+    !head ||
+    (!variedText && head.epoch !== "benchmark") ||
+    head.size < 202 ||
+    head.size * 3 !== head.seq * 2
+  ) {
     throw new Error("Expected a synthetic SQLite history fixture with at least 101 turns");
   }
   const turns = head.seq / 3;
@@ -42,9 +48,12 @@ try {
     "CREATE VIRTUAL TABLE candidates USING fts5(text, content='', tokenize='trigram case_sensitive 1')",
   );
   const put = index.prepare("INSERT INTO candidates(rowid, text) VALUES (?, ?)");
+  const fixtureText = variedText
+    ? /^(?:prompt [0-9]+|first second(?: [0-9a-f]{8}){4})$/
+    : /^(?:prompt [0-9]+|first second)$/;
   const insertPage = index.transaction((rows: TimelineSearchPage["rows"]) => {
     for (const { seqEnd, item } of rows) {
-      if (!/^(?:prompt [0-9]+|first second)$/.test(item.text)) {
+      if (!fixtureText.test(item.text)) {
         throw new Error("Index trial supports the benchmark's plain ASCII text");
       }
       put.run(seqEnd, item.text);
@@ -67,6 +76,7 @@ try {
     JSON.stringify({
       kind: "build",
       turns,
+      variedText,
       indexed,
       wallMs: seedWall,
       processCpuMs: (seededCpu.user + seededCpu.system) / 1000,
