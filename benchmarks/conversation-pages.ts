@@ -1,6 +1,7 @@
 import { SortablePager } from "../paseo/packages/server/src/server/pagination/sortable-pager.ts";
 
 const count = Number(process.argv[2] ?? 1_000_000);
+const incremental = process.argv.includes("--ordered");
 if (!Number.isSafeInteger(count) || count < 201)
   throw new Error("Expected at least 201 conversations");
 const base = Date.parse("2026-01-01T00:00:00.000Z");
@@ -26,7 +27,12 @@ const newest = rows.reduce((latest, row) => (row.updatedAt > latest.updatedAt ? 
 for (let run = 0; run <= 3; run++) {
   const used = process.cpuUsage();
   const started = performance.now();
-  const firstPage = pager.sorted(rows, sort).slice(0, 201);
+  const firstPage = [];
+  const ranked = incremental ? pager.ordered(rows, sort) : pager.sorted(rows, sort);
+  for (const row of ranked) {
+    firstPage.push(row);
+    if (firstPage.length === 201) break;
+  }
   const elapsed = performance.now() - started;
   const consumed = process.cpuUsage(used);
   if (
@@ -44,7 +50,9 @@ console.log(
   JSON.stringify({
     count,
     pageSize: 200,
+    incremental,
     wallMs: wall.sort((a, b) => a - b)[1],
     processCpuMs: cpu.sort((a, b) => a - b)[1],
+    processPeakRssKiB: process.resourceUsage().maxRSS,
   }),
 );

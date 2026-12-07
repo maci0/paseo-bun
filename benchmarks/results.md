@@ -142,3 +142,17 @@ First-page ranking remains a separate hot path. Sorting one million
 conversation candidates by most recent update for a 200-row page took
 864 ms wall and 837 ms process CPU, the median of three runs after warm-up.
 This isolates the pager and excludes discovery, projection, and serialization.
+
+Paired first-page ranking results from separate processes on Linux x64:
+
+| Candidates | Full sort wall | Incremental wall | Full sort CPU | Incremental CPU |
+| --- | ---: | ---: | ---: | ---: |
+| 1,000,000 | 452 ms | 175 ms | 472 ms | 186 ms |
+| 10,000,000 | 6.63 s | 2.03 s | 6.63 s | 2.08 s |
+
+The pager returned 201 candidates to cover a 200-row page and its lookahead.
+For one million candidates the full-sort reference used the previous source.
+For ten million candidates both modes used the same source. Peak process RSS
+at ten million was 4.06 GiB for the full sort and 3.61 GiB for incremental
+ranking, including synthetic fixture creation. The pager still materializes
+all candidates and does not measure storage or daemon response latency.
