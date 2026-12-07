@@ -11,10 +11,18 @@ import {
   buildTimelinePromptIndex,
   TIMELINE_PROMPT_PAGE_SIZE,
 } from "../paseo/packages/server/src/server/agent/timeline-prompt-index.ts";
+import {
+  readSearchBatches,
+  searchTimeline,
+} from "../paseo/packages/server/src/server/agent/chat-search/index.ts";
 import type { TimelineEntry } from "../paseo/packages/server/src/server/agent/timeline/index.ts";
 
 const timestamp = "2026-01-01T00:00:00.000Z";
-const counts = process.argv.slice(2).map(Number);
+const search = process.argv.includes("--search");
+const counts = process.argv
+  .slice(2)
+  .filter((arg) => arg !== "--search")
+  .map(Number);
 for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
   if (!Number.isSafeInteger(turns) || turns <= 0) throw new Error("Expected a positive turn count");
   const directory = turns > 10_000 ? mkdtempSync(join(tmpdir(), "paseo-sqlite-bench-")) : undefined;
@@ -50,6 +58,61 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
       backend.append(scope, entries);
     }
     if (backend.head(scope)?.size !== turns * 2) throw new Error("Incomplete SQLite fixture");
+    if (search) {
+      const snapshot = backend.fetch(scope, { direction: "tail", limit: 1 });
+      const fetchPage = async (options: Parameters<typeof backend.fetch>[1]) =>
+        backend.fetch(scope, options);
+      for (const [kind, query, cursor, expected] of [
+        ["common", "first second", 0, Math.min(200, turns)],
+        ["missing", "missing marker", 0, 0],
+        ["deep-cursor", "first second", Math.max(0, turns - 10) * 3, Math.min(10, turns)],
+      ] as const) {
+        for (const paged of [false, true]) {
+          const times: number[] = [];
+          const cpu: number[] = [];
+          const timerDelay: number[] = [];
+          for (let run = 0; run <= 9; run++) {
+            const used = process.cpuUsage();
+            const started = performance.now();
+            const timer = new Promise<number>((resolve) => {
+              setTimeout(() => resolve(performance.now() - started), 0);
+            });
+            const result = paged
+              ? await searchTimeline({
+                  query,
+                  batches: readSearchBatches(fetchPage, snapshot, cursor),
+                })
+              : await searchTimeline({ query, cursor, rows: backend.readRows(scope) });
+            const elapsed = performance.now() - started;
+            const consumed = process.cpuUsage(used);
+            const delayed = await timer;
+            const expectedFirst = expected ? cursor + 3 : undefined;
+            if (
+              result.locations.length !== expected ||
+              result.locations[0]?.seq !== expectedFirst ||
+              result.locations.some(({ count }) => count !== 1)
+            ) {
+              throw new Error("Unexpected SQLite history search results");
+            }
+            if (run === 0) continue;
+            times.push(elapsed);
+            cpu.push((consumed.user + consumed.system) / 1000);
+            timerDelay.push(delayed);
+          }
+          console.log(
+            JSON.stringify({
+              kind,
+              turns,
+              paged,
+              wallMs: times.sort((a, b) => a - b)[4],
+              processCpuMs: cpu.sort((a, b) => a - b)[4],
+              firstTimerDelayMs: timerDelay.sort((a, b) => a - b)[4],
+            }),
+          );
+        }
+      }
+      continue;
+    }
     const middle = Math.floor(turns / 2);
     for (const [direction, limit, offset] of [
       ["tail", 10, 0],
