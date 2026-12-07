@@ -1204,3 +1204,21 @@ The Chromium harness now samples the Agent menu click until the draft
 and composer are visible. That took 142 ms in one post-change sample
 with eight workspaces and eight existing chats. The microbenchmark does
 not establish a speedup for the complete browser action.
+
+### Reusing existing tab records during insertion
+
+The next change normalizes the incoming tab and retains the existing
+records in a previously normalized pane. The modified pane still copies
+its tab array and rebuilds the ID array. Seven alternating Bun samples
+per version after two warmups compared the change with revision 33.
+
+| Existing tabs in synthetic pane | Revision 33 median | With record reuse |
+| --- | ---: | ---: |
+| 100,000 | 9.39 ms | 3.12 ms |
+| 1,000,000 | 112.98 ms | 44.30 ms |
+| 10,000,000 | 901.69 ms | 391.94 ms |
+
+All 186 layout-store tests and three targeted Chromium scenarios passed.
+On the small browser fixture, the single new-chat action took 157 ms
+in automation wall time. The synthetic insertion improvement did not
+show an end-to-end benefit on that sample.
