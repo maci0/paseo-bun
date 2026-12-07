@@ -1544,3 +1544,11 @@ expected three IDs in 25.80 s under a 768 MiB memory cap. It includes
 fixture generation and excludes workspace loading and rendering.
 The selector keeps only its current top three rows. It still scans the
 workspace view on each call. All ten section tests passed.
+
+With an unchanged catalog, Command Center now keeps a weakly keyed
+shortlist of four recent rows. Changing the active workspace filters
+that shortlist and supplies the next eligible workspace. A new catalog
+still needs a scan. On one million rows, a fresh bounded selection took
+17.07 ms and a cached selection after changing the active workspace
+took 0.046 ms. The result order matched the reference sort in both cases.
+All 78 ranking and section tests passed.

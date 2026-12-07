@@ -3,7 +3,10 @@ import {
   compareByRecency,
   type CommandCenterWorkspaceResult,
 } from "../paseo/packages/app/src/command-center/results.ts";
-import { takeRecentWorkspaces } from "../paseo/packages/app/src/command-center/sections.ts";
+import {
+  recentWorkspacesForCatalog,
+  takeRecentWorkspaces,
+} from "../paseo/packages/app/src/command-center/sections.ts";
 
 const count = Number(process.argv[2] ?? 1_000_000);
 assert(Number.isSafeInteger(count) && count >= 1_000);
@@ -38,10 +41,10 @@ function* fixture(size: number) {
   }
 }
 
-function previous(rows: readonly CommandCenterWorkspaceResult[]) {
+function previous(rows: readonly CommandCenterWorkspaceResult[], currentWorkspaceId = openId) {
   return [...rows]
     .sort(compareByRecency)
-    .filter((row) => row.id !== openId && !row.background)
+    .filter((row) => row.id !== currentWorkspaceId && !row.background)
     .slice(0, 3);
 }
 
@@ -60,5 +63,12 @@ if (process.argv.includes("--stream")) {
   const result = takeRecentWorkspaces(rows, openId);
   const afterMs = performance.now() - startAfter;
   assert.deepEqual(ids(result), ids(expected));
-  console.log(JSON.stringify({ count, beforeMs, afterMs }));
+  recentWorkspacesForCatalog(rows, openId);
+  const activeId = result[0]!.id;
+  const expectedAfterNavigation = previous(rows, activeId);
+  const startWarm = performance.now();
+  const warm = recentWorkspacesForCatalog(rows, activeId);
+  const warmMs = performance.now() - startWarm;
+  assert.deepEqual(ids(warm), ids(expectedAfterNavigation));
+  console.log(JSON.stringify({ count, beforeMs, afterMs, warmMs }));
 }
