@@ -84,7 +84,10 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   scans. The first pass writes cache pages into the fixture database.
   Add `--search-concurrency=16` to fan out identical paged searches on the
   same daemon database. It verifies every response and reports burst latency,
-  CPU use, and the first timer delay.
+  CPU use, and the first timer delay. Add `--share-searches` to use the daemon's
+  in-flight sharing and verify the burst performs one underlying scan.
+  Add `--distinct-searches --search-kind=missing` to give each caller a
+  different query and verify that separate searches stay independent.
   Pass `--seed-only` to measure building a new SQLite fixture without searches.
   Pass `--live-append`
   to measure a new turn streamed in 64 separate 2 KiB writes over an existing

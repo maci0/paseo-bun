@@ -678,3 +678,16 @@ wrap fell from 49,999 to 2,442 additional requests and from 469.27 to
 request, the wrap fell from 499 to 25 requests and from 2.53 s to 131 ms.
 Both modes checked the exact last match and count. The legacy-host case
 still works when the host ignores the larger page size.
+
+## Concurrent searches of one ten-million-turn history
+
+With the SQLite page cache warm, independent searches for the same missing
+query took 103 ms for one caller, 1.42 s for 16, and 12.86 s for 128. Sharing
+the scan for identical in-flight requests reduced the 16- and 128-caller
+bursts to 124 ms each, with one underlying scan in both cases. At 128
+callers, the first timer delay fell from 15.40 to 1.33 ms. Each burst
+verified every response. Cancellation tests cover a caller leaving while
+another is waiting and abandonment of a scan with no remaining callers.
+On separate cold copies, the 16-caller burst fell from 90.40 to 62.86 s
+while learning the page filters. Its next warm burst fell from 1.46 s
+to 123 ms.

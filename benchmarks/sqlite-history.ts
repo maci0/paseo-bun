@@ -16,6 +16,7 @@ import {
   searchTimeline,
 } from "../paseo/packages/server/src/server/agent/chat-search/index.ts";
 import { compileSearchPageFilter } from "../paseo/packages/server/src/server/agent/chat-search/page-filter.ts";
+import { SharedTimelineSearches } from "../paseo/packages/server/src/server/agent/chat-search/shared-searches.ts";
 import {
   AgentTimeline,
   type TimelineEntry,
@@ -25,6 +26,8 @@ const timestamp = "2026-01-01T00:00:00.000Z";
 const liveAppend = process.argv.includes("--live-append");
 const pagedOnly = process.argv.includes("--paged-search");
 const cachedSearch = process.argv.includes("--cached-search");
+const shareSearches = process.argv.includes("--share-searches");
+const distinctSearches = process.argv.includes("--distinct-searches");
 const seedOnly = process.argv.includes("--seed-only");
 const variedText = process.argv.includes("--varied-text");
 const search = pagedOnly || process.argv.includes("--search");
@@ -46,6 +49,8 @@ const counts = process.argv
       arg !== "--search" &&
       arg !== "--paged-search" &&
       arg !== "--cached-search" &&
+      arg !== "--share-searches" &&
+      arg !== "--distinct-searches" &&
       arg !== "--live-append" &&
       arg !== "--seed-only" &&
       arg !== "--varied-text" &&
@@ -62,10 +67,13 @@ if (variedText && !search && !seedOnly) {
   throw new Error("Varied text requires search or seed-only mode");
 }
 if (cachedSearch && !pagedOnly) throw new Error("Cached search requires --paged-search");
+if (distinctSearches && (!pagedOnly || searchKind !== "missing")) {
+  throw new Error("Distinct searches require --paged-search --search-kind=missing");
+}
 if (
   !Number.isSafeInteger(searchConcurrency) ||
   searchConcurrency < 1 ||
-  (concurrencyOption && !pagedOnly)
+  ((concurrencyOption || shareSearches) && !pagedOnly)
 ) {
   throw new Error("Search concurrency requires --paged-search and a positive count");
 }
@@ -211,33 +219,46 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
           : searchCases.filter(([kind]) => kind === searchKind);
       if (selectedCases.length === 0) throw new Error(`Unknown search kind: ${searchKind}`);
       for (const [kind, query, cursor, expected] of selectedCases) {
-        const filter = cachedSearch ? compileSearchPageFilter(query) : undefined;
-        const readPage = async (after: number, through: number) =>
-          backend.searchRows(scope, after, through, filter);
+        const shared = new SharedTimelineSearches<Awaited<ReturnType<typeof searchTimeline>>>();
         for (const paged of pagedOnly ? [true] : [false, true]) {
           const times: number[] = [];
           const cpu: number[] = [];
           const timerDelay: number[] = [];
+          let physicalScans = 0;
           for (let run = 0; run <= searchSamples; run++) {
             const used = process.cpuUsage();
             const started = performance.now();
             const timer = new Promise<number>((resolve) => {
               setTimeout(() => resolve(performance.now() - started), 0);
             });
-            const request = () =>
-              paged
+            physicalScans = 0;
+            const request = (text: string, signal?: AbortSignal) => {
+              physicalScans++;
+              const filter = cachedSearch ? compileSearchPageFilter(text) : undefined;
+              const readPage = async (after: number, through: number) =>
+                backend.searchRows(scope, after, through, filter);
+              return paged
                 ? searchTimeline({
-                    query,
-                    batches: readSearchBatches(readPage, snapshot.window.maxSeq, cursor),
+                    query: text,
+                    batches: readSearchBatches(readPage, snapshot.window.maxSeq, cursor, signal),
                   })
-                : searchTimeline({ query, cursor, rows: backend.readRows(scope) });
-            const results = await Promise.all(Array.from({ length: searchConcurrency }, request));
+                : searchTimeline({ query: text, cursor, rows: backend.readRows(scope) });
+            };
+            const results = await Promise.all(
+              Array.from({ length: searchConcurrency }, (_, index) => {
+                const text = distinctSearches ? `${query} nonce${index}` : query;
+                return shareSearches
+                  ? shared.run(text, undefined, (signal) => request(text, signal))
+                  : request(text);
+              }),
+            );
             const elapsed = performance.now() - started;
             const consumed = process.cpuUsage(used);
             const delayed = await timer;
             const expectedFirst =
               kind === "rare" ? (turns - 1) * 3 + 1 : expected ? cursor + 3 : undefined;
             if (
+              physicalScans !== (shareSearches && !distinctSearches ? 1 : searchConcurrency) ||
               results.some(
                 (result) =>
                   result.locations.length !== expected ||
@@ -264,6 +285,9 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
               paged,
               cachedSearch,
               searchConcurrency,
+              physicalScans,
+              shareSearches,
+              distinctSearches,
               samples: searchSamples,
               variedText,
               wallMs: times.sort((a, b) => a - b)[Math.floor(searchSamples / 2)],
