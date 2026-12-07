@@ -1662,3 +1662,26 @@ fell from 15.06 s to 8.09 s, with 52,336 KiB peak RSS across both versions
 on that run. The workload repeats four title strings and checks match
 tiers and offsets. A differential check over another 671,671 query/title
 pairs found identical complete scores. All 110 targeted tests passed.
+
+## Revision 61 browser coverage
+
+Thirteen production-mode Chromium scenarios passed with one worker, a
+5 GiB hard memory cap, and swap disabled. They recorded 942 trusted events
+and 933 next-frame samples. Four agent-profile cases filled gaps in the
+earlier inventory, bringing combined coverage to 1,171 of 1,353 scenarios
+with a recording. The combined inventory spans revisions and is used for
+coverage only.
+
+The sidebar scenario had 24 Git workspaces and eight chats. Workspace-title
+pointer entry reached the next animation-frame callback in 14.2 ms median
+and 270.3 ms p95 across 21 events. For 29 chat-tab entries, those values were
+14.7 ms and 38.1 ms. These callbacks are a proxy for frame scheduling and
+do not measure display presentation.
+
+Median renderer task time was 2.41 ms for workspace pointer entry (12
+samples), 3.84 ms for chat pointer entry (12), 14.08 ms for opening a workspace
+menu (4), 40.61 ms for switching chats (4), and 337.86 ms for switching
+workspaces (4). The global workspace picker trigger became visible after
+60.6 ms to 5,480.1 ms across four opens. The sidebar run exceeded its soft
+memory threshold while staying below the hard cap, so the wall-clock
+tails need a repeat before attributing them to application code.

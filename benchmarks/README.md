@@ -396,6 +396,14 @@ npm run test:e2e -- --list --test-list /tmp/paseo-ui-resume-list.txt
 Use the same test list with a fresh output directory when running the
 remainder. Keep the partial run's output for comparison.
 
+Pass `--limit=8` with `--test-list` to resume eight scenarios at a time.
+Add `--include=/path/to/batch-output` once for each completed batch when
+generating the next list or a combined coverage report. Each scenario
+contributes a single recording. A passing run with frame samples takes
+precedence over a failed or untimed attempt. The last directory wins
+when the recordings have equal coverage quality. Use runs from the same
+source revision when comparing latency.
+
 Run `bun benchmarks/command-center-workspace-search.ts 100000` to rank a
 workspace whose title matches the query and whose agent catalog is large.
 An optional second argument points to a baseline copy of `workspace-search.ts`
