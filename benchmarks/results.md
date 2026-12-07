@@ -569,6 +569,16 @@ deleted 18 million entries to model a 90% rewind. A replacement took
 0.135 ms and the delete took 162.11 s. The measurements exclude updating
 the source timeline and any later WAL checkpoint or compaction.
 
+A fixed trigram bitmap per source page built in 37.91 s wall and used
+229.11 MiB. It returned a common first page in 1.68 ms, a miss in 67.09 ms,
+and a deep-cursor page in 0.13 ms. The rare final-turn query took 23.93 s
+because trigrams from different rows admitted many pages.
+
+Keeping prompt and reply bitmaps separate built in 40.65 s and used
+458.20 MiB. The rare query fell to 8.98 s and fetched 10,088 source pages.
+The miss fetched no source pages and took 118.25 ms to scan the larger
+index. Both variants returned the same verified results as the matcher.
+
 On the same varied fixture, committing 32 source pages per transaction
 reduced build time from 59.35 to 28.48 s wall and from 10.17 to 7.24 s Bun
 CPU. Index size moved from 106.38 to 107.11 MiB. All four search cases
