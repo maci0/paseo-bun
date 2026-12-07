@@ -9,6 +9,7 @@ machine, and sample sizes when comparing two source pins.
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/history.ts
 bun benchmarks/worktrees.ts
 bun benchmarks/changes.ts
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.ts
 ```
 
 - History hydrates a canonical transcript with prompts, tool calls, and replies.
@@ -17,6 +18,8 @@ bun benchmarks/changes.ts
   listing paths.
 - Changes lists changes and opens one diff body from repositories with 12, 120,
   and 480 modified files. Pass `--untracked` to use newly created files instead.
+- Live groups projects 200 live tool updates over 100, 1,000, or 10,000 retained
+  tool groups. Retained history preparation is outside the timed work.
 
 Each workload validates the result and reports median wall time and benchmark
 process CPU time from nine samples after one warm-up. Wall time includes Git
