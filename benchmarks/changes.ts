@@ -2,6 +2,10 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import {
+  startGitCommandMetrics,
+  stopGitCommandMetrics,
+} from "../paseo/packages/server/src/utils/run-git-command.ts";
 import { listComparison } from "../paseo/packages/server/src/server/diff/git.ts";
 
 const untracked = process.argv.includes("--untracked");
@@ -54,7 +58,10 @@ for (const count of counts.length ? counts : [12, 120, 480]) {
     } as const;
     const times: number[] = [];
     const cpu: number[] = [];
+    let gitCommands = 0;
+    let baseTreeLookups = 0;
     for (let i = 0; i <= 9; i++) {
+      if (i === 0) startGitCommandMetrics();
       const started = performance.now();
       const usage = process.cpuUsage();
       const result = await listComparison(compare);
@@ -72,7 +79,12 @@ for (const count of counts.length ? counts : [12, 120, 480]) {
       } finally {
         await result.close();
       }
-      if (i === 0) continue;
+      if (i === 0) {
+        const metrics = stopGitCommandMetrics();
+        gitCommands = metrics.started;
+        baseTreeLookups = metrics.submissions.filter(({ args }) => args[0] === "ls-tree").length;
+        continue;
+      }
       times.push(performance.now() - started);
       const used = process.cpuUsage(usage);
       cpu.push((used.user + used.system) / 1000);
@@ -82,6 +94,8 @@ for (const count of counts.length ? counts : [12, 120, 480]) {
         count,
         kind: untracked ? "untracked" : "tracked",
         largePatch,
+        gitCommands,
+        baseTreeLookups,
         wallMs: times.sort((a, b) => a - b)[4],
         processCpuMs: cpu.sort((a, b) => a - b)[4],
       }),
