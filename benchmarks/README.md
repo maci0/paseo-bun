@@ -354,3 +354,8 @@ three repeat opens.
 Run `bun benchmarks/worktree-discovery.ts 100000000 --branch=branch-99999999`
 to exercise the checkout guard with the match in the last streamed record.
 Use `--branch=missing` to exercise a complete scan without a match.
+
+Run `bun benchmarks/worktree-branch-name.ts 100000000` to resolve a
+worktree branch name with 100 million packed Git refs. The temporary
+fixture uses about 7.7 GB. Run with one million refs and `--baseline` to
+also check whether the previous full listing detects the conflict.

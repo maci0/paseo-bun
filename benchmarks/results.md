@@ -1349,6 +1349,12 @@ button (8 samples), 175.7 ms for the Agent menu item (9 samples), and
 47.8 ms for the file row (15 samples). The broad run continued on a separate
 worker, and the three groups vary by scenario and starting state.
 
+A follow-up New Workspace profile on the updated code observed
+224.2–327.2 ms to visible project controls. The same run also saw median
+repeat Settings renderer time rise from 70.9 to 213.5 ms. Both profiles
+ran alongside other workloads. These samples do not isolate a before-and-after
+effect of deferring picker rows.
+
 ## Streaming 100 million worktree records
 
 The production porcelain parser retained all 100 million synthetic entries
@@ -1376,3 +1382,24 @@ the fallback from failed NUL mode to a successful line-delimited listing.
 A separate 100 million-record scan for a missing branch correctly returned
 false. It also peaked at 402.72 MiB RSS and took 59.84 s wall and 89.01 s
 Bun CPU. The samples ran at different times on the shared host.
+
+## Branch name conflicts across 100 million packed refs
+
+Worktree creation now asks Git for one ref matching the candidate name or
+its descendants, then checks exact ancestors as needed. The previous path
+listed and retained every local branch and scanned the set again for each
+suffix attempt. Beyond the Git command runner's output cap, it could miss
+a conflict in the omitted tail.
+
+With one million packed fixture refs plus a conflicting descendant at the
+end, the old listing and collision check took 588 ms and missed the
+conflict because its output was truncated. The new check finished in
+11.0 ms and returned the expected suffixed name. With 100 million packed
+fixture refs in a 7.7 GB file, it returned the same result in 9.0 ms.
+Timings exclude fixture creation and use the filesystem cache warmed by
+writing the packed-refs file. The benchmark runs real Git processes and
+measures branch name resolution through the production helper.
+
+Suffix retries and exact ancestor checks can start additional Git processes.
+The packed-ref benchmark measures a collision at a flat branch name. It
+does not establish a speedup for deep names or small repositories.
