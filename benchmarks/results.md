@@ -215,6 +215,10 @@ size fixture took 31.94 ms after passing the requested root-commit path to Git.
 Each timing is one sample. The fixture creates Git objects without checking
 out the files.
 
+A separate run returned attributes for all 1,000,000 paths with three
+attributes per path. The streamed attribute parser accepted output beyond
+the legacy 20 MiB Git stdout limit.
+
 ## Large workspace registries
 
 The streamed registry loaded 10,000,000 workspace records in 39.17 s wall
@@ -230,9 +234,14 @@ path took 160 ms to load it and 123 ms to update one record in a separate
 run. Large reads no longer require the entire JSON source in a string.
 The legacy registry rewrites the file for a single-record update.
 
-Importing the ten-million-record snapshot into the daemon's SQLite registry
-took 103.19 s wall and 125.51 s process CPU. A single title update immediately
-after the import took 589 ms wall and 550 ms process CPU. Reopening the
-database and rebuilding the in-memory registry took 50.27 s wall and 57.21 s
-process CPU and recovered the updated title. Peak RSS was 16.28 GiB across
-fixture creation, import, update and reopen. These times are single samples.
+With the path index, importing the ten-million-record snapshot into SQLite
+took 106.36 s wall and 119.43 s process CPU. The first title update immediately
+after the import took 760 ms wall and 444 ms process CPU. Reopening the
+database and rebuilding the in-memory registry took 30.64 s wall and 38.73 s
+process CPU and recovered the updated title. Peak RSS was 16.45 GiB across
+fixture creation, import, update and reopen.
+
+After reopening, a title update took 0.033 ms wall at the median of nine
+samples after warm-up. An ancestor path lookup took 0.58 ms, an archive
+took 0.31 ms, and a label assignment took 2.95 ms. Each of those operations
+and the migration and recovery timings use one sample.
