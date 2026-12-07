@@ -619,6 +619,14 @@ fell from 17.66 to 6.80 GiB for private routing and from 20.77 to 6.80 GiB for
 main routing, including fixture allocation. The Git observation suite passed
 all 54 tests on the incremental variant.
 
+A second paired run removed the separate owner-to-path map and kept the
+previous path on the registered workspace. Private index registration took
+14.82 s with the second map and 14.37 s without it. Peak RSS fell from
+6.81 to 5.79 GiB. The first private batch was 2.77 → 2.70 ms and the repeated
+median was 0.80 → 1.11 ms. The compact main-index fixture registered in
+14.87 s, routed its first update in 0.75 ms, and had a 0.009 ms median.
+All 54 observation tests passed on the compact version.
+
 ## Chat Find with ten million matching messages
 
 First reveal requested one page and took 0.17 ms after debounce. Previous
