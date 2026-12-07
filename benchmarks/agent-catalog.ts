@@ -20,6 +20,7 @@ const count = Number(process.argv[2] ?? 100_000);
 if (!Number.isSafeInteger(count) || count < 1) throw new Error("Expected a positive agent count");
 const mostlyArchived = process.argv.includes("--mostly-archived");
 const providerHandles = process.argv.includes("--provider-handles");
+const sparseWorkspaceRequest = process.argv.includes("--sparse-workspace-request");
 const logger = pino({ level: "silent" });
 const open = (directory: string) =>
   openDaemonDatabase({
@@ -109,6 +110,16 @@ async function reopen(directory: string) {
     ) {
       throw new Error("Incomplete agent catalog");
     }
+    let sparseWorkspaceLookupWallMs: number | undefined;
+    if (sparseWorkspaceRequest) {
+      const requested = new Set<string>();
+      for (let i = 1; i < 1_000_000; i++) requested.add(String(i));
+      requested.add("0");
+      const lookupStarted = performance.now();
+      const records = await storage.listByWorkspaces(requested);
+      sparseWorkspaceLookupWallMs = performance.now() - lookupStarted;
+      if (records.length !== expectedActive) throw new Error("Unexpected sparse workspace results");
+    }
     let providerLookupWallMs: number | undefined;
     if (providerHandles) {
       const handleStarted = performance.now();
@@ -133,6 +144,7 @@ async function reopen(directory: string) {
         promptLookupWallMs,
         globalPromptLookupWallMs,
         providerLookupWallMs,
+        sparseWorkspaceLookupWallMs,
       }),
     );
   } finally {
@@ -162,6 +174,7 @@ if (process.argv[3] === "--reopen" && process.argv[4]) {
         directory,
         ...(mostlyArchived ? ["--mostly-archived"] : []),
         ...(providerHandles ? ["--provider-handles"] : []),
+        ...(sparseWorkspaceRequest ? ["--sparse-workspace-request"] : []),
       ],
       { encoding: "utf8" },
     );

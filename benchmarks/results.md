@@ -22,6 +22,7 @@ browser timings, and cases where a change had little measurable effect.
 | Open a ten million-record catalog for startup reads | 33.16 s | 1.49 ms | [Indexed catalog startup](#active-workspace-reads-with-deep-archives) |
 | Read global prompt recency across one million conversations in one workspace | 3.17 s | 0.034 ms | [Indexed prompt recency](#active-workspace-reads-with-deep-archives) |
 | Find a previous provider session across one million records | 4.25 s | 0.216 ms | [Provider session lookups](#provider-session-lookups) |
+| Resolve active conversations for one million requested workspaces | 5.68 s | 35.98 ms | [Sparse workspace queries](#sparse-workspace-queries) |
 
 ## Detailed results by workload
 
@@ -898,3 +899,14 @@ directly. These are single samples from separate runs. Opening the database
 and constructing the fixture are outside the lookup time. The one-time
 migration builds the index from stored records. Older daemon writes update
 the same index through SQLite triggers.
+
+
+## Sparse workspace queries
+
+With a prebuilt set of one million requested workspace IDs, a catalog of
+one million records, and 32 active conversations in one matching workspace,
+the cold storage read fell from 5.68 s to 35.98 ms. Each figure is one
+sample. The new path uses a bounded probe of the active SQLite index before
+reading candidates, then preserves the caller's workspace order. It still
+walks the supplied ID set when needed for that ordering. Constructing the
+requested set and starting the daemon are outside the measured interval.
