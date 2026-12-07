@@ -18,6 +18,7 @@ import { openDaemonDatabase } from "../paseo/packages/server/src/server/database
 
 const count = Number(process.argv[2] ?? 100_000);
 if (!Number.isSafeInteger(count) || count < 1) throw new Error("Expected a positive agent count");
+const mostlyArchived = process.argv.includes("--mostly-archived");
 const logger = pino({ level: "silent" });
 const open = (directory: string) =>
   openDaemonDatabase({
@@ -39,7 +40,7 @@ function* fixture(): Iterable<StoredAgentRecord> {
       lastUserMessageAt: timestamp,
       lastStatus: "closed",
       labels: {},
-      ...(i % 4 === 0 ? {} : { archivedAt: timestamp }),
+      archivedAt: (mostlyArchived ? i >= 32 : i % 4 !== 0) ? timestamp : undefined,
     };
   }
 }
@@ -72,12 +73,25 @@ async function reopen(directory: string) {
     });
     const recoveryStart = performance.now();
     await recovery.prepareStartup();
+    const workspaceQuerySamples = [];
+    const expectedActive = mostlyArchived ? Math.min(count, 32) : Math.ceil(count / 4);
+    for (let i = 0; i < 6; i++) {
+      const started = performance.now();
+      const records = await storage.listByWorkspaces(["0"]);
+      const elapsed = performance.now() - started;
+      if (records.length !== expectedActive || records.some((record) => record.archivedAt)) {
+        throw new Error("Unexpected active workspace rows");
+      }
+      if (i > 0) workspaceQuerySamples.push(elapsed);
+    }
     console.log(
       JSON.stringify({
         count,
         reopenWallMs,
         reopenCpuMs: (cpu.user + cpu.system) / 1000,
         peakRssKiB,
+        activeWorkspaceRows: expectedActive,
+        workspaceQueryMedianMs: workspaceQuerySamples.sort((a, b) => a - b)[2],
         recoveryWallMs: performance.now() - recoveryStart,
       }),
     );
@@ -101,7 +115,13 @@ if (process.argv[3] === "--reopen" && process.argv[4]) {
     const seedWallMs = performance.now() - started;
     const output = execFileSync(
       process.execPath,
-      [fileURLToPath(import.meta.url), String(count), "--reopen", directory],
+      [
+        fileURLToPath(import.meta.url),
+        String(count),
+        "--reopen",
+        directory,
+        ...(mostlyArchived ? ["--mostly-archived"] : []),
+      ],
       { encoding: "utf8" },
     );
     console.log(JSON.stringify({ seedWallMs, ...JSON.parse(output) }));

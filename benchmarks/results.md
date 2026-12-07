@@ -830,3 +830,10 @@ before and 142.6 ms after, using a 402-candidate prefix for a 200-row page.
 At 100 million rows, the same midpoint page went from 21.39 s to 13.73 s
 median wall time and from 18.17 GiB to 16.90 GiB peak process RSS, including
 the fixture. The new path still reads every candidate in this benchmark.
+
+## Active workspace reads with deep archives
+
+With one million SQLite-backed conversations in one workspace and 32 active,
+the median active workspace lookup took 99.87 ms before and 0.0032 ms after
+adding the in-memory index. The measured lookup starts after loading the
+catalog. Catalog startup still reads the full stored history.

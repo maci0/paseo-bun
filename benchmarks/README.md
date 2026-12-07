@@ -180,6 +180,7 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
 - Agent catalog uses the SQLite-backed daemon storage and measures a reopen
   in a fresh process, followed by restart recovery. Run
   `bun benchmarks/agent-catalog.ts 10000000` for ten million pre-seeded rows.
+  Use `bun benchmarks/agent-catalog.ts 10000000 --mostly-archived` to time a workspace read with 32 active conversations.
 - Conversation pages isolates the sort used for the first 200 catalog
   results from unsorted candidates. Pass `--ordered` for the incremental path
   used by large catalog reads without a search query.
