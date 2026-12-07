@@ -2765,3 +2765,22 @@ exclude fixture generation, catalog discovery, global merge, and delivery.
 
 Run `bun benchmarks/conversation-search-page.ts 100000000` and repeat
 with `--baseline`. Use `1000000 --dense` to check the broad-query path.
+
+### Revision 116 deferred stored conversation snapshots
+
+Search tail filtering now uses stored visibility, label, status, attention,
+and project fields when the filter can be answered from those fields.
+It builds the full stored snapshots for the selected page and next-page
+probe. Filters with a thinking option still use the projected value.
+
+In a 3 GiB, swap-disabled scope, a million stored candidates with a
+nonmatching prefix and a dense matching tail went from 1,138 ms and
+999,500 snapshot projections to 296 ms and 201 projections. A
+100-million-candidate run in million-row batches took 32.96 s, projected
+201 rows per batch, and verified the global top 200. Timing covers
+filtering, ranking, and projection and excludes fixture generation,
+catalog reads, global merge, and delivery.
+
+Run `bun benchmarks/conversation-search-page.ts 1000000 --stored-tail`.
+For the previous bounded search, save the previous directory-page module
+beside the current module and pass its absolute path as `--previous=...`.
