@@ -94,6 +94,9 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   Pass `--maintenance` after the page count to use a deletable index and time
   replacing a reply and retiring 90% of the indexed history. It checks that
   replacements roll back and retired entries disappear from search.
+  Pass `--page-index` after the page count to try a trigram bitmap per
+  source page. It skips pages missing a query trigram and runs the existing
+  history matcher on every candidate page.
   The index trial handles the fixture's plain ASCII messages and query terms
   of at least three characters.
 - Prompt outline builds and serializes all prompt previews with the daemon

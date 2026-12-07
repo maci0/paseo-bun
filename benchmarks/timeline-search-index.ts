@@ -2,6 +2,7 @@ import { Database } from "bun:sqlite";
 import { mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setImmediate } from "node:timers/promises";
 import pino from "../paseo/node_modules/pino/pino.js";
 import { openDaemonDatabase } from "../paseo/packages/server/src/server/database/index.ts";
 import {
@@ -14,11 +15,30 @@ import { SEARCH_SOURCE_PAGE_SIZE } from "../paseo/packages/server/src/server/age
 const fixture = process.argv[2];
 const pagesPerTransaction = Number(process.argv[3] ?? 1);
 const maintenance = process.argv[4] === "--maintenance";
+const pageIndex = process.argv[4] === "--page-index";
 if (!fixture || !statSync(fixture).isFile()) {
   throw new Error("Expected a synthetic --search-fixture database path");
 }
 if (!Number.isSafeInteger(pagesPerTransaction) || pagesPerTransaction < 1) {
   throw new Error("Expected a positive page count per transaction");
+}
+
+const alphabet = 36;
+const pairSpace = alphabet * alphabet;
+function addTrigrams(text: string, visit: (trigram: number) => void) {
+  let rolling = 0;
+  let length = 0;
+  for (let i = 0; i < text.length; i++) {
+    const char = text.charCodeAt(i);
+    const value = char >= 97 && char <= 122 ? char - 97 : char >= 48 && char <= 57 ? char - 22 : -1;
+    if (value < 0) {
+      rolling = 0;
+      length = 0;
+      continue;
+    }
+    rolling = (rolling % pairSpace) * alphabet + value;
+    if (++length >= 3) visit(rolling);
+  }
 }
 
 const temp = mkdtempSync(join(tmpdir(), "paseo-history-index-"));
@@ -47,11 +67,16 @@ try {
   const seedCpu = process.cpuUsage();
   const seedStart = performance.now();
   index.exec(
-    "CREATE VIRTUAL TABLE candidates USING fts5(text, content='', " +
-      (maintenance ? "contentless_delete=1, " : "") +
-      "tokenize='trigram case_sensitive 1')",
+    pageIndex
+      ? "CREATE TABLE page_bits(end_seq INTEGER PRIMARY KEY, after_seq INTEGER, bits BLOB)"
+      : "CREATE VIRTUAL TABLE candidates USING fts5(text, content='', " +
+          (maintenance ? "contentless_delete=1, " : "") +
+          "tokenize='trigram case_sensitive 1')",
   );
-  const put = index.prepare("INSERT INTO candidates(rowid, text) VALUES (?, ?)");
+  const put = pageIndex
+    ? undefined
+    : index.prepare("INSERT INTO candidates(rowid, text) VALUES (?, ?)");
+  const putPage = pageIndex ? index.prepare("INSERT INTO page_bits VALUES (?, ?, ?)") : undefined;
   const fixtureText = variedText
     ? /^(?:prompt [0-9]+|first second(?: [0-9a-f]{8}){4})$/
     : /^(?:prompt [0-9]+|first second)$/;
@@ -61,12 +86,18 @@ try {
     for (let n = 0; n < pagesPerTransaction && progress < head.seq; n++) {
       const page = backend.searchRows(scope, progress, head.seq);
       if (page.endSeq <= progress) throw new Error("Index source did not advance");
+      const bits = putPage ? new Uint8Array(Math.ceil((alphabet * pairSpace) / 8)) : undefined;
+      const mark = (trigram: number) => {
+        bits![trigram >> 3]! |= 1 << (trigram & 7);
+      };
       for (const { seqEnd, item } of page.rows) {
         if (!fixtureText.test(item.text)) {
           throw new Error("Index trial supports the benchmark's plain ASCII text");
         }
-        put.run(seqEnd, item.text);
+        if (bits) addTrigrams(item.text, mark);
+        else put!.run(seqEnd, item.text);
       }
+      if (bits) putPage!.run(page.endSeq, progress, bits);
       indexed += page.rows.length;
       progress = page.endSeq;
     }
@@ -83,6 +114,7 @@ try {
       variedText,
       pagesPerTransaction,
       maintenance,
+      pageIndex,
       indexed,
       wallMs: seedWall,
       processCpuMs: (seededCpu.user + seededCpu.system) / 1000,
@@ -90,13 +122,38 @@ try {
     }),
   );
 
-  const select = index.prepare<{ rowid: number }, [string, number]>(
-    "SELECT rowid FROM candidates WHERE candidates MATCH ? AND rowid > ? ORDER BY rowid",
-  );
+  const select = pageIndex
+    ? undefined
+    : index.prepare<{ rowid: number }, [string, number]>(
+        "SELECT rowid FROM candidates WHERE candidates MATCH ? AND rowid > ? ORDER BY rowid",
+      );
+  const selectPages = pageIndex
+    ? index.prepare<
+        {
+          end_seq: number;
+          after_seq: number;
+          bits: Uint8Array;
+        },
+        [number]
+      >("SELECT * FROM page_bits WHERE end_seq > ? ORDER BY end_seq")
+    : undefined;
   async function* candidates(query: string, cursor: number) {
     const terms = query.split(" ");
     if (terms.some((term) => !/^[a-z0-9]{3,}$/.test(term))) {
       throw new Error("The trial only handles ASCII query terms with at least three characters");
+    }
+    if (selectPages) {
+      const required = new Set<number>();
+      for (const term of terms) addTrigrams(term, (trigram) => required.add(trigram));
+      const trigrams = [...required];
+      let pages = 0;
+      for (const page of selectPages.iterate(cursor)) {
+        if (trigrams.every((value) => (page.bits[value >> 3]! & (1 << (value & 7))) !== 0)) {
+          yield backend.searchRows(scope, Math.max(cursor, page.after_seq), page.end_seq).rows;
+        }
+        if (++pages % 64 === 0) await setImmediate();
+      }
+      return;
     }
     const expression = terms.map((term) => `"${term}"`).join(" AND ");
     let window: number[] = [];
@@ -106,7 +163,7 @@ try {
         .searchRows(scope, ids[0]! - 1, ids[ids.length - 1]!)
         .rows.filter(({ seqEnd }) => selected.has(seqEnd));
     }
-    for (const { rowid } of select.iterate(expression, cursor)) {
+    for (const { rowid } of select!.iterate(expression, cursor)) {
       if (window.length > 0 && rowid - window[0]! >= SEARCH_SOURCE_PAGE_SIZE) {
         yield readWindow(window);
         window = [];
@@ -170,7 +227,7 @@ try {
     const rewindMs = performance.now() - rewindStart;
     if (
       rewind.changes !== (turns - retainedTurns) * 2 ||
-      select.get('"second"', through) ||
+      select!.get('"second"', through) ||
       !at.get('"second"', through) ||
       !at.get('"updated"', 3)
     ) {
