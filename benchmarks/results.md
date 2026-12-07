@@ -389,3 +389,10 @@ At ten million workspaces the full-descriptor path took 16.66 s wall and
 while reducing peak RSS from 23.28 to 16.69 GiB. It built ten full
 descriptors. The synthetic workload still constructs one ranking row
 and resolves the activity state of each workspace.
+
+Keeping page previews synchronous and reusing status timestamps for
+workspaces that stayed idle reduced the next ten-million-workspace run
+to 10.57 s wall and 11.71 s Bun CPU, with 13.50 GiB peak RSS. This run
+used the same synthetic fixture and request as the 17.42 s page-only
+sample. Each sample is a separate process with three measured requests
+after one warm-up, and both returned ten full descriptors.
