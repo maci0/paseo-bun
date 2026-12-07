@@ -205,3 +205,19 @@ exclude fixture generation.
 With 5,000 real tracked changes, alternating runs took 199–214 ms before
 streaming and 194–201 ms after. Both ran 11 Git commands, and both read one
 patch body after listing the changes.
+
+## Large workspace registries
+
+The streamed registry loaded 10,000,000 workspace records in 39.17 s wall
+and 71.20 s process CPU. A one-record title update took 10.20 s wall and
+9.29 s process CPU and produced a 5.55 GB snapshot. Peak RSS was 14.22 GiB,
+including fixture creation, the loaded registry, and the write. This was
+one sample of each operation from the final implementation. The fixture
+has one-quarter active records and no worktree or agent activity.
+
+At 100,000 records, the previous implementation loaded the fixture in
+174–196 ms and updated one record in 129–130 ms. The new small-file read
+path took 160 ms to load it and 123 ms to update one record in a separate
+run. Large reads no longer require the entire JSON source in a string.
+Single-record writes avoid cloning the workspace map but still rewrite
+the registry file.
