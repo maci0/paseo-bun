@@ -409,6 +409,11 @@ Use `--refine-agents` in place of `--search-agents` to prime a shorter
 query and time appending the final digit. For revision 49, only the
 workspace-search baseline copy is required.
 
+Use `--weak-workspace-match` to put an inside-word workspace token before
+a token required in the agent title. For this comparison, keep the
+baseline `workspace-search.ts` and `results.ts` from the same revision
+beside each other.
+
 Run `bun benchmarks/command-center-recent-workspaces.ts 1000000` to
 compare the old full sort with bounded selection. Add `--stream` at
 100 million rows to generate the fixture lazily and verify the same

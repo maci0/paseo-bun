@@ -1608,3 +1608,18 @@ A scoped request against a simulated 100-million-row catalog selected
 selected rows. Both used a 4 GiB memory cap with swap disabled. These
 measure discovery with synthetic storage, excluding persisted reads,
 sorting, transport, and UI rendering. All 48 directory tests passed.
+
+## Command Center split workspace and agent queries
+
+The ranker checks tokens absent from workspace text before checking
+whether the agent title can improve a token that already matched.
+In a one-million-agent fixture searching `ments 999999` in Payments,
+median time across five runs fell from 315.88 ms to 167.95 ms. Both
+versions selected the same final agent. A workspace-prefix control
+was 165.07 ms before and 168.21 ms after. Refining an already narrowed
+agent result set stayed below 0.1 ms in both versions.
+
+At ten million agents the same benchmark fell from 3,553.23 ms to
+2,466.91 ms median and returned the same agent. That run used a 3 GiB
+hard cap with swap disabled. These are in-process ranking timings.
+All 67 targeted Command Center tests passed.
