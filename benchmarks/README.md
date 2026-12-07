@@ -21,6 +21,7 @@ bun benchmarks/directory-churn.ts
 bun benchmarks/git-metadata.ts
 bun benchmarks/subagents.ts
 bun benchmarks/conversations.ts
+bun benchmarks/conversation-pages.ts
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.ts
 ```
 
@@ -76,6 +77,8 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   active and total counts, and times direct lookup and one workspace read.
   Pass `1000000` for the million-conversation case. Setup and cleanup are
   outside the timed work and each run assumes filesystem caches may be warm.
+- Conversation pages isolates the sort used for the first 200 catalog
+  results from one million unsorted candidates.
 
 Each workload validates the result and reports median wall time and benchmark
 process CPU time from nine samples after one warm-up. Wall time includes Git

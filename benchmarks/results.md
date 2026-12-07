@@ -137,3 +137,8 @@ Routing 500 private Git index events across 1,200 worktrees took 781 ms
 wall and 769 ms process CPU before indexing path ownership, and 1.50 ms wall
 and 3.35 ms process CPU afterward. An earlier baseline took 440 ms wall.
 The benchmark measures routing and excludes the work triggered by refreshes.
+
+First-page ranking remains a separate hot path. Sorting one million
+conversation candidates by most recent update for a 200-row page took
+864 ms wall and 837 ms process CPU, the median of three runs after warm-up.
+This isolates the pager and excludes discovery, projection, and serialization.
