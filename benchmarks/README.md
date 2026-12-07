@@ -9,6 +9,7 @@ machine, and sample sizes when comparing two source pins.
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/history.ts
 bun benchmarks/worktrees.ts
 bun benchmarks/changes.ts
+bun benchmarks/directory-churn.ts
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.ts
 ```
 
@@ -20,6 +21,8 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   and 480 modified files. Pass `--untracked` to use newly created files instead.
 - Live groups projects 200 live tool updates over 100, 1,000, or 10,000 retained
   tool groups. Retained history preparation is outside the timed work.
+- Directory churn measures watcher bookkeeping for up to 10,000 known directories
+  and a batch of 500 deleted paths, without starting a watcher.
 
 Each workload validates the result and reports median wall time and benchmark
 process CPU time from nine samples after one warm-up. Wall time includes Git
