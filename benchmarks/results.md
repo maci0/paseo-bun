@@ -2390,3 +2390,32 @@ compact Jump to file, and contextual file actions. The context-menu
 check waits for the anchored position before checking its coordinates.
 The click-to-next-frame samples in these runs were too sparse to establish
 an end-to-end speedup.
+
+## Changes collapse checks and directory totals
+
+The Collapse all control and diff document share a set of collapsed
+paths. The control recalculates only when the changed-file list or
+collapse state changes. The tree computes directory totals once for
+each tree and reuses them across folder toggles.
+
+Checking whether 20,000 files were collapsed took 1.87 ms, including
+set construction, down from 337.51 ms using array membership. One
+hundred checks across one million paths performed 100 million
+membership tests in 3.73 s, with a 282 MiB peak.
+
+For 500 projections of a collapsed folder holding 100,000 files,
+reusing totals cut projection time from 106.33 ms to 0.74 ms. The cached
+run excludes the one-time aggregation. Both fixtures exclude rendering.
+
+```sh
+bun benchmarks/diff-collapse.ts 20000 1 --files-baseline
+bun benchmarks/diff-collapse.ts 20000 1 --files
+bun benchmarks/diff-collapse.ts 100000 500 --folders-baseline
+bun benchmarks/diff-collapse.ts 100000 500 --folders
+bun benchmarks/diff-collapse.ts 1000000 100
+```
+
+All 45 targeted unit tests passed. Production browser checks passed
+for collapse and expand controls, recursive folder collapse, and the
+workspace composer draft retry. The browser ledger now has 1,301
+passes, 50 failures, one skip, and 106,646 next-frame timings.
