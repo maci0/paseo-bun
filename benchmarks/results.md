@@ -802,3 +802,12 @@ regression test fails on any enumeration in project mode. The next browser
 run sampled 3.0 ms for pointer entry, 40.9 ms for chat switching, and 69.9 ms
 for workspace switching. Changes of this size across four samples do not
 establish a speedup for the complete browser interaction.
+
+## Conversation paging at 100 million records
+
+`bun benchmarks/conversation-pages.ts 100000000 --bounded` took a median
+13.29 s of wall time and 13.23 s of process CPU to select the first 200
+conversations plus the next-page probe. Peak process RSS was 16.68 GiB,
+including the synthetic in-memory fixture. This measures the pager's
+bounded ranking pass in isolation. The daemon also has candidate discovery
+and filtering costs, which are outside the benchmark.
