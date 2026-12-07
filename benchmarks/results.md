@@ -2872,3 +2872,15 @@ With 48 seeded workspaces and six visible rows, Chromium reported up to
 7.16 ms per chat pointer enter across 12 samples each. The test used a
 development Metro bundle. It measured browser task time and did not compare
 against an earlier build or measure frame presentation.
+
+### UI timing recorder teardown
+
+The recorder now waits up to 100 ms for an already-pending animation frame
+before flushing a visible page at test teardown. If no frame arrives, the
+event keeps a null next-frame measurement.
+
+Nine focused Chromium tests passed. The rerun recovered next-frame evidence
+for all eight scenarios that previously had trusted events but no frame
+sample. The cumulative ledger has 109,784 events and 109,216 next-frame
+samples across recordings from multiple revisions. It still lists 48 scenarios
+without trusted events, one fixme, and one skip.
