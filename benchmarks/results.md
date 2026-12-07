@@ -1904,3 +1904,7 @@ Three old-daemon and plugin file-panel scenarios and the plugin
 lifecycle scenario added frame recordings for four previously
 unrecorded cases. The lifecycle scenario passed after the npm registry
 fixture began reading all archives written by npm 12.
+
+Seven more Chromium plugin scenarios passed, including npm installs at
+390 px and 1,280 px and a reload held past its former request deadline.
+The combined inventory now has recordings for 1,248 of 1,353 scenarios.
