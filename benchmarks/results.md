@@ -759,3 +759,11 @@ to synchronous local storage writes and 50 ms to transcript layout checks across
 the interaction sequence. Filtering unrelated hosts before walking their tabs
 and skipping empty transcript measurements left the small-run switch medians
 around 62 ms for chats and 83 ms for workspaces.
+
+Browser layout saves now coalesce for up to 48 ms and flush on page exit.
+The production CPU trace places the sampled layout storage writes in the
+deferred callback, outside the navigation stack. On the 1,000-layout fixture,
+the browser run recorded 60.2 ms median renderer task time for chat switches
+and 77.4 ms for workspace switches. The preceding run recorded 61.6 ms and
+83.3 ms. The browser still writes a full snapshot, and a forced browser kill
+can lose a layout change that has yet to flush.
