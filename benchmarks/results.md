@@ -2996,3 +2996,25 @@ to retain 100 million real session records.
 Twenty-one unit tests and five Chromium History cases passed. Run
 `bun benchmarks/history-page-rows.ts 1000000 --baseline` or
 `bun benchmarks/history-page-rows.ts 100000000`.
+
+### Paseo Bun 0.20.1-bun.12 overlapping History pages
+
+History merges intersecting chronological ranges and stable-sorts each
+affected group once. Pages outside those groups keep their original row
+arrays, and equal activity times keep the same order as the global sort.
+
+With one overlapping pair of 200-row pages in a one-million-row fixture,
+preparation took 2.5 ms and 10,400 row reads. Flattening and stable-sorting
+the complete fixture took 65.9 ms and one million row reads. At 100 million
+generated rows, the same overlap took 71 ms and 1,000,400 reads. The
+ordered 100-million-row control took 72 ms, versus 61 ms in the previous
+revision's single run. The extra indexing overhead is traded for keeping
+sparse overlaps from triggering a global sort.
+
+The fixture generates rows on access. The timer excludes fixture setup,
+network delivery, and UI rendering. All 22 unit tests and five Chromium
+History cases passed, and 10,000 generated page arrangements matched the
+global stable sort.
+
+Run `bun benchmarks/history-page-rows.ts 1000000 --overlap --baseline` or
+`bun benchmarks/history-page-rows.ts 100000000 --overlap`.
