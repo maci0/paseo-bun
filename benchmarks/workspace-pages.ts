@@ -13,9 +13,10 @@ const now = "2026-01-01T00:00:00.000Z";
 const limit = 10;
 const counts = process.argv
   .slice(2)
-  .filter((arg) => arg !== "--synthetic")
+  .filter((arg) => arg !== "--synthetic" && arg !== "--full-descriptors")
   .map(Number);
 const synthetic = process.argv.includes("--synthetic");
+const preview = !process.argv.includes("--full-descriptors");
 for (const count of counts.length > 0 ? counts : [12, 120, 480]) {
   if (!Number.isSafeInteger(count) || count <= limit) {
     throw new Error(`Expected more than ${limit} workspaces`);
@@ -50,6 +51,7 @@ for (const count of counts.length > 0 ? counts : [12, 120, 480]) {
       };
     });
     let reads = 0;
+    let descriptors = 0;
     const readScripts = async (workspace: PersistedWorkspaceRecord) => {
       reads++;
       if (!synthetic) JSON.parse(await readFile(join(workspace.cwd, "paseo.json"), "utf8"));
@@ -67,20 +69,24 @@ for (const count of counts.length > 0 ? counts : [12, 120, 480]) {
       isProviderVisibleToClient: () => true,
       resolveWorkspaceName: (workspace) => workspace.displayName,
       workspaceScriptsSnapshot: readScripts,
-      buildWorkspaceDescriptor: async ({ workspace, includeScripts = true }) => ({
-        id: workspace.workspaceId,
-        projectId: workspace.projectId,
-        projectDisplayName: project.displayName,
-        projectRootPath: root,
-        projectKind: "git",
-        workspaceDirectory: workspace.cwd,
-        workspaceKind: workspace.kind,
-        name: workspace.displayName,
-        status: "done",
-        activityAt: null,
-        diffStat: null,
-        scripts: includeScripts ? await readScripts(workspace) : [],
-      }),
+      workspacePagePreview: preview,
+      buildWorkspaceDescriptor: async ({ workspace, includeScripts = true }) => {
+        descriptors++;
+        return {
+          id: workspace.workspaceId,
+          projectId: workspace.projectId,
+          projectDisplayName: project.displayName,
+          projectRootPath: root,
+          projectKind: "git",
+          workspaceDirectory: workspace.cwd,
+          workspaceKind: workspace.kind,
+          name: workspace.displayName,
+          status: "done",
+          activityAt: null,
+          diffStat: null,
+          scripts: includeScripts ? await readScripts(workspace) : [],
+        };
+      },
     });
     const times: number[] = [];
     const cpu: number[] = [];
@@ -88,6 +94,7 @@ for (const count of counts.length > 0 ? counts : [12, 120, 480]) {
     const samples = synthetic ? 3 : 9;
     for (let run = 0; run <= samples; run++) {
       reads = 0;
+      descriptors = 0;
       const used = process.cpuUsage();
       const started = performance.now();
       const page = await directory.listFetchEntries({
@@ -101,6 +108,7 @@ for (const count of counts.length > 0 ? counts : [12, 120, 480]) {
         page.entries.length !== limit ||
         page.entries[0]?.id !== "tree-0" ||
         !page.pageInfo.hasMore ||
+        descriptors !== (preview ? limit : count) ||
         reads !== limit
       ) {
         throw new Error("Incomplete workspace page");
@@ -114,8 +122,10 @@ for (const count of counts.length > 0 ? counts : [12, 120, 480]) {
       JSON.stringify({
         workspaces: count,
         synthetic,
+        preview,
         pageSize: limit,
         readsPerPage,
+        descriptorsPerPage: descriptors,
         wallMs: times.sort((a, b) => a - b)[Math.floor(samples / 2)],
         processCpuMs: cpu.sort((a, b) => a - b)[Math.floor(samples / 2)],
         peakRssKiB: process.resourceUsage().maxRSS,

@@ -48,7 +48,9 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
 - Workspace pages requests ten entries from 12, 120, and 480 workspace
   records and counts the script configuration reads needed for each page.
   Pass counts and `--synthetic` to exercise larger in-memory registries without
-  creating checkout directories or reading script files.
+  creating checkout directories or reading script files. Pass
+  `--full-descriptors` to build descriptors for every candidate and compare
+  that path with hydrating just the requested page.
 - Workspace registry seeds a JSON snapshot, measures startup and one
   persisted title update, then checks the updated snapshot. The ten-million
   case uses several GiB of temporary disk space for both snapshots during

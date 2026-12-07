@@ -375,3 +375,17 @@ processes, the revision 15 runs bracketing the change took 2.22 and
 2.83 s in the baseline runs and 2.74 s for the changed path. Other CPU-intensive host jobs were active, so these samples establish
 no request latency improvement. A bounded sorting trial was discarded
 after a separate ten-million-workspace run took 18.90 s wall.
+
+A subsequent change keeps only the fields needed for ranking and activity
+aggregation before selecting the page. A ten-row page from one million
+workspaces built ten full descriptors. The comparison path built one
+million. In separate processes, median wall time fell from 1.94 to 1.29 s,
+Bun CPU from 2.26 to 1.42 s, and peak RSS from 2.50 to 1.64 GiB. Each mode
+ran three samples after warm-up and read exactly ten scripts. The fixture
+uses synthetic workspaces and stub descriptor and script builders.
+
+At ten million workspaces the full-descriptor path took 16.66 s wall and
+21.92 s Bun CPU. Page-only hydration took 17.42 s wall and 23.66 s Bun CPU,
+while reducing peak RSS from 23.28 to 16.69 GiB. It built ten full
+descriptors. The synthetic workload still constructs one ranking row
+and resolves the activity state of each workspace.
