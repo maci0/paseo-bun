@@ -11,6 +11,7 @@ bun benchmarks/worktrees.ts
 bun benchmarks/workspace-pages.ts
 bun benchmarks/sqlite-history.ts
 bun benchmarks/prompt-outline.ts
+bun benchmarks/history-search.ts
 bun benchmarks/changes.ts
 bun benchmarks/directory-churn.ts
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.ts
@@ -29,6 +30,9 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   The outline case measures the indexed SQLite read and serialization of the latest prompt page.
 - Prompt outline builds and serializes all prompt previews with the daemon
   builder. It reports the response size and whether it fits the wire limit.
+- History search tests common, rare, absent, and deep-cursor matches in mixed
+  transcripts. The first timer delay reports how long search defers other work
+  on the event loop.
 - Changes lists changes and opens one diff body from repositories with 12, 120,
   and 480 modified files. Pass `--untracked` to use newly created files. Pass
   `--large-patch` to exercise rejecting an oversized selected file after listing.
