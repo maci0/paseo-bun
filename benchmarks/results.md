@@ -1977,3 +1977,12 @@ daemon passed the 50,000-line throughput and keystroke tests at
 suites, 111 tests passed and one was skipped.
 Five additional terminal-profile and conversation scenarios passed,
 bringing recorded browser coverage to 1,276 of 1,353.
+
+## Replica cache byte accounting
+
+Replica writes charge the byte deltas of changed rows. When the result
+fits in the cache, the write also skips building an eviction order.
+Flushing 1,000 individual timeline changes against 100,000 existing
+rows took 833.45 ms before and 5.31 ms after in one sample per version.
+The fixture warms the index before timing, uses a stub row store, and
+checks the write count and final payload. All 72 cache tests passed.

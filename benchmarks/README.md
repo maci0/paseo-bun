@@ -392,6 +392,10 @@ to persist the recent turn after 100 million logical history items.
 An optional baseline path points to a copy of the old replica cache
 `index.ts` beside the production module.
 
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/replica-budget.ts 100000 1000`
+to flush 1,000 individual timeline updates against a 100,000-row
+replica index. Pass a baseline `index.ts` as the final argument.
+
 Run `bun benchmarks/terminal-coalescer.ts 500000` to exercise the
 100-million-byte timed coalescing fixture. Pass an optional path to an
 older `terminal-output-coalescer.ts` to compare scheduled delays.
