@@ -423,3 +423,17 @@ Bun CPU went from 7.19 to 6.28 s. Peak RSS went from 10.19 to 10.58 GiB.
 The ten returned descriptors still contained their names. The fixture
 uses a lightweight resolver that reads the display name from the record.
 Tests cover name sort, cursor, and query behavior.
+
+Keeping only the leading single-key ranking rows in a bounded buffer
+changed the ten-million-workspace median from 12.77 to 5.86 s wall
+and 11.60 to 6.30 s Bun CPU in two sequential processes. Peak RSS went
+from 10.61 to 9.81 GiB. The earlier 5.97 s baseline demonstrates the
+variation in host load. Both paths built ten full descriptors and
+performed zero candidate name lookups.
+
+An isolated ranking workload returned the newest 201 of ten million
+synthetic conversations with varied timestamps. The all-candidate heap
+took 1.88 s wall and 1.98 s Bun CPU. Bounded ranking took 1.49 s wall
+and 1.47 s Bun CPU. Peak RSS, including fixtures, went from 3.61 to
+1.64 GiB. This isolates the ranker and excludes agent filtering,
+placement checks, and daemon serialization.

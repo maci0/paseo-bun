@@ -33,6 +33,7 @@ bun benchmarks/subagents.ts 10000000 --activity
 bun benchmarks/conversations.ts
 bun benchmarks/conversation-pages.ts
 bun benchmarks/conversation-pages.ts 10000000 --ordered
+bun benchmarks/conversation-pages.ts 10000000 --bounded
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.ts
 ```
 
