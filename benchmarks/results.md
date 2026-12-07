@@ -1454,3 +1454,17 @@ all 25 tests.
 Five production Chromium scenarios also passed, exercising project-search
 shortcuts, typing and selecting branches by keyboard, returning focus to
 the composer, and dismissing Settings dropdowns with Escape.
+
+## Command Center focus when the surface opens
+
+The web dialog uses its search input's autofocus, removing the additional
+zero-delay timer. The native sheet uses autofocus on mount and retries
+focus when the sheet reports its first open detent. This replaces the
+fixed 300 ms retry. Moving between detents does not repeat the fallback.
+
+All 19 sheet visibility tracker tests passed, including a check that the
+presentation callback fires once and is skipped if the sheet was hidden
+while opening. Twelve production Chromium scenarios passed for Command
+Center, workspace results, and overlay interactions. A separate compact
+web rerun verified that opening Search focuses the input and Escape
+returns to the open sidebar. These tests do not time the native keyboard.
