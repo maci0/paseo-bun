@@ -1516,3 +1516,17 @@ The ranker now tokenizes once per query and scores each workspace's common
 fields once. Each agent adds only the scores from its own title.
 The search still scans agent titles when needed. These measurements cover
 ranking in Bun, with no rendering or transport. All 75 targeted tests passed.
+
+## Refining a selective Command Center agent query
+
+Appending the final digit of an agent query took 66.74 ms before and
+0.227 ms after, median over five samples against a 100,000-agent workspace.
+Both versions selected the same agent. Each run used a fresh ranker and
+issued the shorter query before starting the timer.
+
+The ranker retains at most 256 matching agents per large workspace.
+Extending the same token prefix can reuse those candidates in their
+original order. Edits that can introduce new candidates and searches
+with broader matches still use a full scan. The benchmark times the
+refinement only. It does not time the first scan or browser rendering.
+All 76 ranking and section tests passed.

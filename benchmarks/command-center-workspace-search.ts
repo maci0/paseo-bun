@@ -27,16 +27,16 @@ const workspace: CommandCenterWorkspaceResult = {
 };
 const rows = [workspace];
 const baselinePath = process.argv[3];
-const searchAgents = process.argv[4] === "--search-agents";
+const refineAgents = process.argv[4] === "--refine-agents";
+const searchAgents = refineAgents || process.argv[4] === "--search-agents";
 const before = baselinePath
-  ? ((await import(baselinePath)).createWorkspaceRanker as typeof createWorkspaceRanker)()
+  ? ((await import(baselinePath)).createWorkspaceRanker as typeof createWorkspaceRanker)
   : null;
-const after = createWorkspaceRanker();
 const baseline: number[] = [];
 const current: number[] = [];
 for (let index = 0; index < 6; index++) {
-  const oldMs = before ? timeSearch(before) : null;
-  const newMs = timeSearch(after);
+  const oldMs = before ? timeSearch(before()) : null;
+  const newMs = timeSearch(createWorkspaceRanker());
   if (index === 0) continue;
   if (oldMs !== null) baseline.push(oldMs);
   current.push(newMs);
@@ -50,8 +50,10 @@ console.log(
 );
 
 function timeSearch(rank: ReturnType<typeof createWorkspaceRanker>): number {
+  const agentNumber = String(count - 1);
+  if (refineAgents) rank(rows, `pay ${agentNumber.slice(0, -1)}`);
   const started = performance.now();
-  const result = rank(rows, searchAgents ? `pay ${count - 1}` : "pay ref");
+  const result = rank(rows, searchAgents ? `pay ${agentNumber}` : "pay ref");
   const elapsed = performance.now() - started;
   assert.equal(result.length, 1);
   assert.equal(result[0]!.id, workspace.id);

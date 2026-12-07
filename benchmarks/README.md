@@ -403,3 +403,7 @@ Pass a baseline module path followed by `--search-agents` to benchmark a
 query completed by the final agent's title. When comparing with revision
 48 or earlier, copy its `results.ts` beside the baseline and update the
 baseline's `./results` import to point to that copy.
+
+Use `--refine-agents` in place of `--search-agents` to prime a shorter
+query and time appending the final digit. For revision 49, only the
+workspace-search baseline copy is required.
