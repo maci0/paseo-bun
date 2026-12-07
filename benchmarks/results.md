@@ -2828,3 +2828,14 @@ and `bun benchmarks/worktree-branch-name.ts 100000000 --exact-base`.
 
 Re-running the 100-million-ref lookup after the v0.20.1 rebase returned the
 same target in 9.7 ms under the same memory cap.
+
+### Paseo Bun 0.20.1-bun.2 named worktree base refs
+
+Unqualified branch names now use exact lookups for candidate refs and read
+upstream metadata only for the named local branch. A named local branch at
+the end of 100 million packed refs resolved in 11.5 ms under a 3 GiB memory cap
+with swap disabled. The timer excludes fixture generation and worktree creation.
+This fixture has no configured remotes. Automatic default-branch selection
+still enumerates refs.
+
+Run `bun benchmarks/worktree-branch-name.ts 100000000 --named-base`.

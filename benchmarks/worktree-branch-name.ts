@@ -43,25 +43,31 @@ try {
   await writer.end();
   const before = performance.now();
   const exactBase = process.argv.includes("--exact-base");
+  const namedBase = process.argv.includes("--named-base");
   const target = "refs/heads/z-target/child";
-  if (exactBase) {
-    assert.equal(await resolveBaseRefInput(cwd, target), target);
+  if (exactBase || namedBase) {
+    assert.equal(await resolveBaseRefInput(cwd, namedBase ? "z-target/child" : target), target);
   } else {
     assert.equal(await resolveUniqueLocalBranchName(cwd, "z-target"), "z-target-1");
   }
   const wallMs = performance.now() - before;
   let baseline = null;
   if (process.argv.includes("--baseline")) {
-    if (exactBase) {
+    if (exactBase || namedBase) {
       const started = performance.now();
-      const resolved = await resolveBaseRefInput(cwd, "z-target/child").catch((error: unknown) => {
-        if (!(error instanceof Error) || error.message !== "Base branch not found: z-target/child") {
-          throw error;
-        }
-        return null;
-      });
-      if (resolved !== null) assert.equal(resolved, target);
-      baseline = { wallMs: performance.now() - started, resolved };
+      const { stdout, truncated } = await runGitCommand(
+        [
+          "for-each-ref",
+          "--format=%(refname)%00%(symref)%00%(upstream)%00%(upstream:remoteref)",
+          "refs/heads/",
+          "refs/remotes/",
+        ],
+        { cwd },
+      );
+      const refs = new Set(stdout.split("\n").map((line) => line.split("\0", 1)[0]));
+      const resolved = refs.has(target) ? target : null;
+      assert(truncated || resolved === target);
+      baseline = { wallMs: performance.now() - started, truncated, resolved };
     } else {
       baseline = await measureOriginalListing(cwd);
     }
