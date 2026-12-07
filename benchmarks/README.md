@@ -402,7 +402,10 @@ generating the next list or a combined coverage report. Each scenario
 contributes a single recording. A passing run with frame samples takes
 precedence over a failed or untimed attempt. The last directory wins
 when the recordings have equal coverage quality. Use runs from the same
-source revision when comparing latency.
+source revision when comparing latency. Rerun older recordings from
+scenarios that install Playwright's clock. The recorder now uses the
+browser clock. When the simulated clock was installed before the
+recorder starts, it retains event counts without latency samples.
 
 Run `agent-stream-smoothness.spec.ts` in development mode with
 `PASEO_AGENT_STREAM_PERF_E2E=1` when collecting its React commit metrics.

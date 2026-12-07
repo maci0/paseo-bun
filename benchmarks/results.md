@@ -1890,3 +1890,17 @@ targeted server tests passed.
 
 Six more capped Chromium onboarding scenarios passed. The combined
 inventory has recordings for 1,237 of 1,353 scenarios.
+
+## Browser timing with simulated clocks
+
+The recorder preserves the browser's native event timestamps and frame
+scheduler when Playwright replaces the page clock. After a simulated
+three-minute jump, the agent relative-time scenario passed with 41
+samples and a 36.6 ms maximum to the next frame. The older recorder
+reported a 180,007 ms maximum for this scenario. Both values measure
+the browser recorder's next-frame proxy.
+
+Three old-daemon and plugin file-panel scenarios and the plugin
+lifecycle scenario added frame recordings for four previously
+unrecorded cases. The lifecycle scenario passed after the npm registry
+fixture began reading all archives written by npm 12.

@@ -25,9 +25,9 @@ if (limit !== Infinity && !resume) throw new Error("--limit requires --test-list
 interface Recording {
   test: string[];
   status: string;
-  samples: { event: string; target: string; dispatchMs: number; nextFrameMs: number | null }[];
+  samples: { event: string; target: string; dispatchMs: number | null; nextFrameMs: number | null }[];
 }
-type Bucket = { dispatch: number[]; frames: number[] };
+type Bucket = { samples: number; dispatch: number[]; frames: number[] };
 const actions = new Map<string, Bucket>();
 const coverage: {
   test: string[];
@@ -121,10 +121,11 @@ for (const { file, eventsWithFrame } of selected.values()) {
     keys.add(key);
     let bucket = actions.get(key);
     if (!bucket) {
-      bucket = { dispatch: [], frames: [] };
+      bucket = { samples: 0, dispatch: [], frames: [] };
       actions.set(key, bucket);
     }
-    bucket.dispatch.push(sample.dispatchMs);
+    bucket.samples += 1;
+    if (sample.dispatchMs !== null) bucket.dispatch.push(sample.dispatchMs);
     if (sample.nextFrameMs !== null) bucket.frames.push(sample.nextFrameMs);
   }
   coverage.push({
@@ -149,8 +150,8 @@ const timings = [...actions].map(([key, bucket]) => {
     spec,
     event,
     target,
-    samples: bucket.dispatch.length,
-    missingFrame: bucket.dispatch.length - bucket.frames.length,
+    samples: bucket.samples,
+    missingFrame: bucket.samples - bucket.frames.length,
     dispatchMs: latency(bucket.dispatch),
     nextFrameMs: latency(bucket.frames),
   };
