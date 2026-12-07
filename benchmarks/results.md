@@ -1717,3 +1717,21 @@ The next eight streamed-code Chromium scenarios passed with one worker,
 a 5 GiB cap, and swap disabled. Four produced trusted input samples and
 four validated rendering without trusted input. The combined inventory
 now contains recordings for 1,183 of 1,353 scenarios.
+
+## Initial workspace host selection
+
+The empty-host check now tests project eligibility once per project
+instead of repeatedly filtering and resolving the entire catalog.
+Initial selection stops at the first online host with an eligible
+project. With two online hosts and 5,000 projects on only the second,
+the median fell from 241.70 ms to 0.086 ms across five samples. A
+one-million-project catalog took 7.70 ms median after the change, and
+ten million took 80.66 ms under a 3 GiB cap with swap disabled.
+Both versions chose the populated host in the comparison. The
+benchmark excludes route rendering.
+
+The eight-scenario production browser batch finished with five passes,
+two missing React Profiler failures, and one pre-existing FIXME skip.
+Both streaming scenarios passed when rerun with development profiling,
+along with all six new-workspace preselection scenarios. The mixed
+browser inventory contains recordings for 1,190 of 1,353 scenarios.

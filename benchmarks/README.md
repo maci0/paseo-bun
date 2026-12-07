@@ -404,6 +404,11 @@ precedence over a failed or untimed attempt. The last directory wins
 when the recordings have equal coverage quality. Use runs from the same
 source revision when comparing latency.
 
+Run `agent-stream-smoothness.spec.ts` in development mode with
+`PASEO_AGENT_STREAM_PERF_E2E=1` when collecting its React commit metrics.
+The regular production web bundle does not provide the React Profiler
+callbacks those assertions require.
+
 Run `bun benchmarks/command-center-workspace-search.ts 100000` to rank a
 workspace whose title matches the query and whose agent catalog is large.
 An optional second argument points to a baseline copy of `workspace-search.ts`
@@ -453,3 +458,10 @@ project by identity and report before-and-after timings.
 
 Add `--exact` after the baseline path to benchmark a missing host
 placement followed by a view match at the end of the catalog.
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/new-workspace-host.ts 1000000`
+to select the initial host with an empty online host ahead of a populated
+one. A baseline copy of `new-workspace-initial-context.ts` can be passed
+as the second argument. For revisions that import from
+`@/projects/host-projects`, point the copied module at
+`@/projects/host-project-model` to run the same pure helpers in Bun.
