@@ -1,6 +1,6 @@
 # Building Paseo with native Bun AOT
 
-Based on upstream Paseo 0.19.3 (`18371323bb4e1293dd39a99349ffbe973b7db441`).
+Based on upstream Paseo 0.20.0 (`9859141ab5edeee07ab516303b527d9da64e7d6a`).
 The distribution follows [dsh-bun](https://github.com/maci0/dsh-bun)'s executable
 plus runtime-assets layout and reuses its MIT-licensed node-pty EAGAIN adapter.
 This fork now uses **native AOT**, rather than dsh-bun's runtime/JIT build.
@@ -37,8 +37,8 @@ dist/
     packages/                  daemon, workers, plugins, skills and native modules
     node_modules/              traced runtime dependencies and workspace links
     aot-entry.js               worker dispatcher used to compile the executable
-  paseo-bun-0.19.3-linux-x64-aot.tar.gz
-  paseo-bun-0.19.3-linux-x64-aot.tar.gz.sha256
+  paseo-bun-0.20.0-bun.1-linux-x64-aot.tar.gz
+  paseo-bun-0.20.0-bun.1-linux-x64-aot.tar.gz.sha256
 ```
 
 See [distribution instructions](bun-dist.md) for installation and upgrades.
@@ -99,12 +99,11 @@ runs these checks and uploads the archive plus checksum as an artifact.
 
 The `paseo/` submodule pins a commit in [maci0/paseo](https://github.com/maci0/paseo).
 Keep one fork branch per upstream version, named `<version>-bun`. The current
-branch is [0.19.3-bun](https://github.com/maci0/paseo/tree/0.19.3-bun).
+branch is [0.20.0-bun](https://github.com/maci0/paseo/tree/0.20.0-bun).
 
 For a patch to the current version, start from the latest commit on its branch.
-For a new version, start from the current fork branch, merge the new upstream
-tag, and push to a new branch named for that version. Set `upstream_ref` to the
-tag you want to merge and `next_branch` to the new branch name.
+For a new version, replay the current fork branch onto the new upstream tag.
+Set `upstream_ref` to the new tag and `next_branch` to the new fork branch name.
 
 ```sh
 git submodule update --init --recursive
@@ -113,7 +112,7 @@ cd paseo
 git fetch origin "$fork_branch"
 git switch --detach FETCH_HEAD
 git fetch https://github.com/getpaseo/paseo.git "$upstream_ref"
-git merge FETCH_HEAD
+git rebase --onto FETCH_HEAD "v${fork_branch%-bun}"
 npm ci --ignore-scripts --no-audit --no-fund
 npm run postinstall
 npm run build:server
@@ -138,14 +137,14 @@ source recipe and the submodule use the same commit.
 
 Publish and verify the source pin on `main` first. In the distribution
 checkout, choose a new tag that matches the archive version, such as
-`bun-aot-v0.19.3`. Create a draft and build its assets from the tagged commit.
+`bun-aot-v0.20.0-bun.1`. Create a draft and build its assets from the tagged commit.
 
 ```sh
-release_tag=bun-aot-v0.19.3
+release_tag=bun-aot-v0.20.0-bun.1
 git fetch origin main
 git tag "$release_tag" FETCH_HEAD
 git push origin "refs/tags/$release_tag"
-gh release create "$release_tag" --draft --verify-tag --title "Paseo Bun 0.19.3"
+gh release create "$release_tag" --draft --verify-tag --title "Paseo Bun 0.20.0-bun.1"
 gh workflow run bun.yml --ref "$release_tag" -f release_tag="$release_tag"
 ```
 
