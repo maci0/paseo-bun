@@ -1704,3 +1704,16 @@ allocates no intermediate candidate list. Across five samples with
 341.42 ms to 14.59 ms and both versions chose the same object. All 30
 targeted project-model and project-picker tests passed. This fixture
 isolates selection and excludes route rendering.
+
+## Exact project fallback
+
+The resolver checks host placement and view identity in one pass while
+preserving placement precedence and first-view tie behavior. When a
+view match is at the end of a one-million-project catalog and the old
+host placement is absent, median time fell from 19.84 ms to 10.70 ms.
+All 31 targeted project tests passed.
+
+The next eight streamed-code Chromium scenarios passed with one worker,
+a 5 GiB cap, and swap disabled. Four produced trusted input samples and
+four validated rendering without trusted input. The combined inventory
+now contains recordings for 1,183 of 1,353 scenarios.

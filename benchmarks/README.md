@@ -450,3 +450,6 @@ Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/project
 to time selection among equivalent projects. Pass the prior
 `host-project-model.ts` as the second argument to compare the selected
 project by identity and report before-and-after timings.
+
+Add `--exact` after the baseline path to benchmark a missing host
+placement followed by a view match at the end of the catalog.
