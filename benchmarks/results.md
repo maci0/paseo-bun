@@ -2168,3 +2168,28 @@ and one skip. One composer-attachments case remains marked fixme and has
 no available artifact. Among passes, 48 had no trusted UI event and
 eight lacked next-frame timing. The selected artifacts contained
 106,617 event samples, of which 106,061 had next-frame timings.
+
+## Direct terminal inventory reads
+
+Global terminal reads copy the manager's existing inventory instead of
+asking for every directory and scanning for descendants each time.
+Nested terminals appear once. Bulk clear-attention takes one inventory
+snapshot per request, groups terminals by owner, and checks each
+terminal's current attention reason before clearing it.
+
+A synthetic inventory with 2,000 directories and one terminal in
+each took 278.47 ms with repeated descendant queries and 0.055 ms
+with direct enumeration. One million inventory entries took 5.94 ms
+to enumerate. The benchmark excludes PTYs and worker startup.
+
+```sh
+bun benchmarks/terminal-inventory.ts 2000 --baseline
+bun benchmarks/terminal-inventory.ts 2000
+bun benchmarks/terminal-inventory.ts 1000000
+```
+
+All 35 terminal controller tests and eight focused workspace and worker
+tests passed. The Explorer resize profiling scenario also passed when
+rerun with the development bundle that exposes render counts. The
+rebuilt browser ledger now has 1,293 passes, 58 failures, and one skip,
+with 106,114 next-frame timings.
