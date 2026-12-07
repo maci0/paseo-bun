@@ -248,3 +248,14 @@ CI=1 E2E_WORKERS=1 E2E_METRO_PRODUCTION=1 \
 
 Set `PASEO_SIDEBAR_INTERACTION_STATUS_GROUPING=1` to profile the status
 grouping. Chrome DevTools can open the CPU profile from the Playwright output.
+
+| Interaction | Status grouping median / max | Project grouping median / max |
+| --- | ---: | ---: |
+| Pointer enters workspace row | 3.46 / 4.27 ms | 8.78 / 39.93 ms |
+| Open workspace context menu | 18.22 / 38.20 ms | 23.81 / 49.43 ms |
+| Switch chat tab | 85.06 / 185.85 ms | 66.26 / 83.82 ms |
+| Switch workspace | 101.18 / 183.70 ms | 112.38 / 129.74 ms |
+
+These revision 4 runs sampled 12 pointer moves and four operations per other
+interaction. The timings are renderer task time on the test host. They include
+background renderer work during each sample and do not measure display latency.
