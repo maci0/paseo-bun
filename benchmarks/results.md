@@ -84,3 +84,10 @@ million-turn completion from 828 ms to 12.5 ms wall time and from 829 ms to
 2.84 ms process CPU. This is one sample after warm-up, using the same disk-backed
 fixture. Opening the rewind still read the prompt history in this intermediate
 revision.
+
+With the SQLite prompt index (`836016910`), opening a rewind at the last of a
+million turns took 0.30 ms wall and 0.31 ms process CPU. Completion took 0.44 ms
+wall and 0.44 ms process CPU in the same run. Peak process RSS was 104 MiB,
+including fixture setup and warm-up, versus 3.61 GiB at the revision 6 source pin.
+The disk-backed run reports one sample after warm-up. The fixture was seeded
+with the index in place. It does not time index creation on an existing database.
