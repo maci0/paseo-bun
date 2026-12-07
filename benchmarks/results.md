@@ -542,6 +542,11 @@ the deep cursor. The paged scan took 1.58 s for a miss and 1.70 s for the
 final-turn hit on the same fixture. This varied fixture and the repeating
 fixture ran in separate processes.
 
+On the same varied fixture, committing 32 source pages per transaction
+reduced build time from 59.35 to 28.48 s wall and from 10.17 to 7.24 s Bun
+CPU. Index size moved from 106.38 to 107.11 MiB. All four search cases
+returned the same verified results.
+
 The trial covers the completed, unmodified fixture. It does not yet measure
 index maintenance during appends or rewinds, or fallback for arbitrary
 transcripts and short queries.
