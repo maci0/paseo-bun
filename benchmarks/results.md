@@ -2657,3 +2657,21 @@ scope. Run `bun --tsconfig-override paseo/packages/app/tsconfig.json
 benchmarks/diff-viewport-cache.ts 1000000 5 - --collapsed-viewport`, or
 supply the previous workspace cache module in place of `-`. These timings
 are model-cache calls and exclude painting.
+
+### Revision 110 project resolution for active conversation pages
+
+A warm registry with one million projects, 32 active projects, and 64 active
+workspaces took 127 ms before and 0.62 ms after for ten calls to the project
+placement prefilter. Project reads dropped from ten million to 320. The
+daemon now reads each distinct project referenced by an active workspace
+once, excluding archived or missing projects before querying conversations.
+
+A 100-million-project logical fixture generated records only for point
+lookups. It resolved 100 calls in 4.73 ms with 3,200 lookups. Both fixtures
+ran under a 3 GiB cap with swap disabled. Timings exclude registry loading,
+workspace discovery, and conversation ranking and delivery.
+
+Run `bun benchmarks/active-project-workspaces.ts 1000000 10 --baseline`
+and repeat without `--baseline`. Run
+`bun benchmarks/active-project-workspaces.ts 100000000 100 --logical`
+for the lazy fixture.
