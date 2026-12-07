@@ -46,7 +46,11 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
         (_, offset): TimelineEntry[] => {
           const i = start + offset;
           return [
-            { item: { type: "user_message", text: `prompt ${i}` }, turnId: String(i), timestamp },
+            {
+              item: { type: "user_message", text: `prompt ${i}`, messageId: `prompt-${i}` },
+              turnId: String(i),
+              timestamp,
+            },
             {
               item: { type: "assistant_message", messageId: `answer-${i}`, text: "first " },
               turnId: String(i),
@@ -71,7 +75,11 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
       for (let run = 0; run <= 9; run++) {
         const turnId = `live-${run}`;
         const entries: TimelineEntry[] = [
-          { item: { type: "user_message", text: "live prompt" }, turnId, timestamp },
+          {
+            item: { type: "user_message", text: "live prompt", messageId: turnId },
+            turnId,
+            timestamp,
+          },
           ...Array.from(
             { length: 64 },
             (): TimelineEntry => ({

@@ -91,3 +91,15 @@ wall and 0.44 ms process CPU in the same run. Peak process RSS was 104 MiB,
 including fixture setup and warm-up, versus 3.61 GiB at the revision 6 source pin.
 The disk-backed run reports one sample after warm-up. The fixture was seeded
 with the index in place. It does not time index creation on an existing database.
+
+The retained-prompt cut (`23f802fd3`) completed in 1.02 ms wall and 1.84 ms
+process CPU after upgrading a disk fixture with one million identified prompts.
+Opening the rewind took 7.47 ms wall and 1.06 ms process CPU. Creating both
+indexes at database open took 1.43 seconds wall and 1.29 seconds process CPU.
+These measurements each use one sample after warm-up.
+
+The child-heavy fixture was rerun in alternating processes against `9fd676901`
+and `c90769390`. Each process took the median of five samples after warm-up.
+With 9,000 child scopes, completion took 44.9–45.3 ms wall and 57.8–59.7 ms
+process CPU on the revision 6 source. Indexed traversal and batched writes
+took 22.9–23.4 ms wall and 26.5–27.3 ms process CPU.
