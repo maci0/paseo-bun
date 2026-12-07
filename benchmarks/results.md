@@ -2136,3 +2136,32 @@ All 53 usage-model tests and both focused quota browser checks passed.
 Eight newly recorded workspace and worktree scenarios also passed,
 bringing coverage to 1,345 of 1,353. The first sweep reached the 5 GiB
 scope limit, and two smaller scopes completed its remaining cases.
+
+## Bulk clearing workspace attention
+
+Clear-attention requests group eligible agent IDs by owning workspace in
+one pass. Each workspace then reads its own list directly. The daemon
+still checks workspace state and applies agent and terminal updates in
+request order.
+
+| Agents | Workspace lookups | Repeated scan | Indexed |
+| ---: | ---: | ---: | ---: |
+| 10,000 | 10,000 | 171.87 ms | 1.27 ms |
+| 1,000,000 | 100,000,000 | — | 5.10 s |
+
+The benchmark measures selection and checks each result. The baseline is
+a workspace-only scan over eligible agents. Timings exclude storage,
+terminal updates, network delivery, and browser paint.
+
+```sh
+bun benchmarks/workspace-attention.ts 10000 10000 --baseline
+bun benchmarks/workspace-attention.ts 10000 10000
+bun benchmarks/workspace-attention.ts 1000000 100000000
+```
+
+All 17 attention policy tests and seven targeted daemon tests passed,
+including independent subscribers and live and closed agents. The final
+eight worktree restore browser scenarios passed in three capped scopes.
+The browser sweep has a timing recording for every one of the 1,353
+scenarios in the inventory. That count includes recorded failures from
+earlier batches and tracks scenarios rather than distinct UI actions.
