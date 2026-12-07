@@ -2,10 +2,12 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { CheckoutReadSession } from "../paseo/packages/server/src/utils/checkout-read-session.ts";
 import {
   getPaseoWorktreesRoot,
   listGitWorktrees,
   listPaseoWorktrees,
+  readWorktreeRegistration,
 } from "../paseo/packages/server/src/utils/worktree.ts";
 const counts = process.argv.slice(2).map(Number);
 const root = mkdtempSync(join(tmpdir(), "paseo-worktree-load-"));
@@ -31,12 +33,27 @@ try {
       "fixture",
     );
     const managedRoot = await getPaseoWorktreesRoot(cwd, undefined, worktreesRoot);
-    for (let i = 0; i < count; i++) {
-      git("worktree", "add", "--quiet", "--detach", join(managedRoot, String(i)));
+    const paths = Array.from({ length: count }, (_, i) => join(managedRoot, String(i)));
+    for (const path of paths) {
+      git("worktree", "add", "--quiet", "--detach", path);
     }
+    const registration = await readWorktreeRegistration(
+      cwd,
+      join(cwd, ".git"),
+      new CheckoutReadSession(),
+    );
     for (const [name, load, expected] of [
       ["all", () => listGitWorktrees({ cwd }), count + 1],
       ["managed", () => listPaseoWorktrees({ cwd, worktreesRoot }), count],
+      [
+        "ownership",
+        async () => {
+          const found: string[] = [];
+          for (const path of paths) if (await registration.contains(path)) found.push(path);
+          return found;
+        },
+        count,
+      ],
     ] as const) {
       if ((await load()).length !== expected) throw new Error("Warmup did not complete");
       const times: number[] = [];

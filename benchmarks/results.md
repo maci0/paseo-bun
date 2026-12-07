@@ -108,3 +108,13 @@ In alternating 100,000-turn disk runs with identified prompts, streamed writes
 took 2.96–3.12 ms wall and 3.35–3.41 ms process CPU at the revision 6 source pin.
 Revision 7 took 3.03–3.05 ms wall and 3.38–3.44 ms process CPU. Each run reports
 the median of nine turns after a warm-up.
+
+## Worktree ownership lookup
+
+With 1,200 linked checkouts and one shared registration snapshot, checking all
+registered paths took 45.7–47.4 ms wall and 51.4–54.8 ms process CPU at the
+revision 7 source pin (`db446f1b2`). Indexing the registered paths brought the
+same batch to 0.147–0.150 ms wall and 0.20–0.26 ms process CPU. The benchmark
+alternated the two implementations in separate processes and measured nine
+samples per run. Git listing and the one-time index build are outside the
+ownership timing. Symlink aliases exercise the fallback in the worktree suite.
