@@ -1769,3 +1769,20 @@ commits against its limit of 30. The 2,000-file header scenario passed
 with 41.1 ms p95 frame time and no blank header frames. Combined coverage
 reached 1,206 of 1,353 scenarios with recordings. The browser batch
 preceded the retention change.
+
+## Web diff scroll commits
+
+The web diff surface derives interactive file sections directly from the
+current model and scroll window. It skips duplicate window updates and
+the review-row scan when there are no comments or editor. On two
+production Chromium runs with the same large-diff fixture and CPU
+throttle, the measured scroll sequence produced 120 React commits each,
+down from 240. DOM additions and removals stayed at 34 each. The
+30-commit gate still failed. Measured-cycle p95 frame times were
+78.2–84.9 ms on the first run and 53.8–58.9 ms on the repeat, compared
+with 61.7–63.4 ms before the change. The frame timing did not reproduce
+consistently across runs.
+
+The review-opening measurement now hovers over a reviewable line and
+clicks the actual Add review comment control. The editor opened and the
+test passed with the same latency threshold.
