@@ -379,3 +379,17 @@ Run `bun benchmarks/directory-suggestions.ts 20000` to search a flat tree
 of weak fuzzy file matches followed by an exact match. An optional second
 argument points to a baseline copy of `directory-suggestions.ts` beside
 the production module. The benchmark verifies identical ordered results.
+
+To recover an interrupted sweep, pass `--test-list` after the inventory
+argument. It emits only unrecorded or interrupted scenarios in Playwright
+test-list format.
+
+```sh
+bun benchmarks/ui-actions.ts /tmp/paseo-ui-actions /tmp/paseo-ui-inventory.json --test-list \
+  > /tmp/paseo-ui-resume-list.txt
+cd paseo/packages/app
+npm run test:e2e -- --list --test-list /tmp/paseo-ui-resume-list.txt
+```
+
+Use the same test list with a fresh output directory when running the
+remainder. Keep the partial run's output for comparison.

@@ -81,6 +81,8 @@ function testPaths(suite: Suite, parents: string[] = []): string[][] {
 }
 
 const inventoryPath = process.argv[3];
+const resume = process.argv[4] === "--test-list";
+if (resume && !inventoryPath) throw new Error("Pass the Playwright inventory to build a test list");
 const recorded = new Map(coverage.map((entry) => [JSON.stringify(entry.test), entry]));
 const inventory = inventoryPath
   ? ((await Bun.file(inventoryPath).json()) as { suites: Suite[] }).suites.flatMap((suite) =>
@@ -94,6 +96,14 @@ const missing = inventory?.flatMap((test) => {
   if (entry.events === 0) return [{ test, reason: "no trusted UI event" }];
   return entry.eventsWithFrame === 0 ? [{ test, reason: "no next-frame timing" }] : [];
 });
+if (resume) {
+  for (const { test, reason } of missing ?? []) {
+    if (reason === "no recording" || reason === "interrupted") {
+      console.log(`[browser] › ${test.join(" › ")}`);
+    }
+  }
+  process.exit(0);
+}
 const totals = {
   inventoriedScenarios: inventory?.length ?? null,
   recordedScenarios: coverage.length,
