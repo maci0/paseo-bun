@@ -19,23 +19,51 @@ const service = Object.assign(Object.create(WorkspaceGitServiceImpl.prototype), 
   ): Map<string, { refreshBase: boolean; structural: boolean }> | null;
 };
 
-const counts = process.argv.slice(2).map(Number);
+const mainCheckout = process.argv.includes("--main");
+const counts = process.argv
+  .slice(2)
+  .filter((arg) => arg !== "--main")
+  .map(Number);
+const { createOwnerIndex } = GitObservationPaths as typeof GitObservationPaths & {
+  createOwnerIndex?: () => { set(key: string, paths: GitObservationPaths): void };
+};
 for (const count of counts.length ? counts : [120, 1_200]) {
-  if (!Number.isSafeInteger(count) || count < 1) throw new Error("Expected a positive worktree count");
+  if (!Number.isSafeInteger(count) || count < 1)
+    throw new Error("Expected a positive worktree count");
   const root = `/paseo-benchmark-${process.pid}/.git`;
   const paths = await GitObservationPaths.create(root);
+  const gitDirOwners = createOwnerIndex?.();
+  const mainGitDirOwners = new Set<string>();
   workspaceTargets.clear();
   const events: { path: string; type: "update" }[] = [];
+  const registrationStart = performance.now();
   for (let i = 0; i < count; i++) {
-    const gitDir = `${root}/worktrees/worktree-${i}`;
-    workspaceTargets.set(String(i), {
+    const key = String(i);
+    const isMain = mainCheckout && i === 0;
+    const gitDir = isMain ? root : `${root}/worktrees/worktree-${i}`;
+    // The fixture has missing roots and no aliases. Skip filesystem probes during seeding.
+    const gitDirPaths: GitObservationPaths = Reflect.construct(GitObservationPaths, [
+      gitDir,
+      gitDir,
+      [gitDir],
+      false,
+    ]);
+    workspaceTargets.set(key, {
       latestFacts: { isGit: true, absoluteGitDir: gitDir },
-      // The fixture has missing roots and no aliases. Skip filesystem probes during seeding.
-      gitDirPaths: Reflect.construct(GitObservationPaths, [gitDir, gitDir, [gitDir], false]),
+      gitDirPaths,
     });
-    if (i < 500) events.push({ path: `${gitDir}/index`, type: "update" });
+    if (isMain) mainGitDirOwners.add(key);
+    else gitDirOwners?.set(key, gitDirPaths);
+    if (isMain || (!mainCheckout && i < 500))
+      events.push({ path: `${gitDir}/index`, type: "update" });
   }
-  const target = { paths, workspaceKeys: new Set(workspaceTargets.keys()) };
+  const target = {
+    paths,
+    workspaceKeys: new Set(workspaceTargets.keys()),
+    gitDirOwners,
+    mainGitDirOwners,
+  };
+  const registrationWallMs = performance.now() - registrationStart;
   const wall: number[] = [];
   const cpu: number[] = [];
   let firstBatchWallMs = 0;
@@ -59,9 +87,12 @@ for (const count of counts.length ? counts : [120, 1_200]) {
   console.log(
     JSON.stringify({
       worktrees: count,
+      scenario: mainCheckout ? "main-index" : "private-index",
       events: events.length,
       samples,
+      registrationWallMs,
       firstBatchWallMs,
+      peakRssKiB: process.resourceUsage().maxRSS,
       wallMs: wall.sort((a, b) => a - b)[Math.floor(samples / 2)],
       processCpuMs: cpu.sort((a, b) => a - b)[Math.floor(samples / 2)],
     }),

@@ -32,6 +32,7 @@ bun benchmarks/change-discovery.ts 10000000 --stream
 bun benchmarks/directory-churn.ts
 bun benchmarks/git-metadata.ts
 bun benchmarks/git-metadata.ts 10000000
+bun benchmarks/git-metadata.ts 10000000 --main
 bun benchmarks/subagents.ts
 bun benchmarks/subagents.ts 10000000 --activity
 bun benchmarks/conversations.ts
@@ -129,6 +130,9 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   worktrees. It checks that only the affected worktrees receive a refresh.
   At one million worktrees and above it takes three timed samples after warm-up.
   The fixture bypasses filesystem discovery and watcher setup.
+  Pass `--main` to route one shared Git directory index event to the main
+  checkout. Registration, first-batch, and repeated-batch timings are reported
+  separately.
 - Subagents lists up to 10,000 children, opens one descriptor by ID, and queues
   timeline updates from up to 1,000 children of the same parent. Pass
   `--activity` to measure reads of 12 running children from a disk-backed
