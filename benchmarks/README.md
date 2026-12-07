@@ -25,6 +25,7 @@ bun benchmarks/git-tree-changes.ts 1000 10000 --file-only
 bun benchmarks/git-tree-changes.ts 10000 10000 --file-only
 bun benchmarks/git-tree-changes.ts 10000 10000 --file-only --attributes
 bun benchmarks/git-tree-changes.ts 10000 10000 --file-only --parent
+bun benchmarks/git-tree-changes.ts 1000 10000 --file-only --rename
 bun benchmarks/diff-stream.ts 10000000 --wire
 bun benchmarks/sqlite-history.ts
 bun benchmarks/sqlite-history.ts 10000000 --paged-search --search-samples=3

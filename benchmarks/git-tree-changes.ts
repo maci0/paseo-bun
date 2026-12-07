@@ -23,8 +23,12 @@ try {
   if (process.argv.includes("--attributes")) {
     writeFileSync(`${root}/.gitattributes`, "*.txt diff text working-tree-encoding=UTF-8\n");
   }
-  const withParent = process.argv.includes("--parent");
-  function makeTree(content: string): string {
+  const renamed = process.argv.includes("--rename");
+  const withParent = renamed || process.argv.includes("--parent");
+  const renameBlob = renamed
+    ? git(["hash-object", "-w", "--stdin"], "unchanged rename source\n")
+    : null;
+  function makeTree(content: string, renamePath: string): string {
     const blob = git(["hash-object", "-w", "--stdin"], content);
     const subtree = git(
       ["mktree"],
@@ -33,17 +37,19 @@ try {
         (_, index) => `100644 blob ${blob}\tfile-${index}.txt\n`,
       ).join(""),
     );
-    return git(
-      ["mktree"],
-      Array.from({ length: groups }, (_, index) => `040000 tree ${subtree}\tdir-${index}\n`).join(
-        "",
-      ),
-    );
+    const directories = Array.from(
+      { length: groups },
+      (_, index) => `040000 tree ${subtree}\tdir-${index}\n`,
+    ).join("");
+    const extraFile = renameBlob ? `100644 blob ${renameBlob}\t${renamePath}\n` : "";
+    return git(["mktree"], directories + extraFile);
   }
-  const parent = withParent ? git(["commit-tree", makeTree("before\n"), "-m", "Parent"]) : null;
+  const parent = withParent
+    ? git(["commit-tree", makeTree("before\n", "old-name.txt"), "-m", "Parent"])
+    : null;
   const head = git([
     "commit-tree",
-    makeTree("example\n"),
+    makeTree("example\n", "new-name.txt"),
     ...(parent ? ["-p", parent] : []),
     "-m",
     "Benchmark",
@@ -54,18 +60,20 @@ try {
         throw new Error("A commit file read should not start a watcher");
       },
     });
-    const path = `dir-${groups - 1}/file-${perGroup - 1}.txt`;
+    const path = renamed ? "new-name.txt" : `dir-${groups - 1}/file-${perGroup - 1}.txt`;
     const started = performance.now();
     const file = await subscriptions.readCommitFile({ cwd: root, sha: head, path });
     if (
       file?.path !== path ||
-      file.additions !== 1 ||
-      file.deletions !== Number(withParent) ||
-      file.hunks.length !== 1
+      file.additions !== Number(!renamed) ||
+      file.deletions !== Number(withParent && !renamed) ||
+      file.hunks.length !== Number(!renamed)
     ) {
-      throw new Error("Expected the requested root-commit patch");
+      throw new Error("Expected the requested commit patch");
     }
-    console.log(JSON.stringify({ count, withParent, fileWallMs: performance.now() - started }));
+    console.log(
+      JSON.stringify({ count, withParent, renamed, fileWallMs: performance.now() - started }),
+    );
   } else {
     const used = process.cpuUsage();
     const started = performance.now();

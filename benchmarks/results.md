@@ -963,3 +963,15 @@ returned descriptor. Median wall time was 0.034 ms and median process CPU was
 0.066 ms across nine samples after one warmup. The fixture bulk-seeded the
 database outside the timed interval. This measures selected child reads.
 Listing every child and ingesting provider events were outside this run.
+
+## Open one rename in a large commit
+
+The fixture changes every path in a shared Git subtree and renames one
+additional file. At one million unrelated modifications, opening that
+rename took 20.85 s before and 0.55 s after. At ten million modifications,
+the new path took 4.50 s. These are individual samples. The daemon now
+uses Git's global pairing, suppresses unrelated modified entries in its
+output, and reads line counts and patch content only for the selected pair.
+A 100 million-modification run hit the benchmark's 24 GiB memory cap while
+Git was computing global rename pairing. The single-file rename path still
+depends on Git's full comparison.
