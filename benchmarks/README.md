@@ -16,7 +16,7 @@ bun benchmarks/changes.ts
 - Worktrees lists 12, 120, and 480 real Git worktrees through both daemon worktree
   listing paths.
 - Changes lists changes and opens one diff body from repositories with 12, 120,
-  and 480 modified files.
+  and 480 modified files. Pass `--untracked` to use newly created files instead.
 
 Each workload validates the result and reports median wall time and benchmark
 process CPU time from nine samples after one warm-up. Wall time includes Git
@@ -25,7 +25,8 @@ work. The Git fixtures use temporary directories and the workloads require
 neither a running daemon nor a browser.
 
 The default 10,000-turn run includes plain history, reasoning rows, eight tools
-per turn, long replies, client-ID-only prompts, page metrics, and reopening a loaded transcript. To run just one case, pass a turn count and a variant.
+per turn, long replies, client-ID-only prompts, page metrics, and reopening a
+loaded transcript. To run just one case, pass a turn count and a variant.
 
 ```sh
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/history.ts 10000 --variant=reasoning

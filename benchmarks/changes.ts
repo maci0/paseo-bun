@@ -4,6 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { listComparison } from "../paseo/packages/server/src/server/diff/git.ts";
 
+const untracked = process.argv.includes("--untracked");
+
 for (const count of [12, 120, 480]) {
   const cwd = mkdtempSync(join(tmpdir(), "paseo-change-load-"));
   try {
@@ -14,14 +16,17 @@ for (const count of [12, 120, 480]) {
         writeFileSync(join(cwd, `file-${index}.ts`), `export const n = ${index};\n${line}\n`);
       }
     };
-    writeFiles("export const label = 'before';");
-    git("add", ".");
+    if (!untracked) {
+      writeFiles("export const label = 'before';");
+      git("add", ".");
+    }
     git(
       "-c",
       "user.name=Benchmark",
       "-c",
       "user.email=benchmark@example.invalid",
       "commit",
+      "--allow-empty",
       "-qm",
       "fixture",
     );
@@ -56,6 +61,7 @@ for (const count of [12, 120, 480]) {
     console.log(
       JSON.stringify({
         count,
+        kind: untracked ? "untracked" : "tracked",
         wallMs: times.sort((a, b) => a - b)[4],
         processCpuMs: cpu.sort((a, b) => a - b)[4],
       }),
