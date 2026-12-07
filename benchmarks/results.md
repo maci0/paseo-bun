@@ -1067,3 +1067,12 @@ A separate experiment that lowered the Git blob output cap made the large
 TypeScript fixture slower because it triggered extra per-file reads. That
 change was reverted. A final TypeScript check took 231.20 ms, compared
 with 229.41 ms median in the three baseline runs.
+
+Checking object sizes before reading likely oversized TypeScript sources
+reduced the median from 227.14 ms to 165.87 ms across three alternating pairs
+of runs. Each run opened four concurrent edited renames of about 8 MiB each
+with the rename hint on the 100 million-change fixture. Late or wide hunks
+trigger a Git object-size check, and blobs above 768 KiB use reconstructed
+hunk context. Git Trace2 recorded four size queries and zero blob-content
+batch queries on the large fixture. The small edited-rename fixture used
+four blob-content batch queries and zero size queries.
