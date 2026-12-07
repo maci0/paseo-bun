@@ -553,6 +553,9 @@ that fixture took 696.60 s wall and 275.66 s Bun CPU. The index used 2.09 GiB.
 Median queries took 5.41 ms for the common first page, 0.121 ms for a miss,
 318.63 ms for the rare final-turn hit, and 2.62 ms from the deep cursor.
 All queries validated their results through the existing history matcher.
+The production paged search took 40.53 s wall and 39.72 s Bun CPU for
+the same missing query, with a 1.69 ms first timer delay. It ran in a
+separate process with three measured samples after warm-up.
 
 On the same varied fixture, committing 32 source pages per transaction
 reduced build time from 59.35 to 28.48 s wall and from 10.17 to 7.24 s Bun
