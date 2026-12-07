@@ -837,3 +837,8 @@ With one million SQLite-backed conversations in one workspace and 32 active,
 the median active workspace lookup took 99.87 ms before and 0.0032 ms after
 adding the in-memory index. The measured lookup starts after loading the
 catalog. Catalog startup still reads the full stored history.
+
+With ten million SQLite-backed conversations and the same 32 active rows, the
+indexed lookup took 0.0058 ms median. Reopening and loading the catalog took
+33.16 s, with 7.41 GiB peak process RSS. These startup figures include the
+whole catalog and expose a separate scaling limit.
