@@ -50,7 +50,12 @@ try {
   const workspace = String(Math.floor((count - 1) / perWorkspace));
   const active = await storage.listActive();
   if (active.length !== Math.ceil(count / 4)) throw new Error("Incomplete active catalog");
-  if ((await storage.listAll()).length !== count) throw new Error("Incomplete stored catalog");
+  if ((await storage.count()) !== count) throw new Error("Incomplete stored catalog");
+  const startUnassigned = performance.now();
+  if ((await storage.listWithoutWorkspace()).length !== 0) {
+    throw new Error("Fixture unexpectedly contains unassigned conversations");
+  }
+  const unassignedWallMs = performance.now() - startUnassigned;
   const lookups: number[] = [];
   const workspaceReads: number[] = [];
   for (let sample = 0; sample <= 9; sample++) {
@@ -74,6 +79,7 @@ try {
       loadWallMs,
       loadCpuMs: (loadCpu.user + loadCpu.system) / 1000,
       peakRssKiB,
+      unassignedWallMs,
       lookupWallMs: lookups.sort((a, b) => a - b)[4],
       workspaceWallMs: workspaceReads.sort((a, b) => a - b)[4],
     }),

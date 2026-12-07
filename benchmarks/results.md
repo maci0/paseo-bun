@@ -136,6 +136,15 @@ ID lookup and 0.020 ms to return one workspace's 1,000 conversations. The
 benchmark validated the full catalog and active counts. Fixture generation
 and cleanup were outside the timed operations.
 
+Removing the duplicate workspace and prompt-time maps reduced the separate
+million-record run from 4.39 s wall and 1.51 GiB peak RSS to 3.91 s and
+1.23 GiB. In the ten-million-record rerun, opening the catalog took
+72.91 s wall and 342.20 s process CPU with 6.77 GiB peak RSS. Checking for
+legacy records without a workspace took 0.098 ms in the fully assigned
+fixture. Warm reads took 0.0011 ms median for one ID and 0.037 ms median
+for the workspace's 1,000 records. Startup timings are single samples with
+separately seeded fixtures. Opening the catalog still reads every JSON file.
+
 At 10,000 subagents, looking up one descriptor went from 11.2 ms wall to
 0.0033 ms. Listing all 10,000 took 8.6 ms and processing 1,000 simultaneous
 child updates took 24.6 ms in the SQLite memory fixture.
