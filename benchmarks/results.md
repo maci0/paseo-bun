@@ -511,3 +511,9 @@ range within the transaction and checking assistant identity before querying
 continuation coverage. With both changes it took 68.38 s wall and 48.85 s Bun
 CPU. Peak RSS moved from 98.24 to 91.91 MiB. Each timing is one process with a
 fresh database on the same local filesystem and excludes teardown.
+
+On the preserved ten-million-turn database, the active-sequence join and
+lower-cost text scan reduced the missing-query median from 53.10 to 41.40 s
+wall and from 53.70 to 41.06 s Bun CPU. First timer delay was 1.77 ms before
+and 1.78 ms after. The two processes each ran three measured samples after
+warm-up, with no reseeding between them.
