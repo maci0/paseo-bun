@@ -1850,3 +1850,14 @@ provider listing and UI rendering. All 27 targeted server tests passed.
 
 Four additional capped Chromium workspace and terminal cases passed,
 bringing combined browser recording coverage to 1,223 of 1,353.
+
+Revision 72 streams only the persistence fields needed for import
+deduplication. With one million SQLite records and 250,000 active
+agents, a cold single-sample comparison fell from 991.05 ms to
+845.47 ms and peak child RSS fell from 468,468 to 327,584 KiB. Both
+runs requested 500,020 rows from the stub provider. The benchmark
+excludes provider access and UI rendering. All 30 targeted server
+checks passed, including the WebSocket request tests.
+
+Four more capped Chromium onboarding scenarios passed, bringing
+the combined browser recording inventory to 1,227 of 1,353.
