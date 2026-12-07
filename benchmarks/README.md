@@ -473,3 +473,8 @@ Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/diff-mo
 to check model reuse for a file with ten million row slots. To compare
 against an earlier model, copy its `model.ts` alongside the current
 module and pass its absolute path as the second argument.
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/import-directory-labels.ts 100000`
+to measure preparing folder labels for 200 Import Session rows. Pass an
+absolute path to the previous `import-session-sheet-view-model.ts` as
+the second argument to compare label results and timings.

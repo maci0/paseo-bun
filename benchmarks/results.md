@@ -1796,3 +1796,22 @@ frame budgets, and canvas checks in unified wrapped and split layouts.
 The review editor and 2,000-file header checks passed as well.
 The combined runner hit its 5 GiB memory cap during the last test.
 The wrap-toggle test passed when run alone in a fresh 5 GiB scope.
+
+## Import Session folder labels
+
+The host-wide import sheet indexes project roots once and resolves each
+row through its directory ancestors. Scoped and hidden sheets skip the
+catalog lookup used for folder labels. The indexed resolver keeps the
+deepest match and first-project precedence for duplicate roots.
+
+For 200 synthetic rows against 100,000 projects, median folder labeling
+fell from 836.10 ms to 9.21 ms, including index construction. The same
+operation at one million projects took 212.35 ms after the change. These
+are Bun timings and exclude React rendering. Match names and relative
+paths were identical, and all 82 targeted tests passed.
+
+The four-case resumed Chromium batch passed. Three additional
+production checks on the new code passed, covering host switching,
+import into a new workspace, and pagination through 200 rows in desktop
+and compact layouts. The combined browser inventory contains recordings
+for 1,213 of 1,353 scenarios.
