@@ -350,3 +350,7 @@ The sidebar interaction profile also reports `globalNewWorkspaceVisibleMs`.
 It measures from the native click event timestamp to the first animation-frame
 check where the project picker trigger is visible, with one first open and
 three repeat opens.
+
+Run `bun benchmarks/worktree-discovery.ts 100000000 --branch=branch-99999999`
+to exercise the checkout guard with the match in the last streamed record.
+Use `--branch=missing` to exercise a complete scan without a match.

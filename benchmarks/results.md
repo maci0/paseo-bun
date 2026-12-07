@@ -1358,3 +1358,21 @@ wall, 121.31 s Bun CPU, and 40.02 GiB peak RSS. The command ran in a
 The measurement includes generating and encoding the input. It excludes
 Git, filesystem discovery, RPC, and client rendering. Streaming currently
 bounds input buffering while the complete parsed list stays in memory.
+
+## Checked-out branch lookup across 100 million worktrees
+
+The checkout guard now retains only the first matching worktree record.
+A 100 million-record synthetic stream located the final branch in 40.25 s
+wall and 67.60 s Bun CPU, with 402.72 MiB peak RSS. The previous guard
+materialized the full list before checking the branch, the path measured
+above at 57.41 s wall and 40.02 GiB peak RSS before the membership scan.
+
+The selected run used a 4 GiB memory-limited scope without swap. Both runs
+include synthetic stream generation and exclude Git execution. Git's output
+is still drained and its exit status is checked. The worst-case lookup
+remains linear in records streamed. All 42 worktree tests passed, including
+the fallback from failed NUL mode to a successful line-delimited listing.
+
+A separate 100 million-record scan for a missing branch correctly returned
+false. It also peaked at 402.72 MiB RSS and took 59.84 s wall and 89.01 s
+Bun CPU. The samples ran at different times on the shared host.
