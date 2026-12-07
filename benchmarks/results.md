@@ -1493,3 +1493,16 @@ The interrupted sweep preserved 1,167 of 1,353 scenario recordings, with
 eight without next-frame timing, one skipped scenario, and one interruption.
 The Android emulator, Gradle build, and browser sweep were stopped after
 the host memory-pressure report.
+
+## Command Center workspace matching with 100,000 agents
+
+A workspace whose own text matches in the closest class now skips scoring
+its agents, since an agent cannot outrank that result. On a workspace
+with 100,000 agent titles and the query `pay ref`, median ranking time
+fell from 582.48 ms to 0.036 ms. Five measured runs per version returned
+the same workspace object. Weaker and missing workspace matches can still
+scan agents. The timings exclude rendering and transport.
+
+Actions and Command Center sub-lists also skip preparing workspace rows
+and requesting workspace directory data. All 75 ranking and section tests
+passed. The full browser sweep remained stopped.

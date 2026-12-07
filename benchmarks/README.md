@@ -393,3 +393,8 @@ npm run test:e2e -- --list --test-list /tmp/paseo-ui-resume-list.txt
 
 Use the same test list with a fresh output directory when running the
 remainder. Keep the partial run's output for comparison.
+
+Run `bun benchmarks/command-center-workspace-search.ts 100000` to rank a
+workspace whose title matches the query and whose agent catalog is large.
+An optional second argument points to a baseline copy of `workspace-search.ts`
+beside the production module.
