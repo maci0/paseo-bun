@@ -387,6 +387,11 @@ lookups against 128 candidates. Pass `10000 10000` for 100 million
 candidate checks per sample. An optional third argument points to a
 baseline copy of `file-panels/resolve.ts`.
 
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/replica-timeline-tail.ts 100000000`
+to persist the recent turn after 100 million logical history items.
+An optional baseline path points to a copy of the old replica cache
+`index.ts` beside the production module.
+
 To recover an interrupted sweep, pass `--test-list` after the inventory
 argument. It emits only unrecorded or interrupted scenarios in Playwright
 test-list format.

@@ -1930,3 +1930,16 @@ budgets. A rerun attributed 141,128 of 151,538 serialized characters to
 11 timeline writes during an 11.1-second stream. The remaining 12 writes
 were agent, checkpoint, and workspace rows. Combined browser recordings
 cover 1,260 of 1,353 scenarios, including this failing measurement.
+
+## Deep timeline replica persistence
+
+The replica cache selects the most recent canonical items by walking
+backward to the retained turn boundary. The browser passes live stream
+items separately so it can queue persistence without copying the loaded
+history. On a synthetic history with one million older items and
+a 60-item recent turn, median cache commit and flush time fell from
+58.56 ms to 0.06 ms over five samples. With 100 million logical older
+items it took 0.09 ms under a 1 GiB cap. The fixture shares the older
+item's backing object and uses a stub row store, so it measures tail
+selection, serialization, and cache bookkeeping. All 135 targeted
+replica and timeline tests passed.
