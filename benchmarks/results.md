@@ -1116,3 +1116,21 @@ next animation frame callback, with a maximum of 140 ms to the callback.
 This is a two-worker exploratory run. Events from a move and a click can
 share a frame, and the callback can precede paint. Repeat slow groups with
 isolated input and explicit outcome checks before attributing the cost.
+
+## Moving onto a chat tab's close button
+
+Close-button hover now updates the individual tab. Previously, enter and
+leave updated workspace state and rebuilt tab descriptors across the
+workspace. In production Chromium with eight workspaces, eight chats, and
+1,000 cached layouts, 12 samples per transition measured these renderer
+task times.
+
+| Pointer transition | Before median / max | After median / max |
+| --- | ---: | ---: |
+| From tab body onto close button | 7.99 / 15.75 ms | 3.84 / 5.53 ms |
+| From close button back to tab body | 8.23 / 13.56 ms | 4.01 / 6.39 ms |
+
+These were single before and after runs. Renderer task time includes
+browser work and does not measure when the desktop presents the frame.
+The targeted browser run passed 14 scenarios, including Explorer,
+terminal close after rename, and agent tab rename.
