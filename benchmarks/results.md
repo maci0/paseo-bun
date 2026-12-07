@@ -2598,3 +2598,14 @@ before and 1.87 seconds after, within a 4 GiB cap. Run
 `bun benchmarks/diff-order.ts 10000000 - --tree 1 --grouped` and pass a
 path to the previous diff-tree module in place of `-` for a baseline.
 Timings cover tree construction and exclude fixture creation and UI paint.
+
+### Revision 106 Changes toolbar on body-only refreshes
+
+Twenty body-only revisions of a million-file fixture with every file collapsed
+took 951 ms of toolbar computation before and 45 ms after. The new path
+computed the totals and collapse status once, including the initial scan.
+One hundred revisions took 49 ms with the same single scan. The 3 GiB,
+swap-disabled benchmark models the toolbar's reference dependencies, and
+excludes diff sharing, tree construction, and paint. Run
+`bun benchmarks/diff-toolbar.ts 1000000 20 --baseline` and repeat without
+`--baseline`.
