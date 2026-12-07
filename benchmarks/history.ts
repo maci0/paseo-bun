@@ -1,8 +1,12 @@
 import type { AgentStreamEventPayload } from "@getpaseo/protocol/messages";
 import { stampTimelineTurnMetrics } from "../paseo/packages/app/src/timeline/turn-metrics.ts";
-import { hydrateStreamState } from "../paseo/packages/app/src/types/stream.ts";
+import {
+  hydrateStreamState,
+  replaceWithCanonicalStream,
+} from "../paseo/packages/app/src/types/stream.ts";
 
 const variants = {
+  reopen: { tools: 1, reasoning: false, reply: "answer" },
   metrics: { tools: 1, reasoning: false, reply: "answer" },
   "client-prompts": { tools: 1, reasoning: false, reply: "answer" },
   basic: { tools: 1, reasoning: false, reply: "answer" },
@@ -28,7 +32,7 @@ for (const turns of turnCounts) {
       const items: TimelineItem[] = [
         {
           type: "user_message",
-          ...(variant === "client-prompts"
+          ...(variant === "client-prompts" || variant === "reopen"
             ? { clientMessageId: `prompt-${index}` }
             : { messageId: `prompt-${index}` }),
           text: "prompt",
@@ -55,7 +59,7 @@ for (const turns of turnCounts) {
       .flat()
       .map((event, seq) => ({
         ...event,
-        timelineCursor: { epoch: "benchmark", seq: seq + 1 },
+        timelineCursor: { epoch: "benchmark", seq: seq + 1, anchorSeq: seq + 1 },
       }));
     const metrics = events
       .filter(({ event }) => event.item.type === "assistant_message")
@@ -63,6 +67,8 @@ for (const turns of turnCounts) {
         seqEnd: timelineCursor.seq,
         turnMetrics: [{ label: "Model", value: "Claude" }],
       }));
+    const previousTail =
+      variant === "reopen" ? hydrateStreamState(events, { source: "canonical" }) : [];
     const times: number[] = [];
     const cpu: number[] = [];
     for (let i = 0; i <= 9; i++) {
@@ -72,6 +78,22 @@ for (const turns of turnCounts) {
       const rows =
         variant === "metrics" ? stampTimelineTurnMetrics(hydrated, "benchmark", metrics) : hydrated;
       if (rows.length !== events.length) throw new Error("Incomplete hydration");
+      if (variant === "reopen") {
+        const replacement = replaceWithCanonicalStream({
+          canonical: rows,
+          previousTail,
+          previousHead: [],
+          sendingClientMessageIds: [],
+          preserveContinuity: true,
+          canonicalCoverage: { epoch: "benchmark", endSeq: events.length },
+        });
+        if (
+          replacement.tail.length !== events.length ||
+          replacement.acknowledgedClientMessageIds.length !== turns
+        ) {
+          throw new Error("Incomplete history replacement");
+        }
+      }
       if (
         variant === "metrics" &&
         rows.filter((row) => row.kind === "assistant_message" && row.turnMetrics?.length).length !==
