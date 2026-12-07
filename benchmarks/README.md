@@ -468,3 +468,8 @@ as the second argument. For revisions that import from
 
 Pass `--remembered` after the baseline path to measure the case where the
 previous project already has an eligible online host.
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/diff-model-retention.ts 10000000`
+to check model reuse for a file with ten million row slots. To compare
+against an earlier model, copy its `model.ts` alongside the current
+module and pass its absolute path as the second argument.

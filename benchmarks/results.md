@@ -1750,3 +1750,22 @@ Eight production-mode Chromium compatibility scenarios passed against
 published daemons 0.2.5, 0.7.2, and 0.8.0 under the 5 GiB cap. Six were
 protocol-only checks, and two exercised browser input. The combined
 coverage inventory now contains recordings for 1,198 of 1,353 scenarios.
+
+## Diff model retention
+
+The diff model checks row ranges in place instead of copying them before
+looking for measured rows. A first build also skips the reuse index when
+there are no previous models. The synthetic retention fixture shares
+placeholder row objects and puts measured content at the beginning of
+the range. At one million row slots the median fell from 7.83 ms to
+0.011 ms, and at ten million from 81.01 ms to 0.023 ms under a 2 GiB cap.
+Both versions retained the same models. All 42 targeted model, cache,
+and measurement tests passed.
+
+The preceding Chromium batch recorded eight additional scenarios under
+a 5 GiB cap. Six passed. The review-editor scenario did not find the
+editor, and the continuous diff-scroll scenario recorded 240 React
+commits against its limit of 30. The 2,000-file header scenario passed
+with 41.1 ms p95 frame time and no blank header frames. Combined coverage
+reached 1,206 of 1,353 scenarios with recordings. The browser batch
+preceded the retention change.
