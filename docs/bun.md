@@ -149,6 +149,10 @@ gh release create "$release_tag" --draft --verify-tag --title "Paseo Bun 0.19.3"
 gh workflow run bun.yml --ref "$release_tag" -f release_tag="$release_tag"
 ```
 
+The release workflow can restore Rust build caches from `main` for the same OS
+and architecture. This lets revision-only Cargo lockfile changes reuse dependency
+builds from the default branch.
+
 Check that all matrix jobs passed and the draft has each CLI and desktop
 archive, the Linux AppImage, and their SHA-256 files. The workflow runs platform
 smoke tests before uploading assets. Publish the draft after verification.
