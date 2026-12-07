@@ -155,6 +155,13 @@ At 10,000,000 conversations in one workspace, the same 64 deletions took
 took 0.51 ms. Opening this single-directory catalog took 139.53 s, and
 reading all ten million workspace records took 1.57 s median.
 
+An experimental SQLite catalog reopened the same ten-million-record shape
+in 48.38 s wall and 66.88 s process CPU. Peak process RSS was 9.80 GiB across
+seeding and reopening. The trial seeded the database directly in 38.10 s
+and verified that a title change and deletion persisted. These results
+measure the prototype with one sample. The current release still uses the
+JSON catalog.
+
 At 10,000 subagents, looking up one descriptor went from 11.2 ms wall to
 0.0033 ms. Listing all 10,000 took 8.6 ms and processing 1,000 simultaneous
 child updates took 24.6 ms in the SQLite memory fixture.
