@@ -726,3 +726,10 @@ Resolving a tab's pane now uses that same membership index when available.
 For a lookup near the end of a one-million-tab pane, the median fell from
 4.85 ms to below 0.001 ms. The index build took 207 ms in this run. A lookup
 before focus history has built the index still scans the tab ID array.
+
+With sparse history, the pane now checks just the IDs it needs. In the
+million-tab benchmark, the first focus near the end of the pane took 4.24 ms,
+replacing the 207 ms full index build. A repeated lookup for an already checked
+ID remained below 0.001 ms. The production browser profile with 1,000 saved
+layouts measured median renderer task times of 3.1 ms for pointer movement,
+83.9 ms for chat switching, and 93.3 ms for workspace switching.

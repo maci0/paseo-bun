@@ -58,18 +58,26 @@ for (const count of counts) {
     const pane = findPaneById(initial.root, "main");
     assert(pane);
     for (const indexed of [false, true]) {
+      const targets = tabs.slice(-35);
       const start = performance.now();
       if (indexed) {
         syncPaneTabFocusHistory({
           previousHistory: undefined,
-          previousPanes: [],
-          nextPanes: [pane],
+          previousPanes: [pane],
+          nextPanes: [{ ...pane, focusedTabId: targets[targets.length - 1].tabId }],
         });
       }
-      const indexBuildMs = indexed ? performance.now() - start : 0;
-      const times = tabs.slice(-35).map(({ tabId }) => {
+      const firstFocusMs = indexed ? performance.now() - start : 0;
+      if (indexed) {
+        for (const { tabId } of targets)
+          assert.equal(findPaneContainingTab(initial.root, tabId), pane);
+      }
+      const times = targets.map(({ tabId }) => {
         const lookupStart = performance.now();
-        const owner = findPaneContainingTab(initial.root, tabId);
+        // Use a direct array scan for the uncached comparison.
+        const owner = indexed
+          ? findPaneContainingTab(initial.root, tabId)
+          : pane.tabIds.includes(tabId) && pane;
         const elapsed = performance.now() - lookupStart;
         assert.equal(owner, pane);
         return elapsed;
@@ -77,7 +85,7 @@ for (const count of counts) {
       const sorted = times.slice(Math.min(5, times.length - 1)).sort((a, b) => a - b);
       const medianMs =
         (sorted[Math.floor((sorted.length - 1) / 2)] + sorted[Math.floor(sorted.length / 2)]) / 2;
-      console.log(JSON.stringify({ tabs: count, indexed, indexBuildMs, medianMs }));
+      console.log(JSON.stringify({ tabs: count, indexed, firstFocusMs, medianMs }));
     }
     continue;
   }
