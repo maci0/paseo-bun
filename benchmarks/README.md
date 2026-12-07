@@ -25,6 +25,7 @@ bun benchmarks/prompt-outline.ts
 bun benchmarks/history-search.ts
 bun benchmarks/history-rewind.ts
 bun benchmarks/chat-find.ts
+bun benchmarks/chat-find.ts 10000000 --previous
 bun benchmarks/changes.ts
 bun benchmarks/change-discovery.ts 10000000
 bun benchmarks/change-discovery.ts 10000000 --stream
@@ -102,7 +103,9 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   first removed prompt. Add `--upgrade-indexes` to seed an older disk database
   and time opening it with the current prompt indexes.
 - Chat find measures first reveal and counts page requests against a synthetic
-  million-hit response. The timing starts after the input debounce.
+  million-hit response. The timing starts after the input debounce. Pass
+  `--previous` to measure wrapping from the first hit to the last, with
+  three timed samples after warm-up and no network or browser.
 - Changes lists changes and opens one diff body from repositories with 12, 120,
   and 480 modified files. Pass `--untracked` to use newly created files. Pass
   `--large-patch` to exercise rejecting an oversized selected file after listing.

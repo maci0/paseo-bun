@@ -1,14 +1,17 @@
 import { ChatFindModel } from "../paseo/packages/app/src/agent-stream/chat-find/model.ts";
 
 const hits = Number(process.argv[2] ?? 1_000_000);
+const wrapPrevious = process.argv.includes("--previous");
 if (!Number.isSafeInteger(hits) || hits < 201)
   throw new Error("Expected at least 201 matching messages");
 
 const times: number[] = [];
-for (let sample = 0; sample < 10; sample++) {
+const samples = wrapPrevious ? 3 : 9;
+let requestsPerSample = 0;
+for (let sample = 0; sample <= samples; sample++) {
   let requests = 0;
   let started = 0;
-  const model = new ChatFindModel({
+  const model: ChatFindModel = new ChatFindModel({
     async search(_query, cursor = 0) {
       if (requests++ === 0) started = performance.now();
       const end = Math.min(cursor + 200, hits);
@@ -25,8 +28,9 @@ for (let sample = 0; sample < 10; sample++) {
         error: null,
       };
     },
-    async load() {
-      throw new Error("First match must be loaded");
+    async load(_, seq) {
+      if (!wrapPrevious || seq !== hits) throw new Error("Unexpected history load");
+      model.updateHistory("benchmark", [message("last", seq)], null);
     },
     async reveal() {
       return { count: 1, occurrence: 0 };
@@ -34,34 +38,25 @@ for (let sample = 0; sample < 10; sample++) {
     clear() {},
   });
   try {
-    model.updateHistory(
-      "benchmark",
-      [
-        {
-          id: "first",
-          kind: "assistant_message",
-          text: "target",
-          timestamp: new Date(0),
-          timelineCursor: { epoch: "benchmark", seq: 1, anchorSeq: 1 },
-        },
-      ],
-      null,
-    );
+    model.updateHistory("benchmark", [message("first", 1)], null);
     model.open();
-    const result = await new Promise<ReturnType<typeof model.getSnapshot>>((resolve, reject) => {
-      const timeout = setTimeout(() => {
-        unsubscribe();
-        reject(new Error("Chat find did not reveal the first match"));
-      }, 5_000);
-      const unsubscribe = model.subscribe(() => {
-        const state = model.getSnapshot();
-        if (state.phase !== "ready" && state.phase !== "error") return;
-        clearTimeout(timeout);
-        unsubscribe();
-        resolve(state);
+    function reveal(action: () => void) {
+      return new Promise<ReturnType<typeof model.getSnapshot>>((resolve, reject) => {
+        const timeout = setTimeout(() => {
+          unsubscribe();
+          reject(new Error("Chat find did not reveal the match"));
+        }, 30_000);
+        const unsubscribe = model.subscribe(() => {
+          const state = model.getSnapshot();
+          if (state.phase !== "ready" && state.phase !== "error") return;
+          clearTimeout(timeout);
+          unsubscribe();
+          resolve(state);
+        });
+        action();
       });
-      model.setQuery("target");
-    });
+    }
+    const result = await reveal(() => model.setQuery("target"));
     if (
       requests !== 1 ||
       result.selectedItemId !== "first" ||
@@ -72,12 +67,36 @@ for (let sample = 0; sample < 10; sample++) {
         "Chat find should reveal the first page without scanning the remaining matches",
       );
     }
+    if (wrapPrevious) {
+      requests = 0;
+      started = performance.now();
+      const last = await reveal(model.previous);
+      if (last.selectedItemId !== "last" || last.occurrence !== last.count - 1) {
+        throw new Error("Previous from the first match should reveal the final match");
+      }
+    }
+    requestsPerSample = requests;
     if (sample !== 0) times.push(performance.now() - started);
   } finally {
     model.close();
   }
 }
 
+function message(id: string, seq: number) {
+  return {
+    id,
+    kind: "assistant_message" as const,
+    text: "target",
+    timestamp: new Date(0),
+    timelineCursor: { epoch: "benchmark", seq, anchorSeq: seq },
+  };
+}
+
 console.log(
-  JSON.stringify({ hits, requests: 1, firstMatchWallMs: times.sort((a, b) => a - b)[4] }),
+  JSON.stringify({
+    hits,
+    scenario: wrapPrevious ? "wrap-previous" : "first-match",
+    requests: requestsPerSample,
+    wallMs: times.sort((a, b) => a - b)[Math.floor(samples / 2)],
+  }),
 );
