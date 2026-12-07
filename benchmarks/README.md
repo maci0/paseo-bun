@@ -289,3 +289,6 @@ profile from the Playwright output.
 These revision 4 runs sampled 12 pointer moves and four operations per other
 interaction. The timings are renderer task time on the test host. They include
 background renderer work during each sample and do not measure display latency.
+
+Run `bun benchmarks/diff-highlight.ts 100000` to measure highlighting a
+one-line edit in line-dense TypeScript and verify the returned tokens.

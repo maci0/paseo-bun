@@ -1076,3 +1076,12 @@ trigger a Git object-size check, and blobs above 768 KiB use reconstructed
 hunk context. Git Trace2 recorded four size queries and zero blob-content
 batch queries on the large fixture. The small edited-rename fixture used
 four blob-content batch queries and zero size queries.
+
+## Token lookup for line-dense source files
+
+Reading token arrays by line number removes the two full-source maps
+previously built after highlighting. The benchmark changes one line at
+the end of a 100,000-line TypeScript source and asserts the removed and
+added line tokens. Median highlighting time fell from 42.14 ms to 28.56 ms
+across ten alternating runs per version after one warmup. The fixture
+uses blank lines to isolate per-line bookkeeping.
