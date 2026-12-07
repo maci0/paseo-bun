@@ -2162,6 +2162,9 @@ bun benchmarks/workspace-attention.ts 1000000 100000000
 All 17 attention policy tests and seven targeted daemon tests passed,
 including independent subscribers and live and closed agents. The final
 eight worktree restore browser scenarios passed in three capped scopes.
-The browser sweep has a timing recording for every one of the 1,353
-scenarios in the inventory. That count includes recorded failures from
-earlier batches and tracks scenarios rather than distinct UI actions.
+Rebuilding the browser ledger from the available raw artifacts recovered
+1,352 of 1,353 inventoried scenarios, including 1,292 passes, 59 failures,
+and one skip. One composer-attachments case remains marked fixme and has
+no available artifact. Among passes, 48 had no trusted UI event and
+eight lacked next-frame timing. The selected artifacts contained
+106,617 event samples, of which 106,061 had next-frame timings.
