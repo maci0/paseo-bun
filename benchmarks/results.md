@@ -482,3 +482,18 @@ after one warm-up per case. Fixture creation is excluded.
 The missing-query case still visited the full transcript. The harness
 verified the empty result and checked hit counts and cursor coverage in
 the other cases.
+
+A separate 500,000-turn comparison reopened the same SQLite fixture in
+two processes and took the median of three samples after warm-up. It
+compared the baseline with the combined search join and text scan
+changes. Results were mixed.
+
+| Query | Wall before → after | Bun CPU before → after |
+| --- | ---: | ---: |
+| Common term, first page | 2.49 → 0.97 ms | 3.21 → 3.39 ms |
+| Missing term | 2.02 → 1.96 s | 2.08 → 1.99 s |
+| Rare final-turn hit | 1.93 → 2.44 s | 1.97 → 2.42 s |
+| Deep cursor | 0.26 → 0.32 ms | 0.43 → 0.32 ms |
+
+The rare-hit regression in this pair requires a repeat before claiming
+a general search improvement.
