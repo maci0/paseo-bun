@@ -1222,3 +1222,18 @@ All 186 layout-store tests and three targeted Chromium scenarios passed.
 On the small browser fixture, the single new-chat action took 157 ms
 in automation wall time. The synthetic insertion improvement did not
 show an end-to-end benefit on that sample.
+
+## Project New Workspace action
+
+Project rows now reveal their trailing actions without the 60 ms web hover
+timer. The New Workspace icon's visibility controls hit testing and keyboard
+focus, while loading controls whether it accepts a press. A production
+Chromium trace had captured a click on the old control without any navigation.
+All three targeted composer tests passed after the change, including the two
+that had failed on an isolated rerun.
+
+On the eight-workspace fixture, four action reveals had a median automation
+wall time of 14.25 ms and median renderer task time of 11.37 ms. One click
+through to the visible New Workspace form took 193.81 ms in automation wall
+time. These are post-change samples, and automation wall time includes the
+Playwright visibility checks.
