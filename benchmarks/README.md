@@ -17,6 +17,7 @@ bun benchmarks/history-search.ts
 bun benchmarks/history-rewind.ts
 bun benchmarks/chat-find.ts
 bun benchmarks/changes.ts
+bun benchmarks/change-discovery.ts 10000000
 bun benchmarks/directory-churn.ts
 bun benchmarks/git-metadata.ts
 bun benchmarks/subagents.ts
@@ -67,6 +68,9 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   `--large-patch` to exercise rejecting an oversized selected file after listing.
   Pass counts to test larger fixtures, such as `changes.ts --untracked 5000`.
   Git subprocess counts come from the warm-up, outside the timed samples.
+- Change discovery isolates parsing, sorting, and deduplication of synthetic
+  tracked and untracked Git output. Pass `--split` for the previous parser
+  layout and run each mode in a fresh process to compare peak memory.
 - Live groups projects 200 live tool updates over 100, 1,000, or 10,000 retained
   tool groups. Retained history preparation is outside the timed work.
 - Directory churn measures watcher bookkeeping for up to 10,000 known directories

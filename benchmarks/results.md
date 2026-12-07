@@ -166,3 +166,17 @@ persisted children under one parent it took 0.050 ms wall and 0.057 ms process
 CPU. Each result is the median of nine page reads after warm-up. The disk
 fixture seeds descriptors directly into SQLite, and timings exclude setup,
 provider activity, child transcripts, and wire serialization.
+
+## Large change lists
+
+Alternating fresh processes parsed, sorted, and deduplicated ten million
+synthetic tracked and untracked changes. Splitting the Git output and
+deduplicating with a path map took 4.87–5.35 s wall and peaked at 2.83–2.95 GiB
+RSS. Scanning the NUL separators and deduplicating the sorted array in place
+took 0.84–0.94 s wall and peaked at 1.59–1.62 GiB. Each process measured one
+sample. Peak RSS includes fixture creation. The fixture excludes Git
+subprocesses, patch generation, and protocol serialization.
+
+In alternating runs with 5,000 real untracked files, bounding pending
+metadata reads brought median listing and single-file patch wall time from
+445–494 ms to 407–452 ms. The Git command count stayed at 20.
