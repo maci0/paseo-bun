@@ -1586,3 +1586,9 @@ with no matches fell from 162.99 ms to 155.25 ms. Five measured runs per
 version verified identical match decisions and counts. These timings
 exclude placement lookup, storage, and transport. The 15 selected
 matcher and session tests passed with one test worker under a 4 GiB cap.
+
+History search now checks stored titles and workspace metadata before
+constructing agent snapshots. The pagination regression checks that a
+nonmatching stored row causes zero snapshot projections across two pages
+while the visible results retain their chronological order.
+All 16 targeted matcher, History, and agent-list tests passed.
