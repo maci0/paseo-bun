@@ -1786,3 +1786,13 @@ consistently across runs.
 The review-opening measurement now hovers over a reviewable line and
 clicks the actual Add review comment control. The editor opened and the
 test passed with the same latency threshold.
+
+Revision 68 widens the web materialization window when the diff has four
+files or fewer. The scroll sequence used 24 React commits in unified
+unwrapped mode, down from 120 in revision 67. Under the existing CPU
+throttle, p95 frame times in the two measured unwrapped cycles were
+65.2 ms and 60.3 ms. The same scenario passed the 30-commit gate,
+frame budgets, and canvas checks in unified wrapped and split layouts.
+The review editor and 2,000-file header checks passed as well.
+The combined runner hit its 5 GiB memory cap during the last test.
+The wrap-toggle test passed when run alone in a fresh 5 GiB scope.
