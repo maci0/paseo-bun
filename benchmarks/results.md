@@ -2628,3 +2628,17 @@ Run `bun --tsconfig-override paseo/packages/app/tsconfig.json
 benchmarks/diff-viewport-cache.ts 1000000 20`. To compare a baseline, save
 the previous workspace cache module beside the current one and pass its
 absolute path as the third argument.
+
+### Revision 108 collapsed diff document builds
+
+Five rebuilds of a fully collapsed million-file model dropped from 2.42 s to
+0.61 s in a 4 GiB, swap-disabled scope. The fixture shares a 100-hunk array
+across the million file bodies, so it stresses 100 million logical hunk
+references per rebuild. The model skips reading hidden hunks, and only
+indexes reusable body rows when an expanded file needs them. The benchmark
+excludes the initial model, collapse-state persistence, and painting.
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json
+benchmarks/diff-viewport-cache.ts 1000000 5 - --collapsed-model`. For a
+baseline, place the previous model module beside the current one and pass
+its absolute path in place of `-`.

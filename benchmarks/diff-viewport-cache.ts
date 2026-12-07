@@ -1,16 +1,14 @@
 import assert from "node:assert/strict";
+import { buildDiffDocumentModel } from "../paseo/packages/app/src/git/diff-document/model.ts";
 import { createDiffDocumentWorkspaceCache } from "../paseo/packages/app/src/git/diff-document/workspace-cache.tsx";
 import type { BuildDiffDocumentModelInput } from "../paseo/packages/app/src/git/diff-document/types.ts";
 
 const count = Number(process.argv[2] ?? 1_000_000);
 const rounds = Number(process.argv[3] ?? 20);
-const baseline = process.argv[4];
+const baseline = process.argv[4] === "-" ? undefined : process.argv[4];
+const collapsedModel = process.argv[5] === "--collapsed-model";
 assert(Number.isSafeInteger(count) && count > 0);
 assert(Number.isSafeInteger(rounds) && rounds > 0);
-const createCache = baseline
-  ? ((await import(baseline))
-      .createDiffDocumentWorkspaceCache as typeof createDiffDocumentWorkspaceCache)
-  : createDiffDocumentWorkspaceCache;
 const paths = new Set<string>();
 for (let index = count - 1; index >= 0; index--) paths.add(`src/file-${index}.ts`);
 const input: BuildDiffDocumentModelInput = {
@@ -51,13 +49,40 @@ const input: BuildDiffDocumentModelInput = {
   },
   labels: { binary: "Binary", tooLarge: "Too large" },
 };
-const cache = createCache();
-const start = performance.now();
-for (let round = 0; round < rounds; round++) {
-  const model = cache.buildModel({
-    ...input,
-    materializationWindow: { top: round * 100, height: 400 },
+if (collapsedModel) {
+  const build = baseline
+    ? ((await import(baseline)).buildDiffDocumentModel as typeof buildDiffDocumentModel)
+    : buildDiffDocumentModel;
+  const hunks = Array<BuildDiffDocumentModelInput["files"][number]["hunks"][number]>(100).fill({
+    oldStart: 1000,
+    oldCount: 1,
+    newStart: 1000,
+    newCount: 1,
+    lines: [],
   });
-  assert.equal(model.files[0]?.isCollapsed, true);
+  const files = Array.from(paths, (path) => ({ ...input.files[0]!, path, hunks }));
+  let previous = build({ ...input, files });
+  const start = performance.now();
+  for (let round = 0; round < rounds; round++) {
+    previous = build({ ...input, files, reuseFrom: [previous] });
+    assert.equal(previous.rows.length, 0);
+    assert.equal(previous.files.length, count);
+    assert.equal(previous.files.at(-1)?.isCollapsed, true);
+  }
+  console.log({ count, rounds, wallMs: performance.now() - start });
+} else {
+  const createCache = baseline
+    ? ((await import(baseline))
+        .createDiffDocumentWorkspaceCache as typeof createDiffDocumentWorkspaceCache)
+    : createDiffDocumentWorkspaceCache;
+  const cache = createCache();
+  const start = performance.now();
+  for (let round = 0; round < rounds; round++) {
+    const model = cache.buildModel({
+      ...input,
+      materializationWindow: { top: round * 100, height: 400 },
+    });
+    assert.equal(model.files[0]?.isCollapsed, true);
+  }
+  console.log({ count, rounds, wallMs: performance.now() - start });
 }
-console.log({ count, rounds, wallMs: performance.now() - start });
