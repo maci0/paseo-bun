@@ -1424,3 +1424,17 @@ Settings list. They use a small number of configured hosts.
 
 Two more production Chromium scenarios passed for saving host appearance
 and for opening Add Host or Manage Hosts with keyboard and pointer input.
+
+## Repeated host latency refreshes
+
+When a host row remounts before its active latency probe finishes, the
+controller returns the same in-flight promise. On reconnect, the controller
+invalidates the old probe, and a late response cannot update the replacement
+connection or overwrite an available sample.
+
+A simulated host handled 100 million refresh calls in 905 ms against one pending
+probe. The test verifies promise identity on every call, exactly one network
+measurement request, successful retry after a transient failure, and the
+published latency sample after the probe completes. This stresses request
+coalescing for one controller using a mock, with no remote round trips or
+UI rendering.

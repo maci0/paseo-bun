@@ -366,3 +366,11 @@ The 2,000-host picker check runs with the combobox browser tests from
 ```sh
 ../../node_modules/.bin/vitest run src/components/ui/combobox.browser.test.tsx -t 'large host picker'
 ```
+
+To exercise repeated host latency refresh requests with the initial network
+probe held pending, run this from `paseo/packages/app`.
+
+```sh
+PASEO_BENCH_LATENCY_REFRESH=100000000 ../../node_modules/.bin/vitest run \
+  --disableConsoleIntercept src/runtime/host-runtime.test.ts -t 'shares an on-demand probe'
+```
