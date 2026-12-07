@@ -21,6 +21,7 @@ if (!Number.isSafeInteger(count) || count < 1) throw new Error("Expected a posit
 const mostlyArchived = process.argv.includes("--mostly-archived");
 const providerHandles = process.argv.includes("--provider-handles");
 const importList = process.argv.includes("--import-list");
+const mixedImportProviders = process.argv.includes("--mixed-import-providers");
 const importBaseline = process.argv
   .find((arg) => arg.startsWith("--import-baseline="))
   ?.slice("--import-baseline=".length);
@@ -42,9 +43,10 @@ const open = (directory: string) =>
 function* fixture(): Iterable<StoredAgentRecord> {
   const timestamp = "2026-01-01T00:00:00.000Z";
   for (let i = 0; i < count; i++) {
+    const provider = mixedImportProviders && i >= 32 ? "claude" : "codex";
     yield {
       id: String(i),
-      provider: "codex",
+      provider,
       cwd: "/fixture",
       workspaceId: "0",
       createdAt: timestamp,
@@ -54,8 +56,10 @@ function* fixture(): Iterable<StoredAgentRecord> {
       labels: {},
       ...(providerHandles
         ? {
-            persistence: { provider: "codex", sessionId: `session-${i}` },
-            previousSessions: [{ provider: "codex", sessionId: `previous-${i}` }],
+            persistence: { provider, sessionId: `session-${i}` },
+            previousSessions: [
+              { provider: i === 32 ? "codex" : provider, sessionId: `previous-${i}` },
+            ],
           }
         : {}),
       ...(executionLookup && i === count - 1 ? { owner: executionOwner } : {}),
@@ -97,8 +101,13 @@ async function reopen(directory: string) {
         providerSnapshotManager: { getProviderLabel: () => "Codex" },
       });
       const importListWallMs = performance.now() - started;
-      const active = mostlyArchived ? Math.min(count, 32) : Math.ceil(count / 4);
-      if (listingLimit !== 20 + (providerHandles ? active * 2 : 0) || result.entries.length !== 0) {
+      const activeCount = mixedImportProviders ? Math.min(count, 32) : count;
+      const active = mostlyArchived ? Math.min(activeCount, 32) : Math.ceil(activeCount / 4);
+      const switched = mixedImportProviders && !mostlyArchived && count > 32 ? 1 : 0;
+      if (
+        listingLimit !== 20 + (providerHandles ? active * 2 + switched : 0) ||
+        result.entries.length !== 0
+      ) {
         throw new Error("Unexpected imported-session deduplication result");
       }
       console.log(
@@ -235,6 +244,7 @@ if (process.argv[3] === "--reopen" && process.argv[4]) {
         ...(executionLookup ? ["--execution-lookup"] : []),
         ...(sparseWorkspaceRequest ? ["--sparse-workspace-request"] : []),
         ...(importList ? ["--import-list"] : []),
+        ...(mixedImportProviders ? ["--mixed-import-providers"] : []),
         ...(importBaseline ? [`--import-baseline=${importBaseline}`] : []),
       ],
       { encoding: "utf8" },

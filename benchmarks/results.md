@@ -1861,3 +1861,19 @@ checks passed, including the WebSocket request tests.
 
 Four more capped Chromium onboarding scenarios passed, bringing
 the combined browser recording inventory to 1,227 of 1,353.
+
+## Provider-scoped import catalog projection
+
+SQLite filters active persistence records by current or previous
+provider before returning them to the daemon. In a cold fixture with
+one million records and 250,000 active agents, most belonging to a
+different provider, a single sample fell from 438.09 ms to 245.44 ms.
+Both runs requested 37 rows from the provider stub, including allowance
+for a previously switched session. Peak RSS stayed near 190 MiB.
+A separate 100,000-record control with all active agents on the
+requested provider took 62.04 ms before and 62.81 ms after. These
+measurements exclude external provider access and rendering.
+
+All 30 targeted server checks and four capped Chromium onboarding
+scenarios passed. Combined recordings now cover 1,231 of 1,353
+browser scenarios.

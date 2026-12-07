@@ -489,3 +489,7 @@ for a cold Import Session listing backed by SQLite. A provider stub
 isolates catalog work. Add `--import-baseline=/absolute/path/to/module.ts`
 to run a previous implementation. Put that module beside
 `import-sessions.ts` so its relative imports resolve.
+
+Add `--mixed-import-providers` to the import-list workload to put most
+active records on another provider. It includes a switched session
+whose previous handle belongs to the requested provider.
