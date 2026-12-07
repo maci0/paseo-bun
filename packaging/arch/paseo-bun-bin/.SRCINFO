@@ -1,7 +1,7 @@
 pkgbase = paseo-bun-bin
 	pkgdesc = Paseo native Bun AOT desktop and daemon with Elysia, Tauri v2 and UI performance patches (release binaries)
 	pkgver = 0.19.3
-	pkgrel = 13
+	pkgrel = 14
 	url = https://github.com/maci0/paseo-bun
 	arch = x86_64
 	license = Apache-2.0
@@ -17,7 +17,7 @@ pkgbase = paseo-bun-bin
 	conflicts = paseo-bun
 	options = !strip
 	options = !debug
-	source = paseo-bun-desktop-0.19.3-bun.13-linux-x64-aot.tar.gz::https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.19.3-bun.13/paseo-bun-desktop-0.19.3-bun.13-linux-x64-aot.tar.gz
-	sha256sums = b7d0095226ae13c9a9cddec797b38cbb58b43c073732b6d3d0420920b4184b63
+	source = paseo-bun-desktop-0.19.3-bun.14-linux-x64-aot.tar.gz::https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.19.3-bun.14/paseo-bun-desktop-0.19.3-bun.14-linux-x64-aot.tar.gz
+	sha256sums = 10ddc7403ae35dec1a2028eef8ede1eb7eff2ad3b3db9a4f32ed978fe904c5bd
 
 pkgname = paseo-bun-bin
