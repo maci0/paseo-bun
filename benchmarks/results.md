@@ -579,6 +579,13 @@ Keeping prompt and reply bitmaps separate built in 40.65 s and used
 The miss fetched no source pages and took 118.25 ms to scan the larger
 index. Both variants returned the same verified results as the matcher.
 
+Compact per-role Bloom filters with five-character substrings for longer
+terms built in 44.08 s wall and used 171.73 MiB. The rare query fell to
+797.95 ms across 816 source pages. The missing query took 68.37 ms and
+read 17 false-positive pages, with zero confirmed matches. The common
+and deep-cursor queries each read one source page and took 1.17 ms and
+0.058 ms respectively.
+
 On the same varied fixture, committing 32 source pages per transaction
 reduced build time from 59.35 to 28.48 s wall and from 10.17 to 7.24 s Bun
 CPU. Index size moved from 106.38 to 107.11 MiB. All four search cases
