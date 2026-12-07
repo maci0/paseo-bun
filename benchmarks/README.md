@@ -29,7 +29,8 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   walks up to 2,000 missed turns in 40-row pages and validates every cursor.
   The outline case measures the indexed SQLite read and serialization of the latest prompt page.
   Pass `--search` to compare loading the full transcript against scanning bounded
-  pages for a first page, a miss, and a deep cursor.
+  pages for a first page, a miss, and a deep cursor. Use `--paged-search` to
+  measure the production scan alone on large fixtures.
 - Prompt outline builds and serializes all prompt previews with the daemon
   builder. It reports the response size and whether it fits the wire limit.
 - History search tests common, rare, absent, and deep-cursor matches in mixed

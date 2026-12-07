@@ -18,10 +18,11 @@ import {
 import type { TimelineEntry } from "../paseo/packages/server/src/server/agent/timeline/index.ts";
 
 const timestamp = "2026-01-01T00:00:00.000Z";
-const search = process.argv.includes("--search");
+const pagedOnly = process.argv.includes("--paged-search");
+const search = pagedOnly || process.argv.includes("--search");
 const counts = process.argv
   .slice(2)
-  .filter((arg) => arg !== "--search")
+  .filter((arg) => arg !== "--search" && arg !== "--paged-search")
   .map(Number);
 for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
   if (!Number.isSafeInteger(turns) || turns <= 0) throw new Error("Expected a positive turn count");
@@ -60,14 +61,14 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
     if (backend.head(scope)?.size !== turns * 2) throw new Error("Incomplete SQLite fixture");
     if (search) {
       const snapshot = backend.fetch(scope, { direction: "tail", limit: 1 });
-      const fetchPage = async (options: Parameters<typeof backend.fetch>[1]) =>
-        backend.fetch(scope, options);
+      const readPage = async (after: number, through: number) =>
+        backend.searchRows(scope, after, through);
       for (const [kind, query, cursor, expected] of [
         ["common", "first second", 0, Math.min(200, turns)],
         ["missing", "missing marker", 0, 0],
         ["deep-cursor", "first second", Math.max(0, turns - 10) * 3, Math.min(10, turns)],
       ] as const) {
-        for (const paged of [false, true]) {
+        for (const paged of pagedOnly ? [true] : [false, true]) {
           const times: number[] = [];
           const cpu: number[] = [];
           const timerDelay: number[] = [];
@@ -80,7 +81,7 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
             const result = paged
               ? await searchTimeline({
                   query,
-                  batches: readSearchBatches(fetchPage, snapshot, cursor),
+                  batches: readSearchBatches(readPage, snapshot.window.maxSeq, cursor),
                 })
               : await searchTimeline({ query, cursor, rows: backend.readRows(scope) });
             const elapsed = performance.now() - started;
