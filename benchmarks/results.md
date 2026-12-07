@@ -103,3 +103,8 @@ and `c90769390`. Each process took the median of five samples after warm-up.
 With 9,000 child scopes, completion took 44.9–45.3 ms wall and 57.8–59.7 ms
 process CPU on the revision 6 source. Indexed traversal and batched writes
 took 22.9–23.4 ms wall and 26.5–27.3 ms process CPU.
+
+In alternating 100,000-turn disk runs with identified prompts, streamed writes
+took 2.96–3.12 ms wall and 3.35–3.41 ms process CPU at the revision 6 source pin.
+Revision 7 took 3.03–3.05 ms wall and 3.38–3.44 ms process CPU. Each run reports
+the median of nine turns after a warm-up.
