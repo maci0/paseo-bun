@@ -2825,3 +2825,6 @@ Both runs used a 3 GiB scope with swap disabled.
 
 Run `bun benchmarks/worktree-branch-name.ts 1000000 --exact-base --baseline`
 and `bun benchmarks/worktree-branch-name.ts 100000000 --exact-base`.
+
+Re-running the 100-million-ref lookup after the v0.20.1 rebase returned the
+same target in 9.7 ms under the same memory cap.
