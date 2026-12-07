@@ -2713,3 +2713,19 @@ Run `bun benchmarks/agent-history-matching.ts 1000000
 --baseline=/tmp/previous-agent-history-search.ts --runs=4` with a copy of
 the previous matcher. Use `--distinct` for unique placement identities or
 `100000000 --query=payments --stress` to time a single stress pass.
+
+### Revision 113 conversation placement and scan fairness
+
+A page now uses resolved workspace placements directly. Cold placements
+still start in ordered batches of at most 25. Every 8,192 candidates the
+scan yields to the daemon event loop, and the collector stops after the
+next-page probe.
+
+In a 3 GiB, swap-disabled scope, a search that rejects 100 million distinct
+generated rows in one workspace before finding its sole match went from
+10.10 s to 3.88 s. A queued immediate callback ran after 2.17 ms instead
+of waiting about 10.10 s for the scan. There was one placement lookup.
+The benchmark includes row generation and the page collector. It excludes
+catalog discovery, ranking, and delivery. Run
+`bun benchmarks/conversation-page-placement.ts 100000000 --distinct` and
+add `--baseline` for the previous collector.
