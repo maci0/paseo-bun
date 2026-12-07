@@ -11,7 +11,7 @@ makedepends=('bun' 'nodejs>=24' 'npm' 'rust' 'pkgconf')
 optdepends=('openssh: SSH connections and Git remotes')
 conflicts=('paseo-bun-bin')
 options=('!strip' '!debug')
-_commit=8ebc2b59005afe508b6be31555e99c4d6963aff4
+_commit=2ad1fe30a6e05127a5e9017bc8e8937cef5d0972
 source=("paseo-bun-source::git+https://github.com/maci0/paseo.git#commit=${_commit}")
 sha256sums=('SKIP')
 
