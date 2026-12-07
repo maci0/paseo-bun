@@ -557,6 +557,12 @@ The production paged search took 40.53 s wall and 39.72 s Bun CPU for
 the same missing query, with a 1.69 ms first timer delay. It ran in a
 separate process with three measured samples after warm-up.
 
+The deletable FTS5 variant used 2.15 GiB on the same varied fixture. It
+verified rollback and replacement of one projected reply, then physically
+deleted 18 million entries to model a 90% rewind. A replacement took
+0.135 ms and the delete took 162.11 s. The measurements exclude updating
+the source timeline and any later WAL checkpoint or compaction.
+
 On the same varied fixture, committing 32 source pages per transaction
 reduced build time from 59.35 to 28.48 s wall and from 10.17 to 7.24 s Bun
 CPU. Index size moved from 106.38 to 107.11 MiB. All four search cases
@@ -615,3 +621,9 @@ median after that first page. The backward run peaked at 2.25 GiB RSS
 and verified both the final selection and the full ten-million count.
 These in-process timings exclude the cost of network requests, daemon
 search, and browser rendering.
+
+On v0.20.0, avoiding match-list copies during ordinary reveals and tracking
+the accumulated occurrence count cut backward-wrap median time from 612.66
+to 387.63 ms. Peak process RSS fell from 2.84 to 2.45 GiB. Both variants still
+made 49,999 additional requests and verified the exact final match and
+count. The model's 16 navigation tests passed with the change.
