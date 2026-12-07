@@ -1020,3 +1020,14 @@ Combining rename metadata and the patch in one Git command cut the same
 edited rename took 61.08 ms. Every run checks all requested paths and
 hunk counts. Large or unrecognized combined output falls back to separate
 metadata and patch reads, and the patch byte limit still applies.
+
+## Concurrent root-commit patch reads
+
+Opening 16 different patches in the synthetic 100 million-path root commit
+took 34.85 ms before and 29.02 ms after combining metadata and patch output.
+A separate Git Trace2 check counted 32 diff invocations before and 16 after.
+These are single samples, and the one-file runs varied from 16.95 to 18.48 ms.
+The same parser now retains metadata from oversized combined output when the
+header is complete and the patch exceeds its byte budget. A regression test
+checked that a root patch above 20 MiB keeps its exact addition count and
+returns the omitted-body status.

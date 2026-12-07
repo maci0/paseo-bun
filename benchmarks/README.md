@@ -23,6 +23,7 @@ bun benchmarks/workspace-registry.ts 10000000 --sqlite
 bun benchmarks/git-tree-changes.ts 1000 10000
 bun benchmarks/git-tree-changes.ts 1000 10000 --file-only
 bun benchmarks/git-tree-changes.ts 10000 10000 --file-only
+bun benchmarks/git-tree-changes.ts 10000 10000 --file-only --parallel=16
 bun benchmarks/git-tree-changes.ts 10000 10000 --file-only --attributes
 bun benchmarks/git-tree-changes.ts 10000 10000 --file-only --parent
 bun benchmarks/git-tree-changes.ts 1000 10000 --file-only --rename

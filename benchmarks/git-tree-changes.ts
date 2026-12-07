@@ -78,12 +78,19 @@ try {
     });
     const parallelFlag = process.argv.find((arg) => arg.startsWith("--parallel="));
     const parallel = Number(parallelFlag?.split("=")[1] ?? 1);
-    if (!Number.isSafeInteger(parallel) || parallel < 1 || parallel > (renamed ? renamePairs : 1)) {
+    if (
+      !Number.isSafeInteger(parallel) ||
+      parallel < 1 ||
+      parallel > (renamed ? renamePairs : count)
+    ) {
       throw new Error("Expected a positive parallel count within the fixture's rename count");
     }
     const paths = renamed
       ? Array.from({ length: parallel }, (_, index) => `new-name-${renamePairs - 1 - index}.txt`)
-      : [`dir-${groups - 1}/file-${perGroup - 1}.txt`];
+      : Array.from({ length: parallel }, (_, index) => {
+          const file = count - 1 - index;
+          return `dir-${Math.floor(file / perGroup)}/file-${file % perGroup}.txt`;
+        });
     const started = performance.now();
     const files = await Promise.all(
       paths.map((path) => subscriptions.readCommitFile({ cwd: root, sha: head, path })),
