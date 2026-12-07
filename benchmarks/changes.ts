@@ -6,9 +6,15 @@ import { listComparison } from "../paseo/packages/server/src/server/diff/git.ts"
 
 const untracked = process.argv.includes("--untracked");
 const largePatch = process.argv.includes("--large-patch");
+const counts = process.argv
+  .slice(2)
+  .filter((arg) => arg !== "--untracked" && arg !== "--large-patch")
+  .map(Number);
 const patchBudget = { maxPatchBytes: 256 * 1024 };
 
-for (const count of [12, 120, 480]) {
+for (const count of counts.length ? counts : [12, 120, 480]) {
+  if (!Number.isSafeInteger(count) || count < 1)
+    throw new Error("Expected a positive changed-file count");
   const cwd = mkdtempSync(join(tmpdir(), "paseo-change-load-"));
   try {
     const git = (...args: string[]) => execFileSync("git", args, { cwd, stdio: "ignore" });

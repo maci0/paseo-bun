@@ -22,7 +22,7 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
 - History hydrates a canonical transcript with prompts, tool calls, and replies.
   It accepts optional turn counts, for example `benchmarks/history.ts 100 1000 5000`.
 - Worktrees lists 12, 120, and 480 real Git worktrees through both daemon worktree
-  listing paths.
+  listing paths. Pass counts to test larger fixtures, such as `worktrees.ts 1200`.
 - Workspace pages requests ten entries from 12, 120, and 480 workspace
   records and counts the script configuration reads needed for each page.
 - SQLite history reads tail and forward catch-up pages with two stored chunks
@@ -45,6 +45,7 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
 - Changes lists changes and opens one diff body from repositories with 12, 120,
   and 480 modified files. Pass `--untracked` to use newly created files. Pass
   `--large-patch` to exercise rejecting an oversized selected file after listing.
+  Pass counts to test larger fixtures, such as `changes.ts --untracked 5000`.
 - Live groups projects 200 live tool updates over 100, 1,000, or 10,000 retained
   tool groups. Retained history preparation is outside the timed work.
 - Directory churn measures watcher bookkeeping for up to 10,000 known directories

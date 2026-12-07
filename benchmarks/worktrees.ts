@@ -7,9 +7,12 @@ import {
   listGitWorktrees,
   listPaseoWorktrees,
 } from "../paseo/packages/server/src/utils/worktree.ts";
+const counts = process.argv.slice(2).map(Number);
 const root = mkdtempSync(join(tmpdir(), "paseo-worktree-load-"));
 try {
-  for (const count of [12, 120, 480]) {
+  for (const count of counts.length ? counts : [12, 120, 480]) {
+    if (!Number.isSafeInteger(count) || count < 1)
+      throw new Error("Expected a positive worktree count");
     const fixture = join(root, String(count));
     const cwd = join(fixture, "repo");
     const worktreesRoot = join(fixture, "managed");
