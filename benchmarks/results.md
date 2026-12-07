@@ -1648,3 +1648,17 @@ same run, the one-million-agent split-query median fell from 72.60 ms to
 under the same 3 GiB cap. The one-million-agent workspace-prefix control
 fell from 72.61 ms to 52.80 ms. The selected agent and all 671,671
 differential scores were identical. All 110 targeted tests passed.
+
+## Shared substring matching
+
+The matcher stops at the first whole-word hit, which has the best
+substring tier and the earliest offset in that tier. It also skips the
+trailing boundary test when the leading boundary already failed and
+allocates only the final substring score.
+
+Five samples of one million evaluations each fell from 150.14 ms to
+81.04 ms median. A single sample of 100 million evaluations per version
+fell from 15.06 s to 8.09 s, with 52,336 KiB peak RSS across both versions
+on that run. The workload repeats four title strings and checks match
+tiers and offsets. A differential check over another 671,671 query/title
+pairs found identical complete scores. All 110 targeted tests passed.

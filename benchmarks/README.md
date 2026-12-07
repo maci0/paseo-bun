@@ -41,6 +41,7 @@ bun benchmarks/sqlite-history.ts 10000000 --paged-search --search-samples=3
 bun benchmarks/timeline-search-index.ts /tmp/paseo-search.sqlite
 bun benchmarks/prompt-outline.ts
 bun benchmarks/history-search.ts
+bun benchmarks/text-substring.ts 1000000
 bun benchmarks/history-rewind.ts
 bun benchmarks/chat-find.ts
 bun benchmarks/chat-find.ts 10000000 --previous
@@ -418,6 +419,12 @@ For a shared matcher comparison, also copy the baseline protocol
 `text-match.ts` alongside those modules and point their matcher imports
 at that copy. Build the current protocol package before timing, since
 the current ranker imports its compiled matcher.
+
+The substring workload includes repeated whole-word hits, a late
+whole-word hit, inside-word hits, and misses. To compare 100 million
+evaluations per version, run
+`bun benchmarks/text-substring.ts 100000000 /path/to/baseline/text-match.ts 1`.
+The last argument selects the number of timed samples.
 
 Run `bun benchmarks/command-center-recent-workspaces.ts 1000000` to
 compare the old full sort with bounded selection. Add `--stream` at
