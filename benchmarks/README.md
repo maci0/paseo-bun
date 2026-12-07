@@ -44,6 +44,7 @@ bun benchmarks/git-metadata.ts 10000000 --main
 bun benchmarks/git-metadata.ts 10000000 --local-ref
 bun benchmarks/subagents.ts
 bun benchmarks/subagents.ts 10000000 --activity
+bun benchmarks/subagents.ts 100000000 --activity
 bun benchmarks/conversations.ts
 bun benchmarks/agent-directory.ts 10000000
 bun benchmarks/agent-directory.ts 10000000 1

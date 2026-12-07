@@ -954,3 +954,12 @@ with different blob contents at every path. These are single-sample timings.
 Ordinary modifications now use a literal pathspec for the change list and
 reuse the resolved commit and parent. Additions, deletions, and type changes
 can still take the full comparison path to preserve rename detection.
+
+## Selected child activity across 100 million descriptors
+
+A disk-backed timeline held 100 million persisted child descriptors for one
+parent. The activity lookup requested 12 specific IDs and verified each
+returned descriptor. Median wall time was 0.034 ms and median process CPU was
+0.066 ms across nine samples after one warmup. The fixture bulk-seeded the
+database outside the timed interval. This measures selected child reads.
+Listing every child and ingesting provider events were outside this run.
