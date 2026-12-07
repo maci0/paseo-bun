@@ -77,4 +77,8 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/history.ts 1
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/history.ts 1000000 --variant=reasoning
 bun benchmarks/sqlite-history.ts 1000000
 bun benchmarks/prompt-outline.ts 1000000
+bun benchmarks/history-rewind.ts 1000000 --samples=1
 ```
+
+The million-turn rewind uses a temporary database on disk. Reported peak RSS
+includes fixture setup and the warm-up.
