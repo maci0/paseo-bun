@@ -783,3 +783,22 @@ sampled chat switching at 46.1 ms before and 47.1 ms after, and workspace
 switching at 67.2 ms before and 76.9 ms after. These four-sample medians did
 not show an end-to-end speedup. This workload uses
 `PASEO_SIDEBAR_INTERACTION_LOCAL_LAYOUTS=1` in the updated fork harness.
+
+## Reusing workspace tab descriptors across focus changes
+
+On a synthetic pane with 100,000 tabs, deriving descriptors from a fresh
+tab array took a median 17.67 ms. Reusing its tab array and pane order took
+0.00033 ms per focus change after the first pass. The benchmark verifies the
+active tab on every sample.
+
+The production browser fixture with 1,000 same-host saved layouts sampled
+median renderer task times of 2.1 ms for workspace pointer entry, 38.7 ms for
+chat switching, and 61.8 ms for workspace switching. The preceding browser
+run measured 47.1 ms and 76.9 ms for the switches. Each switch median came
+from four samples. This run predates the project-mode projection change.
+
+Project grouping now skips enumeration of the workspace entry map. Its
+regression test fails on any enumeration in project mode. The next browser
+run sampled 3.0 ms for pointer entry, 40.9 ms for chat switching, and 69.9 ms
+for workspace switching. Changes of this size across four samples do not
+establish a speedup for the complete browser interaction.

@@ -13,6 +13,7 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-ta
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-layout-persistence.ts
 PASEO_BENCH_FOCUS_HISTORY=1 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-tab-focus.ts 10000 100000 1000000
 PASEO_BENCH_TAB_LOOKUP=1 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-tab-focus.ts 1000000
+PASEO_BENCH_PANE_DERIVATION=1 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-tab-focus.ts
 bun benchmarks/worktrees.ts
 bun benchmarks/worktree-discovery.ts 10000000
 bun benchmarks/workspace-pages.ts

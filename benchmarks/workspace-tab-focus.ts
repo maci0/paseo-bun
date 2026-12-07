@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { deriveWorkspacePaneState } from "../paseo/packages/app/src/screens/workspace/workspace-pane-state.ts";
 import {
   syncPaneTabFocusHistory,
   type PaneTabFocusHistory,
@@ -46,9 +47,30 @@ for (const count of counts) {
   assert(Number.isSafeInteger(count) && count >= 3, "Expected at least three tabs");
   const tabs = Array.from({ length: count }, (_, index) => ({
     tabId: `agent_${index}`,
-    target: { kind: "agent", agentId: String(index) },
+    target: { kind: "agent" as const, agentId: String(index) },
     createdAt: 1,
   }));
+  if (process.env.PASEO_BENCH_PANE_DERIVATION === "1") {
+    const tabIds = tabs.map(({ tabId }) => tabId);
+    for (const reused of [false, true]) {
+      const timings: number[] = [];
+      for (let iteration = 0; iteration < 20; iteration++) {
+        const focusedTabId = tabIds[count - 1 - (iteration % 2)];
+        const inputTabs = reused ? tabs : tabs.slice();
+        const start = performance.now();
+        const result = deriveWorkspacePaneState({
+          pane: { id: "main", tabIds, focusedTabId },
+          tabs: inputTabs,
+        });
+        timings.push(performance.now() - start);
+        assert.equal(result.activeTabId, focusedTabId);
+      }
+      const sorted = timings.slice(4).sort((a, b) => a - b);
+      console.log(JSON.stringify({ tabs: count, reused, medianMs: (sorted[7] + sorted[8]) / 2 }));
+    }
+    continue;
+  }
+
   const initial = normalizeLayout({
     root: { kind: "pane", pane: { id: "main", tabs, focusedTabId: tabs[0].tabId } },
     focusedPaneId: "main",
