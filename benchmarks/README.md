@@ -71,6 +71,7 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   measure the production scan alone on large fixtures. Pass
   `--search-fixture=/tmp/paseo-search.sqlite` with a single turn count
   to create or reuse the same synthetic database across separate processes.
+  Pass `--seed-only` to measure building a new SQLite fixture without searches.
   Pass `--live-append`
   to measure a new turn streamed in 64 separate 2 KiB writes over an existing
   transcript. It checks sequence advancement and the assembled reply.

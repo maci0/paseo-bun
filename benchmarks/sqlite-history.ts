@@ -23,6 +23,7 @@ import {
 const timestamp = "2026-01-01T00:00:00.000Z";
 const liveAppend = process.argv.includes("--live-append");
 const pagedOnly = process.argv.includes("--paged-search");
+const seedOnly = process.argv.includes("--seed-only");
 const search = pagedOnly || process.argv.includes("--search");
 const fixtureOption = process.argv.find((arg) => arg.startsWith("--search-fixture="));
 const fixturePath = fixtureOption?.slice("--search-fixture=".length);
@@ -38,12 +39,13 @@ const counts = process.argv
       arg !== "--search" &&
       arg !== "--paged-search" &&
       arg !== "--live-append" &&
+      arg !== "--seed-only" &&
       arg !== sampleOption &&
       arg !== fixtureOption,
   )
   .map(Number);
-if (fixtureOption && (!fixturePath || !search || liveAppend || counts.length !== 1)) {
-  throw new Error("A search fixture requires a path, a search mode, and one turn count");
+if (fixtureOption && (!fixturePath || !(search || seedOnly) || liveAppend || counts.length !== 1)) {
+  throw new Error("A search fixture requires a path, search or seed-only mode, and one turn count");
 }
 for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
   if (!Number.isSafeInteger(turns) || turns <= 0) throw new Error("Expected a positive turn count");
@@ -51,6 +53,7 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
     !fixturePath && turns > 10_000 ? mkdtempSync(join(tmpdir(), "paseo-sqlite-bench-")) : undefined;
   const databasePath = fixturePath ?? (directory ? join(directory, "timeline.sqlite") : ":memory:");
   const reuseFixture = fixturePath !== undefined && existsSync(fixturePath);
+  if (seedOnly && reuseFixture) throw new Error("Seed-only mode requires a new fixture");
   const database = openDaemonDatabase({
     path: databasePath,
     modules: [timelineSchema],
@@ -59,6 +62,8 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
   try {
     const backend = new SqliteTimelineBackend(database);
     const scope = { agentId: "benchmark" };
+    const seedCpu = process.cpuUsage();
+    const seedStarted = performance.now();
     if (!reuseFixture) {
       backend.create(scope, { epoch: "benchmark" });
       for (let start = 0; start < turns; start += 1000) {
@@ -91,6 +96,20 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
     const head = backend.head(scope);
     if (head?.epoch !== "benchmark" || head.size !== turns * 2 || head.seq !== turns * 3) {
       throw new Error(`SQLite fixture does not contain ${turns} benchmark turns`);
+    }
+    if (seedOnly) {
+      const wallMs = performance.now() - seedStarted;
+      const cpu = process.cpuUsage(seedCpu);
+      console.log(
+        JSON.stringify({
+          kind: "seed",
+          turns,
+          wallMs,
+          processCpuMs: (cpu.user + cpu.system) / 1000,
+          peakRssKiB: process.resourceUsage().maxRSS,
+        }),
+      );
+      continue;
     }
     if (liveAppend) {
       const timeline = new AgentTimeline(backend);
