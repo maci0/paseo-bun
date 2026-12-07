@@ -753,3 +753,9 @@ task time of 67.7 ms for chat switches and 85.4 ms for workspace switches after
 both caches. The earlier run recorded 83.9 ms and 93.3 ms. Each run sampled
 four switches of each kind, so these figures describe the runs rather than a
 stable speedup estimate.
+
+A Chromium CPU profile of the same workload attributed 34 ms of sampled time
+to synchronous local storage writes and 50 ms to transcript layout checks across
+the interaction sequence. Filtering unrelated hosts before walking their tabs
+and skipping empty transcript measurements left the small-run switch medians
+around 62 ms for chats and 83 ms for workspaces.
