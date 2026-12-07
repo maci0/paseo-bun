@@ -497,3 +497,17 @@ changes. Results were mixed.
 
 The rare-hit regression in this pair requires a repeat before claiming
 a general search improvement.
+
+Repeating the rare final-turn search in reverse order on the same 500,000-turn
+fixture took 1.53 s wall with the changes and 2.96 s at baseline. Bun CPU was
+1.58 and 2.99 s respectively. The two pairs disagree on which path is faster,
+so the rare-hit result remains inconclusive.
+
+## Batched timeline writes
+
+Seeding one million turns in batches of 1,000 through the durable SQLite
+timeline took 75.41 s wall and 66.61 s Bun CPU before reusing the last source
+range within the transaction and checking assistant identity before querying
+continuation coverage. With both changes it took 68.38 s wall and 48.85 s Bun
+CPU. Peak RSS moved from 98.24 to 91.91 MiB. Each timing is one process with a
+fresh database on the same local filesystem and excludes teardown.
