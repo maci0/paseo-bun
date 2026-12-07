@@ -2955,3 +2955,24 @@ In paired 48-workspace Chromium profiles, task time to open History was
 cached opens was 98.2 ms before and 103.5 ms after. These runs show no
 measured History navigation speedup. Twenty-eight unit tests and compact,
 desktop Command Center, and New Workspace import journeys passed.
+
+### Paseo Bun 0.20.1-bun.10 History date section index
+
+History uses the chronological ordering it already receives to find date
+section boundaries by binary search. The virtual list reads agents directly
+from the sorted array and inserts section headers by index. It saves a
+full date-classification pass and a second array of row objects.
+
+With 100 million generated sorted rows, section indexing took 104 row
+reads and 0.32 ms. The previous classification pass took 100 million
+reads and 3.81 s before materializing the rows. The fixture generates rows
+on access and uses a 512 MiB scope with swap disabled. Querying, sorting,
+fetching additional pages, and rendering were outside that timer.
+
+In one matched 48-workspace Chromium comparison, first History open
+took 146.7 ms before and 145.4 ms after in browser task time. The median of
+three cached opens was 103.5 ms and 99.0 ms. This small comparison does
+not establish a browser-level speedup. Nineteen unit tests and five
+History browser cases passed.
+
+Run `bun benchmarks/history-date-index.ts 100000000 --baseline`.
