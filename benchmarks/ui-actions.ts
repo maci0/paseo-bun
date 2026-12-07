@@ -15,7 +15,13 @@ interface Recording {
 }
 type Bucket = { dispatch: number[]; frames: number[] };
 const actions = new Map<string, Bucket>();
-const coverage: { test: string[]; status: string; events: number; actions: number }[] = [];
+const coverage: {
+  test: string[];
+  status: string;
+  events: number;
+  actions: number;
+  eventsWithFrame: number;
+}[] = [];
 
 for (const file of files.sort()) {
   const recording = JSON.parse(await readFile(join(directory, file), "utf8")) as Recording;
@@ -36,6 +42,7 @@ for (const file of files.sort()) {
     status: recording.status,
     events: recording.samples.length,
     actions: keys.size,
+    eventsWithFrame: recording.samples.filter((sample) => sample.nextFrameMs !== null).length,
   });
 }
 
@@ -84,6 +91,19 @@ const missing = inventory?.flatMap((test) => {
   const entry = recorded.get(JSON.stringify(test));
   if (!entry) return [{ test, reason: "no recording" }];
   if (entry.status !== "passed") return [{ test, reason: entry.status }];
-  return entry.events === 0 ? [{ test, reason: "no trusted UI event" }] : [];
+  if (entry.events === 0) return [{ test, reason: "no trusted UI event" }];
+  return entry.eventsWithFrame === 0 ? [{ test, reason: "no next-frame timing" }] : [];
 });
-console.log(JSON.stringify({ coverage, missing, timings }, null, 2));
+const totals = {
+  inventoriedScenarios: inventory?.length ?? null,
+  recordedScenarios: coverage.length,
+  events: coverage.reduce((count, entry) => count + entry.events, 0),
+  eventsWithFrame: coverage.reduce((count, entry) => count + entry.eventsWithFrame, 0),
+  actionGroups: timings.length,
+  gapsByReason: Object.fromEntries(
+    Map.groupBy(missing ?? [], (entry) => entry.reason)
+      .entries()
+      .map(([reason, entries]) => [reason, entries.length]),
+  ),
+};
+console.log(JSON.stringify({ totals, coverage, missing, timings }, null, 2));
