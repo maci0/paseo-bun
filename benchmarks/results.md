@@ -129,6 +129,13 @@ Peak RSS fell from 2.92 GiB to 1.47 GiB, including fixture creation. A warm read
 of one workspace took about 0.02 ms. This is one startup sample per version,
 with warm filesystem caches and no daemon or provider startup.
 
+With 10,000,000 persisted conversation records across 10,000 workspace
+directories, opening the catalog took 145.24 s wall and 467.64 s process CPU.
+Peak RSS was 8.01 GiB through startup. Warm medians were 0.00089 ms for an
+ID lookup and 0.020 ms to return one workspace's 1,000 conversations. The
+benchmark validated the full catalog and active counts. Fixture generation
+and cleanup were outside the timed operations.
+
 At 10,000 subagents, looking up one descriptor went from 11.2 ms wall to
 0.0033 ms. Listing all 10,000 took 8.6 ms and processing 1,000 simultaneous
 child updates took 24.6 ms in the SQLite memory fixture.
@@ -166,6 +173,14 @@ persisted children under one parent it took 0.050 ms wall and 0.057 ms process
 CPU. Each result is the median of nine page reads after warm-up. The disk
 fixture seeds descriptors directly into SQLite, and timings exclude setup,
 provider activity, child transcripts, and wire serialization.
+
+## Ten-million-turn append
+
+On a SQLite timeline with 10,000,000 seeded turns, appending one new prompt
+and 64 reply chunks of 2,048 bytes took 6.56 ms wall and 6.62 ms process CPU.
+The result is the median of nine requests after one warm-up. It excludes
+database seeding, provider calls, and client rendering. The harness verifies
+the stitched reply and source sequence after every append.
 
 ## Large change lists
 
@@ -218,6 +233,19 @@ out the files.
 A separate run returned attributes for all 1,000,000 paths with three
 attributes per path. The streamed attribute parser accepted output beyond
 the legacy 20 MiB Git stdout limit.
+
+At 50,000 omitted patch bodies, replacing per-path scans reduced client
+assembly from 2.84 s to 17.66 ms wall in separate processes. Assembling
+10,000,000 entries and omissions then took 11.16 s wall and 12.77 s process
+CPU. Encoding and decoding just the ten-million-entry manifest took 2.64 s
+wall and 4.96 s process CPU and produced a 348,888,906-byte message.
+
+With manifest chunks, all ten million entries and ten million omissions
+passed through the in-process transport and committed in the client in
+15.48 s wall and 18.86 s process CPU. The 637,794,895 bytes of encoded data
+fit in messages of at most 286,727 bytes on this fixture. Peak RSS was
+7.75 GiB including fixture creation and client assembly. These are single
+samples and exclude real network transit and rendering.
 
 ## Large workspace registries
 

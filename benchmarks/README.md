@@ -16,6 +16,7 @@ bun benchmarks/workspace-registry.ts 10000000
 bun benchmarks/workspace-registry.ts 10000000 --sqlite
 bun benchmarks/git-tree-changes.ts 1000 10000
 bun benchmarks/git-tree-changes.ts 1000 10000 --file-only
+bun benchmarks/diff-stream.ts 10000000 --wire
 bun benchmarks/sqlite-history.ts
 bun benchmarks/prompt-outline.ts
 bun benchmarks/history-search.ts
@@ -99,8 +100,8 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   running the provider or ingesting child transcripts.
 - Conversations reopens a disk catalog with 75% archived records, checks the
   active and total counts, and times direct lookup and one workspace read.
-  Pass `1000000` for the million-conversation case. Setup and cleanup are
-  outside the timed work and each run assumes filesystem caches may be warm.
+  Pass `1000000` or `10000000` for the larger conversation cases. Setup and
+  cleanup are outside the timed work and filesystem caches may be warm.
 - Conversation pages isolates the sort used for the first 200 catalog
   results from unsorted candidates. Pass `--ordered` for the incremental path
   used by large catalog reads without a search query.
@@ -115,6 +116,10 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   and blob objects and leaves the files in Git instead of checking them out.
   Use `--file-only` to request one patch directly through the commit-file API.
   Use `--attributes` to give every path three Git attributes.
+- Diff stream times client assembly with omitted patch bodies. Use `--codec`
+  for one encode/decode pair or `--wire` to send bounded manifest frames
+  through the transport in-process. The wire fixture exercises message
+  admission and client assembly without a network socket or browser.
 
 Each workload validates the result and reports median wall time and benchmark
 process CPU time from nine samples after one warm-up. Wall time includes Git
