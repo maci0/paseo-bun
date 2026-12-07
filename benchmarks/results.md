@@ -2729,3 +2729,21 @@ The benchmark includes row generation and the page collector. It excludes
 catalog discovery, ranking, and delivery. Run
 `bun benchmarks/conversation-page-placement.ts 100000000 --distinct` and
 add `--baseline` for the previous collector.
+
+### Revision 114 bounded conversation ranking and event-loop latency
+
+The daemon's large, single-key conversation pages now scan ranking candidates
+in batches of 8,192 and yield between batches. Ranking uses the same bounded
+prefix, timestamp ordering, ID tie-break and cursor checks.
+
+On one million candidates, a queued immediate callback ran after 3.73 ms
+with cooperative ranking and after 283.33 ms with synchronous ranking.
+Total ranking time was 296 ms and 283 ms, respectively. Across 100 million
+distinct candidates generated in million-row batches, total ranking and
+merge time was 29.56 s cooperative and 28.55 s synchronous. The global top
+200 matched in both cases. These were 3 GiB, swap-disabled runs.
+Fixture generation and discovery are outside the timed ranking work, and
+full-sort fallbacks stay synchronous.
+
+Run `bun benchmarks/conversation-recency.ts 1000000 1` and repeat with
+`--cooperative`. Use `100000000 1` for the batched stress run.

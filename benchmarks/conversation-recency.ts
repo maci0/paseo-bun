@@ -4,7 +4,8 @@ import { resolveStoredAgentUpdatedAtMs } from "../paseo/packages/server/src/serv
 
 const count = Number(process.argv[2] ?? 1_000_000);
 const rounds = Number(process.argv[3] ?? 3);
-const legacy = process.argv[4] === "--baseline";
+const legacy = process.argv.includes("--baseline");
+const cooperative = process.argv.includes("--cooperative");
 assert(Number.isSafeInteger(count) && count > 200);
 assert(Number.isSafeInteger(rounds) && rounds > 0);
 const base = Date.parse("2026-01-01T00:00:00.000Z");
@@ -29,6 +30,7 @@ const sort = pager.normalizeSort(undefined);
 const chunkSize = 1_000_000;
 let totalMs = 0;
 let prefix: Row[] = [];
+let firstOtherTaskMs = 0;
 for (let offset = 0; offset < count; offset += chunkSize) {
   const rows = Array.from({ length: Math.min(chunkSize, count - offset) }, (_, index): Row => {
     const id = offset + index;
@@ -40,15 +42,33 @@ for (let offset = 0; offset < count; offset += chunkSize) {
     };
   });
   const start = performance.now();
+  const heartbeat =
+    offset === 0
+      ? new Promise<number>((resolve) => setImmediate(() => resolve(performance.now() - start)))
+      : null;
   for (let round = 0; round < rounds; round++) {
-    const page = pager.take(rows, sort, limit);
+    const page: Row[] = [];
+    const ranked = cooperative
+      ? await pager.prepareOrdered(rows, sort, limit)
+      : pager.take(rows, sort, limit);
+    for (const row of ranked) {
+      page.push(row);
+      if (page.length === limit) break;
+    }
     assert.equal(page[0]?.id, rows.at(-1)?.id);
     if (round === rounds - 1) prefix = pager.take(prefix.concat(page), sort, limit);
   }
   totalMs += performance.now() - start;
+  if (heartbeat) firstOtherTaskMs = await heartbeat;
 }
 assert.equal(prefix.length, limit);
 for (let index = 0; index < limit; index++) {
   assert.equal(prefix[index]?.id, String(count - index - 1));
 }
-console.log({ count, rounds, batchRows: Math.min(count, chunkSize), wallMs: totalMs });
+console.log({
+  count,
+  rounds,
+  batchRows: Math.min(count, chunkSize),
+  wallMs: totalMs,
+  firstOtherTaskMs,
+});
