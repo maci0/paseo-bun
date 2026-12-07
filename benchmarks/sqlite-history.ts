@@ -34,6 +34,8 @@ const kindOption = process.argv.find((arg) => arg.startsWith("--search-kind="));
 const searchKind = kindOption?.slice("--search-kind=".length);
 const sampleOption = process.argv.find((arg) => arg.startsWith("--search-samples="));
 const searchSamples = Number(sampleOption?.slice("--search-samples=".length) ?? 9);
+const concurrencyOption = process.argv.find((arg) => arg.startsWith("--search-concurrency="));
+const searchConcurrency = Number(concurrencyOption?.slice("--search-concurrency=".length) ?? 1);
 if (!Number.isSafeInteger(searchSamples) || searchSamples < 1) {
   throw new Error("Expected a positive search sample count");
 }
@@ -48,6 +50,7 @@ const counts = process.argv
       arg !== "--seed-only" &&
       arg !== "--varied-text" &&
       arg !== sampleOption &&
+      arg !== concurrencyOption &&
       arg !== fixtureOption &&
       arg !== kindOption,
   )
@@ -59,6 +62,13 @@ if (variedText && !search && !seedOnly) {
   throw new Error("Varied text requires search or seed-only mode");
 }
 if (cachedSearch && !pagedOnly) throw new Error("Cached search requires --paged-search");
+if (
+  !Number.isSafeInteger(searchConcurrency) ||
+  searchConcurrency < 1 ||
+  (concurrencyOption && !pagedOnly)
+) {
+  throw new Error("Search concurrency requires --paged-search and a positive count");
+}
 const epoch = variedText ? "benchmark-varied" : "benchmark";
 const varyReply = (turn: number) =>
   [2654435761, 2246822519, 3266489917, 668265263]
@@ -214,21 +224,26 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
             const timer = new Promise<number>((resolve) => {
               setTimeout(() => resolve(performance.now() - started), 0);
             });
-            const result = paged
-              ? await searchTimeline({
-                  query,
-                  batches: readSearchBatches(readPage, snapshot.window.maxSeq, cursor),
-                })
-              : await searchTimeline({ query, cursor, rows: backend.readRows(scope) });
+            const request = () =>
+              paged
+                ? searchTimeline({
+                    query,
+                    batches: readSearchBatches(readPage, snapshot.window.maxSeq, cursor),
+                  })
+                : searchTimeline({ query, cursor, rows: backend.readRows(scope) });
+            const results = await Promise.all(Array.from({ length: searchConcurrency }, request));
             const elapsed = performance.now() - started;
             const consumed = process.cpuUsage(used);
             const delayed = await timer;
             const expectedFirst =
               kind === "rare" ? (turns - 1) * 3 + 1 : expected ? cursor + 3 : undefined;
             if (
-              result.locations.length !== expected ||
-              result.locations[0]?.seq !== expectedFirst ||
-              result.locations.some(({ count }) => count !== 1)
+              results.some(
+                (result) =>
+                  result.locations.length !== expected ||
+                  result.locations[0]?.seq !== expectedFirst ||
+                  result.locations.some(({ count }) => count !== 1),
+              )
             ) {
               throw new Error("Unexpected SQLite history search results");
             }
@@ -248,6 +263,7 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
               turns,
               paged,
               cachedSearch,
+              searchConcurrency,
               samples: searchSamples,
               variedText,
               wallMs: times.sort((a, b) => a - b)[Math.floor(searchSamples / 2)],

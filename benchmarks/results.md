@@ -670,3 +670,11 @@ the accumulated occurrence count cut backward-wrap median time from 612.66
 to 387.63 ms. Peak process RSS fell from 2.84 to 2.45 GiB. Both variants still
 made 49,999 additional requests and verified the exact final match and
 count. The model's 16 navigation tests passed with the change.
+
+Backward wrap now requests up to 4,096 results per page. With ten million
+matches, the first reveal still requested one 200-result page, and the
+wrap fell from 49,999 to 2,442 additional requests and from 469.27 to
+286.15 ms in-process. With 100,000 matches and a simulated 5 ms delay per
+request, the wrap fell from 499 to 25 requests and from 2.53 s to 131 ms.
+Both modes checked the exact last match and count. The legacy-host case
+still works when the host ignores the larger page size.

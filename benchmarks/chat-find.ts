@@ -2,8 +2,13 @@ import { ChatFindModel } from "../paseo/packages/app/src/agent-stream/chat-find/
 
 const hits = Number(process.argv[2] ?? 1_000_000);
 const wrapPrevious = process.argv.includes("--previous");
+const legacyPages = process.argv.includes("--legacy-pages");
+const latency = Number(
+  process.argv.find((arg) => arg.startsWith("--latency-ms="))?.slice("--latency-ms=".length) ?? 0,
+);
 if (!Number.isSafeInteger(hits) || hits < 201)
   throw new Error("Expected at least 201 matching messages");
+if (!Number.isFinite(latency) || latency < 0) throw new Error("Expected nonnegative latency");
 
 const times: number[] = [];
 const samples = wrapPrevious ? 3 : 9;
@@ -12,9 +17,10 @@ for (let sample = 0; sample <= samples; sample++) {
   let requests = 0;
   let started = 0;
   const model: ChatFindModel = new ChatFindModel({
-    async search(_query, cursor = 0) {
+    async search(_query, cursor = 0, pageSize = 200) {
       if (requests++ === 0) started = performance.now();
-      const end = Math.min(cursor + 200, hits);
+      if (latency) await Bun.sleep(latency);
+      const end = Math.min(cursor + (legacyPages ? 200 : pageSize), hits);
       return {
         agentId: "benchmark",
         requestId: "benchmark",
@@ -30,7 +36,11 @@ for (let sample = 0; sample <= samples; sample++) {
     },
     async load(_, seq) {
       if (!wrapPrevious || seq !== hits) throw new Error("Unexpected history load");
-      model.updateHistory("benchmark", [message("before-last", seq - 1), message("last", seq)], null);
+      model.updateHistory(
+        "benchmark",
+        [message("before-last", seq - 1), message("last", seq)],
+        null,
+      );
     },
     async reveal() {
       return { count: 1, occurrence: 0 };
@@ -42,10 +52,13 @@ for (let sample = 0; sample <= samples; sample++) {
     model.open();
     function reveal(action: () => void) {
       return new Promise<ReturnType<typeof model.getSnapshot>>((resolve, reject) => {
-        const timeout = setTimeout(() => {
-          unsubscribe();
-          reject(new Error("Chat find did not reveal the match"));
-        }, 30_000);
+        const timeout = setTimeout(
+          () => {
+            unsubscribe();
+            reject(new Error("Chat find did not reveal the match"));
+          },
+          30_000 + Math.ceil(hits / 200) * latency,
+        );
         const unsubscribe = model.subscribe(() => {
           const state = model.getSnapshot();
           if (state.phase !== "ready" && state.phase !== "error") return;
@@ -96,6 +109,8 @@ console.log(
   JSON.stringify({
     hits,
     scenario: wrapPrevious ? "wrap-previous" : "first-match",
+    legacyPages,
+    latencyMs: latency,
     requests: requestsPerSample,
     wallMs: times.sort((a, b) => a - b)[Math.floor(samples / 2)],
   }),

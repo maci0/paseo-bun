@@ -82,6 +82,9 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   Use `--paged-search --cached-search` on a fresh fixture copy to measure
   the first scan that learns the SQLite page filters and subsequent warm
   scans. The first pass writes cache pages into the fixture database.
+  Add `--search-concurrency=16` to fan out identical paged searches on the
+  same daemon database. It verifies every response and reports burst latency,
+  CPU use, and the first timer delay.
   Pass `--seed-only` to measure building a new SQLite fixture without searches.
   Pass `--live-append`
   to measure a new turn streamed in 64 separate 2 KiB writes over an existing
@@ -125,6 +128,8 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   million-hit response. The timing starts after the input debounce. Pass
   `--previous` to measure wrapping from the first hit to the last, with
   three timed samples after warm-up and no network or browser.
+  Add `--latency-ms=5` to simulate delay on each host round trip, or
+  `--legacy-pages` to simulate a host that only returns 200 results per page.
 - Changes lists changes and opens one diff body from repositories with 12, 120,
   and 480 modified files. Pass `--untracked` to use newly created files. Pass
   `--large-patch` to exercise rejecting an oversized selected file after listing.
