@@ -708,3 +708,16 @@ and CPU time from 13.61 s to 998 ms. The first timer delay fell from
 
 These Bun medians isolate the layout focus operation and verify each selected
 tab. The timing excludes browser rendering, focus history, and persistence.
+
+Focus history also reuses the open-tab membership index while the pane's tabs
+stay the same. The focused-tab check passed on every iteration.
+
+| Tabs in one pane | Rebuild membership median | Reuse membership median |
+| ---: | ---: | ---: |
+| 10,000 | 0.248 ms | 0.00254 ms |
+| 100,000 | 5.779 ms | 0.00083 ms |
+| 1,000,000 | 189.034 ms | 0.00114 ms |
+
+This run alternates between two focused tabs. It compares the membership cost
+with a fresh tab ID array on each iteration against repeated focus on one array.
+The reused timings exclude the initial index build.

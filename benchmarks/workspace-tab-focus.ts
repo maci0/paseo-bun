@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
 import {
+  syncPaneTabFocusHistory,
+  type PaneTabFocusHistory,
+} from "../paseo/packages/app/src/stores/workspace-tab-focus-policy.ts";
+import {
   findPaneById,
   focusTabInLayout,
   normalizeLayout,
@@ -7,6 +11,36 @@ import {
 
 const counts =
   process.argv.length > 2 ? process.argv.slice(2).map(Number) : [1_000, 10_000, 100_000];
+if (process.env.PASEO_BENCH_FOCUS_HISTORY === "1") {
+  for (const count of counts) {
+    assert(Number.isSafeInteger(count) && count >= 3, "Expected at least three tabs");
+    const tabIds = Array.from({ length: count }, (_, index) => `chat-${index}`);
+    for (const reuseMembership of [false, true]) {
+      let pane = { id: "main", tabIds, focusedTabId: tabIds[0] };
+      let history: PaneTabFocusHistory = { main: [pane.focusedTabId] };
+      const timings: number[] = [];
+      for (let iteration = 0; iteration < 16; iteration++) {
+        const focusedTabId = tabIds[count - 1 - (iteration % 2)];
+        const next = { id: pane.id, tabIds: reuseMembership ? tabIds : [...tabIds], focusedTabId };
+        const start = performance.now();
+        history = syncPaneTabFocusHistory({
+          previousHistory: history,
+          previousPanes: [pane],
+          nextPanes: [next],
+        });
+        timings.push(performance.now() - start);
+        assert.equal(history.main[0], focusedTabId);
+        pane = next;
+      }
+      const sorted = timings.slice(2).sort((a, b) => a - b);
+      console.log(
+        JSON.stringify({ tabs: count, reuseMembership, medianMs: (sorted[6] + sorted[7]) / 2 }),
+      );
+    }
+  }
+  process.exit(0);
+}
+
 for (const count of counts) {
   assert(Number.isSafeInteger(count) && count >= 3, "Expected at least three tabs");
   const tabs = Array.from({ length: count }, (_, index) => ({
