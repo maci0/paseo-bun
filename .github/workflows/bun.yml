@@ -102,6 +102,7 @@ jobs:
             paseo/dist/*-aot.tar.gz.sha256
             paseo/dist/*.AppImage
             paseo/dist/*.AppImage.sha256
+          compression-level: 0
           if-no-files-found: error
       - if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
         env:
