@@ -189,12 +189,13 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
       const searchCases = [
         ["common", "first second", 0, Math.min(200, turns)],
         ["missing", "missing marker", 0, 0],
+        ["near-miss", "second first", 0, 0],
         ["rare", `prompt ${turns - 1}`, 0, 1],
         ["deep-cursor", "first second", Math.max(0, turns - 10) * 3, Math.min(10, turns)],
       ] as const;
       const selectedCases =
         searchKind === undefined
-          ? searchCases
+          ? searchCases.filter(([kind]) => kind !== "near-miss")
           : searchCases.filter(([kind]) => kind === searchKind);
       if (selectedCases.length === 0) throw new Error(`Unknown search kind: ${searchKind}`);
       for (const [kind, query, cursor, expected] of selectedCases) {

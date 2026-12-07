@@ -72,11 +72,13 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   The outline case measures the indexed SQLite read and serialization of the latest prompt page.
   Pass `--search` to compare loading the full transcript against scanning bounded
   pages for a first page, a miss, a rare final-turn hit, and a deep cursor.
-  Use `--search-kind=missing` (or `common`, `rare`, or `deep-cursor`) to
+  Use `--search-kind=missing` (or `common`, `rare`, `deep-cursor`, or `near-miss`) to
   time one query case, `--search-samples=N` to control repetitions, and `--paged-search` to
   measure the production scan alone on large fixtures. Pass
   `--search-fixture=/tmp/paseo-search.sqlite` with a single turn count
   to create or reuse the same synthetic database across separate processes.
+  The near-miss query puts two words in reverse order so every reply passes
+  the substring prefilter and still yields zero matches.
   Pass `--seed-only` to measure building a new SQLite fixture without searches.
   Pass `--live-append`
   to measure a new turn streamed in 64 separate 2 KiB writes over an existing
