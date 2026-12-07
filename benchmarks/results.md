@@ -396,3 +396,12 @@ to 10.57 s wall and 11.71 s Bun CPU, with 13.50 GiB peak RSS. This run
 used the same synthetic fixture and request as the 17.42 s page-only
 sample. Each sample is a separate process with three measured requests
 after one warm-up, and both returned ten full descriptors.
+
+Reusing the preview objects and resolving status directly from the
+descriptor map reduced the next paired ten-million-workspace comparison
+from 14.46 to 12.85 s wall and from 20.74 to 15.24 s Bun CPU. Peak RSS
+increased from 13.03 to 13.96 GiB in that pair. In a separate
+one-million-workspace comparison, the change took 1.07 s wall and 1.29 s
+Bun CPU. The revision immediately before it took 1.36 and 1.46 s wall
+in the runs on either side. These are medians of three requests per
+process, with a single warm-up request in each mode.
