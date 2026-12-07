@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import {
   compressSingleChildChains,
+  computeDirStats,
+  indexVisibleDiffRows,
   type DiffTreeDirNode,
   type DiffTreeFileNode,
 } from "../paseo/packages/app/src/git/diff-tree.ts";
@@ -44,3 +46,18 @@ for (const [index, child] of tree.children.entries()) {
 assert.equal(traversed, count);
 assert.equal(copied, baseline ? count : 0);
 console.log({ count, copied, ms });
+
+if (!baseline) {
+  const stats = computeDirStats(tree);
+  const collapsed = new Set(["0"]);
+  const expanded = new Set<string>();
+  const rounds = 100;
+  const toggleStart = performance.now();
+  for (let round = 0; round < rounds; round++) {
+    const folds = round % 2 === 0 ? expanded : collapsed;
+    const rows = indexVisibleDiffRows(tree, folds, stats);
+    assert.equal(rows.length, count + tree.children.length - (folds === collapsed ? chunkSize : 0));
+    assert.equal(rows.at(rows.length - 1).kind, "file");
+  }
+  console.log({ count, rounds, toggleMs: performance.now() - toggleStart });
+}

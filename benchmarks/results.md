@@ -2565,3 +2565,21 @@ the tree from distinct paths, row flattening, and browser painting.
 The desktop Changes rail now keeps its file menu mode stable during inline
 review edits. The compact Jump to file sheet uses the same stable header array
 as the rail, so body-only refreshes can skip its tree work too.
+
+### Revision 104 indexed Changes tree rows
+
+Twenty toggles of a small folder beside one million distinct file rows took
+320 ms with eager flattening and 0.40 ms with the visible-row index. One hundred
+toggles took 0.52 ms with the index. Run `bun benchmarks/diff-collapse.ts
+1000000 20 --flat-toggle` and repeat with `--indexed-toggle`. Both runs used a
+3 GiB cap with swap disabled. Timing includes row layout data construction and
+edge lookups, and excludes initial tree construction and browser rendering.
+
+The desktop/web list ranks file rows on demand instead of allocating one row
+per file on each toggle. Folder-heavy trees still pay work proportional to
+visible folders. Native mobile keeps its sheet-aware list.
+
+The shared-node fixture in `diff-tree-compression.ts 100000000` also measured
+100 folder toggles over 100 million resident file references in 1.56 ms.
+Each collapse hides one million rows. The timed portion excludes compression,
+folder totals, and painting.

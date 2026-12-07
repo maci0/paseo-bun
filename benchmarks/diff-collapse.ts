@@ -4,6 +4,7 @@ import {
   areAllDiffFilesCollapsed,
   computeDirStats,
   flattenDiffTree,
+  indexVisibleDiffRows,
   type DiffTreeDirNode,
 } from "../paseo/packages/app/src/git/diff-tree.ts";
 
@@ -23,7 +24,9 @@ const files = Array.from(
   }),
 );
 
-if (mode === "--folders" || mode === "--folders-baseline") {
+const indexed = mode === "--indexed-toggle";
+const toggle = indexed || mode === "--flat-toggle";
+if (toggle || mode === "--folders" || mode === "--folders-baseline") {
   const root: DiffTreeDirNode = {
     kind: "dir",
     dirPath: "",
@@ -42,12 +45,30 @@ if (mode === "--folders" || mode === "--folders-baseline") {
       },
     ],
   };
-  const collapsed = new Set(["src"]);
-  const stats = mode === "--folders" ? computeDirStats(root) : undefined;
+  if (toggle) {
+    root.children.unshift({
+      kind: "dir",
+      dirPath: "other",
+      name: "other",
+      children: [{ kind: "file", file: files[0]!, fileIndex: 0, name: "extra.ts" }],
+    });
+  }
+  const collapsed = new Set([toggle ? "other" : "src"]);
+  const expanded = new Set<string>();
+  const stats = computeDirStats(root);
   const start = performance.now();
   for (let round = 0; round < rounds; round++) {
-    const rows = flattenDiffTree(root, collapsed, stats);
-    assert(rows.length === 1 && rows[0].kind === "folder" && rows[0].additions === count);
+    const active = toggle && round % 2 === 0 ? expanded : collapsed;
+    if (indexed) {
+      const rows = indexVisibleDiffRows(root, active, stats);
+      assert.equal(rows.length, count + (active === expanded ? 3 : 2));
+      assert.equal(rows.at(0).kind, "folder");
+      assert.equal(rows.at(rows.length - 1).kind, "file");
+    } else {
+      const rows = flattenDiffTree(root, active, mode === "--folders-baseline" ? undefined : stats);
+      if (toggle) assert.equal(rows.length, count + (active === expanded ? 3 : 2));
+      else assert(rows.length === 1 && rows[0].kind === "folder" && rows[0].additions === count);
+    }
   }
   console.log({ count, rounds, wallMs: performance.now() - start });
 } else {
