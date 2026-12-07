@@ -262,7 +262,8 @@ bun benchmarks/history-rewind.ts 10000 --children=3000 --samples=3
 
 Run the production-mode Chromium profile against an isolated daemon with 100
 Git workspaces and eight chats. The test reports renderer task, script, layout,
-and style time for pointer movement, menus, chat tabs, and workspace navigation.
+and style time for pointer entry into workspace rows and chat tabs, menus,
+and chat and workspace navigation.
 Its automation wall time also includes Playwright and condition polling.
 
 ```sh

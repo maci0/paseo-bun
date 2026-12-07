@@ -1085,3 +1085,19 @@ the end of a 100,000-line TypeScript source and asserts the removed and
 added line tokens. Median highlighting time fell from 42.14 ms to 28.56 ms
 across ten alternating runs per version after one warmup. The fixture
 uses blank lines to isolate per-line bookkeeping.
+
+## Pointer entry and navigation in production Chromium
+
+With 100 workspaces, eight chats, and 1,000 cached layouts on the same
+host, median renderer task times were 3.86 ms for workspace pointer
+entry, 19.64 ms to open a workspace menu, 57.09 ms to switch chats, and
+87.56 ms to switch workspaces. The two switches spent medians of 28.05 ms
+and 64.45 ms in scripting. These are 12 pointer samples and four samples
+per other action.
+
+The expanded harness also moves the pointer over four chat tabs without
+clicking. On an eight-workspace fixture, its 12 chat pointer samples took
+7.27 ms median and 15.97 ms maximum in renderer tasks, including median
+scripting time of 4.01 ms. These samples use Chromium and measure
+renderer tasks around the input dispatch. They do not measure time to
+present the frame in the desktop WebView.
