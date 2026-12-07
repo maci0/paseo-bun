@@ -400,6 +400,8 @@ npm run test:e2e -- --list --test-list /tmp/paseo-ui-resume-list.txt
 
 Use the same test list with a fresh output directory when running the
 remainder. Keep the partial run's output for comparison.
+Set `E2E_METRO_WORKERS=2` when running a batch under a hard memory
+cap. It limits bundler workers independently of `E2E_WORKERS`.
 
 Pass `--limit=8` with `--test-list` to resume eight scenarios at a time.
 Add `--include=/path/to/batch-output` once for each completed batch when

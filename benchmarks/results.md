@@ -1919,3 +1919,14 @@ At 10,000 candidates and 10,000 opens, the new version took 1.55 s
 median for 100 million candidate checks per sample under a 512 MiB
 memory cap. These measurements cover panel selection before file reads
 and rendering. All 26 resolver and catalog tests passed.
+
+Eight provider scenarios and three recovery and empty-session scenarios
+added passing recordings. The PDF and Markdown plugin integration also
+passed on the updated resolver. The recovery retry used two Metro workers
+and peaked at 4.4 GiB under the 5 GiB cap.
+
+The opt-in replica-cache scenario exceeded its write and character
+budgets. A rerun attributed 141,128 of 151,538 serialized characters to
+11 timeline writes during an 11.1-second stream. The remaining 12 writes
+were agent, checkpoint, and workspace rows. Combined browser recordings
+cover 1,260 of 1,353 scenarios, including this failing measurement.
