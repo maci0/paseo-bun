@@ -1,7 +1,7 @@
 # Maintainer: Marcel W. Wysocki <maci.stgn@gmail.com>
 pkgname=paseo-bun-bin
 pkgver=0.19.3
-pkgrel=15
+pkgrel=16
 pkgdesc='Paseo native Bun AOT desktop and daemon with Elysia, Tauri v2 and UI performance patches (release binaries)'
 arch=('x86_64')
 url='https://github.com/maci0/paseo-bun'
@@ -12,10 +12,10 @@ provides=("paseo-bun=$pkgver")
 conflicts=('paseo-bun')
 options=('!strip' '!debug')
 _upstreamver=0.19.3
-_distver=0.19.3-bun.15
+_distver=0.19.3-bun.16
 _release=bun-aot-v${_distver}
 source=("paseo-bun-desktop-${_distver}-linux-x64-aot.tar.gz::${url}/releases/download/${_release}/paseo-bun-desktop-${_distver}-linux-x64-aot.tar.gz")
-sha256sums=('615d2ef4a7e6e431adad1927d7b1b48dd665f1ae4bcd1a9ed6e2fa1b758316fc')
+sha256sums=('5fb594a3b66c795445b1144c82d0194903d6afb2c838818d895f4e82cb4607f7')
 
 check() {
   [[ $("$srcdir/paseo-bun/paseo-bun" --version) == "$_upstreamver" ]]
