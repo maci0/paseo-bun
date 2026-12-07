@@ -1054,3 +1054,16 @@ and 270.76 ms with it. These are medians of three alternating runs on the
 100 million-change fixture. Each run checks the requested path and its edited
 hunk. Missing or stale hints still use the ordinary comparison, and global
 rename detection remains available for larger candidate sets.
+
+## Source reads for patch highlighting
+
+Opening four edited plain-text renames of about 8 MiB each in the 100
+million-change fixture fell from 204.51 ms to 150.58 ms median. The
+highlighter now checks the language and diff line lengths before loading
+Git source context. The three paired runs used the rename hint and verified
+the selected patch hunks.
+
+A separate experiment that lowered the Git blob output cap made the large
+TypeScript fixture slower because it triggered extra per-file reads. That
+change was reverted. A final TypeScript check took 231.20 ms, compared
+with 229.41 ms median in the three baseline runs.

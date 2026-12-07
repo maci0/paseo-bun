@@ -32,6 +32,7 @@ try {
   const largeRenames = renamed && process.argv.includes("--large-renames");
   const editedRenames = renamed && (largeRenames || process.argv.includes("--edited-renames"));
   const renameHint = renamed && process.argv.includes("--rename-hint");
+  const renameExtension = process.argv.includes("--typescript") ? "ts" : "txt";
   const withParent = renamed || process.argv.includes("--parent");
   const renameBlob = renamed
     ? git(["hash-object", "-w", "--stdin"], "unchanged rename source\n")
@@ -59,7 +60,7 @@ try {
                   : `${`unchanged contents for pair ${index}\n`.repeat(12)}${content}`,
               )
             : renameBlob;
-          return `100644 blob ${pairBlob}\t${renamePath}-${index}.txt\n`;
+          return `100644 blob ${pairBlob}\t${renamePath}-${index}.${renameExtension}\n`;
         }).join("")
       : "";
     return git(["mktree"], directories + extraFiles);
@@ -90,7 +91,10 @@ try {
       throw new Error("Expected a positive parallel count within the fixture's rename count");
     }
     const paths = renamed
-      ? Array.from({ length: parallel }, (_, index) => `new-name-${renamePairs - 1 - index}.txt`)
+      ? Array.from(
+          { length: parallel },
+          (_, index) => `new-name-${renamePairs - 1 - index}.${renameExtension}`,
+        )
       : Array.from({ length: parallel }, (_, index) => {
           const file = count - 1 - index;
           return `dir-${Math.floor(file / perGroup)}/file-${file % perGroup}.txt`;
@@ -119,6 +123,7 @@ try {
         editedRenames,
         largeRenames,
         renameHint,
+        renameExtension,
         parallel,
         fileWallMs: performance.now() - started,
       }),

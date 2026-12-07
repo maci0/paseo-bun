@@ -34,6 +34,7 @@ bun benchmarks/git-tree-changes.ts 10000 10000 --file-only --rename --rename-pai
 bun benchmarks/git-tree-changes.ts 10000 10000 --file-only --rename --rename-pairs=256 --edited-renames --parallel=16
 bun benchmarks/git-tree-changes.ts 10000 10000 --file-only --rename --rename-pairs=4 --large-renames --parallel=4
 bun benchmarks/git-tree-changes.ts 10000 10000 --file-only --rename --rename-pairs=4 --large-renames --parallel=4 --rename-hint
+bun benchmarks/git-tree-changes.ts 10000 10000 --file-only --rename --rename-pairs=4 --large-renames --parallel=4 --rename-hint --typescript
 bun benchmarks/diff-stream.ts 10000000 --wire
 bun benchmarks/sqlite-history.ts
 bun benchmarks/sqlite-history.ts 10000000 --paged-search --search-samples=3
