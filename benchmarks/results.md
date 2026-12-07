@@ -2087,3 +2087,29 @@ All 38 targeted unit tests passed. The browser pin persistence test
 passed, and eight newly recorded workspace scenarios passed, bringing
 coverage to 1,329 of 1,353. The first browser scope hit its 5 GiB cap.
 The remaining tests passed in a fresh scope with one Metro worker.
+
+## Sparse quota summaries and allocation-free pin lookups
+
+The sidebar excludes sources without a selected pin and disabled cards
+before sorting. The selected window IDs are grouped by source ID, so
+checking a pin no longer constructs a serialized pair. A visible pinned
+window's percentage and translated label are each resolved once.
+
+One selected source among 100,000 reports with scrambled labels took
+0.88 ms at the median, down from 105.77 ms at revision 83. The
+one-million-report fixture took 13.85 ms after the change. Both
+comparisons exclude report creation. The separate benchmark of
+100 million lookups against 10,000 reports fell from 5.28 s in the
+revision 83 run to 1.07 s.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/usage-pins.ts 100000 '' --sparse
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/usage-pins.ts 10000 --lookup 100000000
+```
+
+All 38 targeted unit tests passed. Seven new workspace and archive
+scenarios passed with a production bundle. The workspace render-count
+check passed in a development bundle after its production run failed
+to record renders. Coverage reached 1,337 of 1,353 browser scenarios.
+
+Both focused production browser checks passed for pin persistence and pushed quota updates.

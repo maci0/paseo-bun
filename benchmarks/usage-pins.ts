@@ -4,18 +4,19 @@ import {
   DEFAULT_USAGE_PREFERENCES,
   indexUsagePins,
   isUsagePinned,
-  usagePinKey,
 } from "../paseo/packages/app/src/usage/preferences.ts";
 import type { UsageReportEntry } from "../paseo/packages/app/src/usage/types.ts";
 
 const count = Number(process.argv[2] ?? 10_000);
 assert(Number.isSafeInteger(count) && count > 0);
+const mode = process.argv[3];
+const sparse = process.argv[4] === "--sparse";
 const reports = Array.from(
   { length: count },
   (_, index): UsageReportEntry => ({
     id: String(index),
     sourceId: String(index),
-    sourceLabel: "Benchmark",
+    sourceLabel: sparse ? String(Math.imul(index, 2654435761) >>> 0) : "Benchmark",
     account: {},
     fetchedAt: "2026-01-01T00:00:00.000Z",
     report: {
@@ -28,7 +29,6 @@ const reports = Array.from(
   }),
 );
 
-const mode = process.argv[3];
 if (mode === "--lookup" || mode === "--lookup-baseline") {
   const lookups = Number(process.argv[4] ?? count * 2);
   assert(Number.isSafeInteger(lookups) && lookups > 0 && lookups % 2 === 0);
@@ -39,7 +39,7 @@ if (mode === "--lookup" || mode === "--lookup-baseline") {
     const sourceId = reports[Math.floor(lookup / 2) % count]!.sourceId;
     const windowId = lookup % 2 === 0 ? "weekly" : "monthly";
     const pinned = index
-      ? index.has(usagePinKey(sourceId, windowId))
+      ? index.get(sourceId)?.has(windowId)
       : isUsagePinned(DEFAULT_USAGE_PREFERENCES, { sourceId, windowId }, reports);
     if (pinned) matches++;
   }
@@ -58,12 +58,15 @@ const resolve = baselinePath
   ? ((await import(baselinePath)).resolvePinnedUsage as typeof resolvePinnedUsage)
   : resolvePinnedUsage;
 
+const preferences = sparse
+  ? { ...DEFAULT_USAGE_PREFERENCES, pins: [{ sourceId: "0", windowId: "weekly" }] }
+  : DEFAULT_USAGE_PREFERENCES;
 const samples = [];
 for (let sample = 0; sample < 6; sample++) {
   const start = performance.now();
-  const summary = resolve(reports, DEFAULT_USAGE_PREFERENCES);
+  const summary = resolve(reports, preferences);
   const wallMs = performance.now() - start;
-  assert.equal(summary.length, count);
+  assert.equal(summary.length, sparse ? 1 : count);
   assert(summary.every((entry) => entry.windows.length === 1 && entry.windows[0]?.percent === 31));
   if (sample > 0) samples.push(wallMs);
 }
