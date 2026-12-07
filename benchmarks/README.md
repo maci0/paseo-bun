@@ -407,3 +407,8 @@ baseline's `./results` import to point to that copy.
 Use `--refine-agents` in place of `--search-agents` to prime a shorter
 query and time appending the final digit. For revision 49, only the
 workspace-search baseline copy is required.
+
+Run `bun benchmarks/command-center-recent-workspaces.ts 1000000` to
+compare the old full sort with bounded selection. Add `--stream` at
+100 million rows to generate the fixture lazily and verify the same
+top three as the reference sort on the repeating fixture pattern.

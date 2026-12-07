@@ -1530,3 +1530,17 @@ original order. Edits that can introduce new candidates and searches
 with broader matches still use a full scan. The benchmark times the
 refinement only. It does not time the first scan or browser rendering.
 All 76 ranking and section tests passed.
+
+## Opening Command Center with a large workspace catalog
+
+The empty All tab selects three recent workspaces in one pass. The
+selection preserves input order on timestamp ties and excludes the
+open workspace and background rows. On a one-million-row fixture, the
+full sort and filter took 783.1 ms and the bounded selection took 83.4 ms
+in the same Bun process. Both returned identical ordered IDs.
+
+A separate lazy stream of 100 million synthetic rows returned the
+expected three IDs in 25.80 s under a 768 MiB memory cap. It includes
+fixture generation and excludes workspace loading and rendering.
+The selector keeps only its current top three rows. It still scans the
+workspace view on each call. All ten section tests passed.
