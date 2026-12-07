@@ -1639,3 +1639,12 @@ to 72.51 ms. Both returned the same agent.
 The 10-million-agent split-query median fell from 1,921.39 ms to
 939.08 ms under a 3 GiB hard cap with swap disabled. These timings
 cover ranking in Bun and exclude browser event handling and paint.
+
+Revision 60 also bounds the subsequence scan by the last occurrence of
+the final required character. The matcher rejects a title immediately
+when the available span is too short. Compared with revision 59 in the
+same run, the one-million-agent split-query median fell from 72.60 ms to
+53.83 ms and the 10-million-agent median fell from 918.65 ms to 716.14 ms
+under the same 3 GiB cap. The one-million-agent workspace-prefix control
+fell from 72.61 ms to 52.80 ms. The selected agent and all 671,671
+differential scores were identical. All 110 targeted tests passed.
