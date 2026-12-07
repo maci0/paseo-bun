@@ -517,3 +517,16 @@ lower-cost text scan reduced the missing-query median from 53.10 to 41.40 s
 wall and from 53.70 to 41.06 s Bun CPU. First timer delay was 1.77 ms before
 and 1.78 ms after. The two processes each ran three measured samples after
 warm-up, with no reseeding between them.
+
+### Trigram index trial
+
+On the 500,000-turn ASCII fixture, building a separate contentless index
+over one million messages took 16.82 s wall and 4.48 s Bun CPU and used
+41.25 MiB on disk. Query medians were 1.53 ms for the common first page,
+0.027 ms for a missing term, 0.91 ms for a rare final-turn hit, and 0.32 ms
+from the deep cursor. Queries still hydrated and verified matching
+candidates with the daemon's history matcher.
+
+The trial covers the completed, unmodified fixture. It does not yet measure
+index maintenance during appends or rewinds, or fallback for arbitrary
+transcripts and short queries.
