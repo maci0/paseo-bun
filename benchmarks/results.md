@@ -767,3 +767,10 @@ the browser run recorded 60.2 ms median renderer task time for chat switches
 and 77.4 ms for workspace switches. The preceding run recorded 61.6 ms and
 83.3 ms. The browser still writes a full snapshot, and a forced browser kill
 can lose a layout change that has yet to flush.
+
+Workspace catalog projection now waits until a queued write is flushed.
+Superseded snapshots never walk the catalog, and a regression test verifies
+that successive snapshots reuse the same catalog when only metadata changes.
+The next run with 1,000 saved layouts sampled median renderer task times of
+46.0 ms for chat switches and 73.1 ms for workspace switches. There were
+four samples per action, so repeat runs are needed to estimate the speedup.
