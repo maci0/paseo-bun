@@ -247,6 +247,12 @@ fit in messages of at most 286,727 bytes on this fixture. Peak RSS was
 7.75 GiB including fixture creation and client assembly. These are single
 samples and exclude real network transit and rendering.
 
+A separate Linux integration run listed the ten-million-path Git fixture
+and delivered the result through a test daemon and the SDK over a local
+WebSocket. The client received exactly 10,000,000 entries and the omitted
+body status. The test took 145.06 s including fixture setup and teardown.
+It used one process for the test daemon and SDK and did not open a browser.
+
 ## Large workspace registries
 
 The streamed registry loaded 10,000,000 workspace records in 39.17 s wall
