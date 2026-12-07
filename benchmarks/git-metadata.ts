@@ -5,10 +5,19 @@ interface MetadataTarget {
   paths: GitObservationPaths;
   workspaceKeys: Set<string>;
 }
+type Refreshes = Map<string, { refreshBase: boolean; structural: boolean }>;
 
 const workspaceTargets = new Map<
   string,
-  { latestFacts: { isGit: true; absoluteGitDir: string }; gitDirPaths: GitObservationPaths }
+  {
+    latestFacts: {
+      isGit: true;
+      absoluteGitDir: string;
+      currentBranch?: string;
+      upstreamStatus?: { state: "none" };
+    };
+    gitDirPaths: GitObservationPaths;
+  }
 >();
 const service = Object.assign(Object.create(WorkspaceGitServiceImpl.prototype), {
   workspaceTargets,
@@ -16,13 +25,16 @@ const service = Object.assign(Object.create(WorkspaceGitServiceImpl.prototype), 
   routeRepoMetadataEvents(
     target: MetadataTarget,
     events: { path: string; type: "update" }[],
-  ): Map<string, { refreshBase: boolean; structural: boolean }> | null;
+  ): Refreshes | null;
+  routeLocalBranchRef(target: MetadataTarget, branch: string, refreshes: Refreshes): void;
 };
 
 const mainCheckout = process.argv.includes("--main");
+const localRef = process.argv.includes("--local-ref");
+if (mainCheckout && localRef) throw new Error("Choose one metadata routing scenario");
 const counts = process.argv
   .slice(2)
-  .filter((arg) => arg !== "--main")
+  .filter((arg) => arg !== "--main" && arg !== "--local-ref")
   .map(Number);
 const { createOwnerIndex } = GitObservationPaths as typeof GitObservationPaths & {
   createOwnerIndex?: () => { set(key: string, paths: GitObservationPaths): void };
@@ -32,10 +44,11 @@ for (const count of counts.length ? counts : [120, 1_200]) {
     throw new Error("Expected a positive worktree count");
   const root = `/paseo-benchmark-${process.pid}/.git`;
   const paths = await GitObservationPaths.create(root);
-  const gitDirOwners = createOwnerIndex?.();
+  const gitDirOwners = localRef ? undefined : createOwnerIndex?.();
   const mainGitDirOwners = new Set<string>();
   workspaceTargets.clear();
   const events: { path: string; type: "update" }[] = [];
+  const upstreamStatus = { state: "none" } as const;
   const registrationStart = performance.now();
   for (let i = 0; i < count; i++) {
     const key = String(i);
@@ -49,12 +62,19 @@ for (const count of counts.length ? counts : [120, 1_200]) {
       false,
     ]);
     workspaceTargets.set(key, {
-      latestFacts: { isGit: true, absoluteGitDir: gitDir },
+      latestFacts: localRef
+        ? {
+            isGit: true,
+            absoluteGitDir: gitDir,
+            currentBranch: i === 0 ? "selected" : "other",
+            upstreamStatus,
+          }
+        : { isGit: true, absoluteGitDir: gitDir },
       gitDirPaths,
     });
     if (isMain) mainGitDirOwners.add(key);
     else gitDirOwners?.set(key, gitDirPaths);
-    if (isMain || (!mainCheckout && i < 500))
+    if (isMain || (!mainCheckout && !localRef && i < 500))
       events.push({ path: `${gitDir}/index`, type: "update" });
   }
   const target = {
@@ -68,13 +88,24 @@ for (const count of counts.length ? counts : [120, 1_200]) {
   const cpu: number[] = [];
   let firstBatchWallMs = 0;
   const samples = count >= 1_000_000 ? 3 : 9;
+  const expected = localRef ? 1 : events.length;
   for (let run = 0; run <= samples; run++) {
     const used = process.cpuUsage();
     const started = performance.now();
-    const result = service.routeRepoMetadataEvents(target, events);
+    let result: Refreshes | null;
+    if (localRef) {
+      result = new Map();
+      service.routeLocalBranchRef(target, "selected", result);
+    } else {
+      result = service.routeRepoMetadataEvents(target, events);
+    }
     const elapsed = performance.now() - started;
     const consumed = process.cpuUsage(used);
-    if (result?.size !== events.length || events.some((_, i) => !result.has(String(i)))) {
+    if (
+      result?.size !== expected ||
+      !result.has("0") ||
+      events.some((_, i) => !result.has(String(i)))
+    ) {
       throw new Error("Metadata routing missed a worktree or refreshed unrelated worktrees");
     }
     if (run === 0) {
@@ -87,8 +118,8 @@ for (const count of counts.length ? counts : [120, 1_200]) {
   console.log(
     JSON.stringify({
       worktrees: count,
-      scenario: mainCheckout ? "main-index" : "private-index",
-      events: events.length,
+      scenario: localRef ? "local-ref" : mainCheckout ? "main-index" : "private-index",
+      events: localRef ? 1 : events.length,
       samples,
       registrationWallMs,
       firstBatchWallMs,
