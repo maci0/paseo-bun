@@ -478,3 +478,8 @@ Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/import-
 to measure preparing folder labels for 200 Import Session rows. Pass an
 absolute path to the previous `import-session-sheet-view-model.ts` as
 the second argument to compare label results and timings.
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/import-session-aggregation.ts 1000`
+to benchmark deduplication and ordering across four synthetic provider
+pages. Pass the previous view-model module as the second argument to
+compare the exact entry order and timings.

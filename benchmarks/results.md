@@ -1815,3 +1815,20 @@ production checks on the new code passed, covering host switching,
 import into a new workspace, and pagination through 200 rows in desktop
 and compact layouts. The combined browser inventory contains recordings
 for 1,213 of 1,353 scenarios.
+
+## Import Session entry ordering
+
+Import Session uses structurally shared provider entry pages as the
+dependency for sorting. Query status updates can reuse the ordered list.
+A changed list parses each entry's activity timestamp once before sorting.
+
+Across five samples, 1,000 synthetic entries took 2.59 ms before and
+0.34 ms after. At 100,000 entries the median fell from 524.06 ms to
+35.35 ms. At one million entries the new path took 675.91 ms. The
+before-and-after cases returned the same entry objects in the same
+order. The larger fixtures exceed the sheet's normal paging limits.
+
+Both four-case capped Chromium batches passed, including provider
+retry, import pagination, and New Workspace dictation checks. Six
+previously unrecorded cases brought browser recording coverage to 1,219
+of 1,353 scenarios.
