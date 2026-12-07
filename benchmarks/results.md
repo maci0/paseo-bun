@@ -1031,3 +1031,15 @@ The same parser now retains metadata from oversized combined output when the
 header is complete and the patch exceeds its byte budget. A regression test
 checked that a root patch above 20 MiB keeps its exact addition count and
 returns the omitted-body status.
+
+## Concurrent modified file reads in non-root commits
+
+Sixteen modified file opens in the 100 million-change fixture took 32.70 ms
+before and 28.24 ms after bundling the scoped patch with its metadata.
+Separate Git Trace2 runs counted 32 diff invocations before and 16 after.
+A three-run check with 16 edited rename opens on the same fixture recorded
+median times of 71.75 ms before and 71.25 ms after. The scoped patch can
+be discarded when Git finds a rename partner elsewhere, so those samples
+do not establish the cost for very large individual renames. The regression
+test also verifies exact addition counts and an omitted body for an
+over-budget modified patch.

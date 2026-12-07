@@ -26,6 +26,7 @@ bun benchmarks/git-tree-changes.ts 10000 10000 --file-only
 bun benchmarks/git-tree-changes.ts 10000 10000 --file-only --parallel=16
 bun benchmarks/git-tree-changes.ts 10000 10000 --file-only --attributes
 bun benchmarks/git-tree-changes.ts 10000 10000 --file-only --parent
+bun benchmarks/git-tree-changes.ts 10000 10000 --file-only --parent --parallel=16
 bun benchmarks/git-tree-changes.ts 1000 10000 --file-only --rename
 bun benchmarks/git-tree-changes.ts 10000 10000 --file-only --rename
 bun benchmarks/git-tree-changes.ts 10000 10000 --file-only --rename --rename-pairs=32
