@@ -8,6 +8,7 @@ const rounds = Number(process.argv[3] ?? 1);
 assert(Number.isSafeInteger(count) && count > 1);
 assert(Number.isSafeInteger(rounds) && rounds > 0);
 const baseline = process.argv[4];
+const chunked = process.argv[5] === "--chunks";
 const Stream = baseline ? ((await import(baseline)).DiffStream as typeof DiffStream) : DiffStream;
 const entries: DiffBegin["entries"] = Array.from({ length: count }, (_, index) => ({
   path: `src/${index}.ts`,
@@ -35,6 +36,10 @@ const refreshes = [2, 3].map((additions) => {
   return refresh;
 });
 
+const manifests = refreshes.map((entries) =>
+  chunked ? [entries.slice(0, changedIndex), entries.slice(changedIndex)] : [entries],
+);
+
 let ready: Extract<DiffState, { phase: "ready" }> | undefined;
 const stream = new Stream((state) => {
   if (state.phase === "ready") ready = state;
@@ -54,7 +59,16 @@ const start = performance.now();
 for (let round = 0; round < rounds; round++) {
   const revision = round + 2;
   const refresh = refreshes[round % 2]!;
-  stream.receive({ ...begin, revision, baseRevision: revision - 1, entries: refresh });
+  const [first, remaining] = manifests[round % 2]!;
+  stream.receive({ ...begin, revision, baseRevision: revision - 1, entries: first! });
+  if (remaining)
+    stream.receive({
+      opcode: DiffOpcode.Manifest,
+      slot: 0,
+      revision,
+      entries: remaining,
+      omitted: [],
+    });
   stream.receive({
     opcode: DiffOpcode.Bodies,
     slot: 0,

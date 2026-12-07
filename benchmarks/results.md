@@ -2504,3 +2504,32 @@ All ten client diff tests passed, including reorder, inherited metadata
 changes, and unchanged array identity. The two streamed Changes
 browser checks and the submitted draft retry passed. The browser
 ledger has 1,304 passes, 47 failures, one skip, and 106,731 next-frame timings.
+
+## Indexing streamed manifest chunks once
+
+The client tracks manifest paths and expected body paths as each chunk
+arrives. It reuses the entry index for duplicate checks across chunks
+and builds the body lookup from the candidate paths when the first
+body frame arrives. Omission-only diffs avoid building a body set.
+
+| Manifest | Chunked refreshes | Before | After |
+| ---: | ---: | ---: | ---: |
+| 100,000 files | 5 | 47.82 ms | 38.10 ms |
+| 1,000,000 files | 5 | 1.04 s | 0.76 s |
+
+One hundred refreshes of a million-entry manifest took 17.79 s and
+peaked at 1.1 GiB under a 2 GiB cap. Each refresh splits the manifest
+in two and supplies one changed body. Timing covers validation and
+assembly, excluding wire decoding and rendering.
+
+```sh
+bun benchmarks/diff-refresh.ts 100000 5 '' --chunks
+bun benchmarks/diff-refresh.ts 1000000 100 '' --chunks
+```
+
+All 12 targeted client tests passed, including duplicate manifests,
+duplicate bodies, and bodies without a corresponding manifest entry.
+Production browser checks passed for one-file streamed refresh, compact
+Changes reopening, and the fullscreen workspace creation retry. The
+browser ledger has 1,305 passes, 46 failures, one skip, and 106,777
+next-frame timings.
