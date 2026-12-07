@@ -50,6 +50,10 @@ of process CPU, down from 7,871 ms.
   page from a deep cursor in 0.096 ms. A missing query still scans the history
   and took 3.38 seconds. Its first scheduled timer fired after 1.7 ms, so the
   scan yielded to other work.
+- A disk-backed rewind retired 900,000 turns in 6.81 seconds after the daemon
+  stopped materializing retired message text, down from 9.28 seconds. Peak process
+  memory fell from 5.58 GiB to 0.89 GiB. Each result is one measured sample after
+  a warm-up. Peak memory includes seeding.
 - The client-only harness resolved the first match from a synthetic
   million-hit result after one request, down from 5,000. This isolates the
   search model and excludes network, input debounce, and browser rendering.
