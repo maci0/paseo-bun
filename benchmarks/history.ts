@@ -1,69 +1,68 @@
 import type { AgentStreamEventPayload } from "@getpaseo/protocol/messages";
 import { hydrateStreamState } from "../paseo/packages/app/src/types/stream.ts";
 
-const turnCounts =
-  process.argv.length > 2 ? process.argv.slice(2).map(Number) : [100, 1_000, 5_000, 20_000];
+const variants = {
+  basic: { tools: 1, reasoning: false, reply: "answer" },
+  reasoning: { tools: 1, reasoning: true, reply: "answer" },
+  "tool-heavy": { tools: 8, reasoning: false, reply: "answer" },
+  "long-replies": { tools: 1, reasoning: false, reply: "line of output\n".repeat(256) },
+};
+type TimelineItem = Extract<AgentStreamEventPayload, { type: "timeline" }>["item"];
+
+const args = process.argv.slice(2);
+const requested = args.find((arg) => arg.startsWith("--variant="))?.slice("--variant=".length);
+const counts = args.filter((arg) => arg !== `--variant=${requested}`).map(Number);
+if (requested && !Object.hasOwn(variants, requested)) throw new Error("Unknown history variant");
+const turnCounts = counts.length ? counts : [100, 1_000, 5_000, 10_000, 20_000];
 
 for (const turns of turnCounts) {
   if (!Number.isSafeInteger(turns) || turns <= 0) throw new Error("Expected a positive turn count");
-  const events = Array.from({ length: turns }, (_, index) => {
-    const turnId = `turn-${index}`;
-    const timestamp = new Date(1700000000000 + index);
-    return [
-      {
-        event: {
-          type: "timeline",
-          provider: "claude",
-          turnId,
-          item: { type: "user_message", messageId: `prompt-${index}`, text: "prompt" },
-        },
+  for (const [variant, recipe] of Object.entries(variants)) {
+    if (requested ? requested !== variant : variant !== "basic" && turns !== 10_000) continue;
+    const events = Array.from({ length: turns }, (_, index) => {
+      const turnId = `turn-${index}`;
+      const timestamp = new Date(1700000000000 + index);
+      const items: TimelineItem[] = [
+        { type: "user_message", messageId: `prompt-${index}`, text: "prompt" },
+      ];
+      if (recipe.reasoning)
+        items.push({ type: "reasoning", text: "Consider the current changes." });
+      for (let tool = 0; tool < recipe.tools; tool++) {
+        items.push({
+          type: "tool_call",
+          callId: `call-${index}-${tool}`,
+          name: "shell",
+          status: "completed",
+          error: null,
+          detail: { type: "shell", command: "git status" },
+        });
+      }
+      items.push({ type: "assistant_message", messageId: `reply-${index}`, text: recipe.reply });
+      return items.map((item) => ({
+        event: { type: "timeline", provider: "claude", turnId, item } as const,
         timestamp,
-      },
-      {
-        event: {
-          type: "timeline",
-          provider: "claude",
-          turnId,
-          item: {
-            type: "tool_call",
-            callId: `call-${index}`,
-            name: "shell",
-            status: "completed",
-            error: null,
-            detail: { type: "shell", command: "git status" },
-          },
-        },
-        timestamp,
-      },
-      {
-        event: {
-          type: "timeline",
-          provider: "claude",
-          turnId,
-          item: { type: "assistant_message", messageId: `reply-${index}`, text: "answer" },
-        },
-        timestamp,
-      },
-    ] satisfies Array<{ event: AgentStreamEventPayload; timestamp: Date }>;
-  }).flat();
-  const times: number[] = [];
-  const cpu: number[] = [];
-  for (let i = 0; i <= 9; i++) {
-    const started = performance.now();
-    const usage = process.cpuUsage();
-    const rows = hydrateStreamState(events, { source: "canonical" });
-    if (rows.length !== events.length) throw new Error("Incomplete hydration");
-    if (i === 0) continue;
-    times.push(performance.now() - started);
-    const used = process.cpuUsage(usage);
-    cpu.push((used.user + used.system) / 1000);
+      }));
+    }).flat();
+    const times: number[] = [];
+    const cpu: number[] = [];
+    for (let i = 0; i <= 9; i++) {
+      const started = performance.now();
+      const usage = process.cpuUsage();
+      const rows = hydrateStreamState(events, { source: "canonical" });
+      if (rows.length !== events.length) throw new Error("Incomplete hydration");
+      if (i === 0) continue;
+      times.push(performance.now() - started);
+      const used = process.cpuUsage(usage);
+      cpu.push((used.user + used.system) / 1000);
+    }
+    console.log(
+      JSON.stringify({
+        variant,
+        turns,
+        rows: events.length,
+        wallMs: times.sort((a, b) => a - b)[4],
+        processCpuMs: cpu.sort((a, b) => a - b)[4],
+      }),
+    );
   }
-  console.log(
-    JSON.stringify({
-      turns,
-      rows: events.length,
-      wallMs: times.sort((a, b) => a - b)[4],
-      processCpuMs: cpu.sort((a, b) => a - b)[4],
-    }),
-  );
 }
