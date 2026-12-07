@@ -1,6 +1,6 @@
 # Paseo Bun 0.19.3 performance results
 
-## Git workloads
+## Paired release comparison
 
 These paired runs compared fork commits `2ad1fe30a` (before the sweep) and
 `6badaf826` (the revision 5 source pin). Both used the same fixtures on Linux
@@ -13,6 +13,7 @@ a time and reports medians from nine samples. Process CPU excludes Git children.
 | List 1,200 managed worktrees | 53.1 ms | 33.4 ms | 36.2 ms | 27.3 ms |
 | List 5,000 tracked changes and open one patch | 223.3 ms | 186.8 ms | 107.1 ms | 90.4 ms |
 | List 5,000 untracked files and open one patch | 1,720.3 ms | 362.8 ms | 450.9 ms | 201.8 ms |
+| Rewind 90,000 turns from a 100,000-turn SQLite history | 835.0 ms | 509.7 ms | 904.3 ms | 531.6 ms |
 
 The untracked case dropped from 89 to 20 Git processes per run. Base-tree
 lookups accounted for 79 processes before and 10 after. The tracked case
