@@ -187,5 +187,11 @@ The streaming Git porcelain parser returned ten million synthetic worktree
 records in 2.82 s wall and 5.55 s process CPU. Peak RSS was 4.18 GiB,
 including retained entries and fixture chunks. It no longer buffers the
 entire Git output or allocates a token array. Filesystem checks operate in
-batches of 64. The measurement includes synthetic output generation but
+bounded batches. The measurement includes synthetic output generation but
 excludes Git execution, actual checkout reads, and response serialization.
+
+In the lower-load paired run with 1,200 real worktrees, listing all
+worktrees took 37.3 ms before and 39.4 ms with streaming, while managed
+listing took 40.3 ms and 43.6 ms respectively. A second pair had a
+substantially slower baseline. Streaming targets bounded intermediate
+memory and complete listings above the old 20 MiB stdout cap.
