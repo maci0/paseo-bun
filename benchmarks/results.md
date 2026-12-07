@@ -811,3 +811,12 @@ conversations plus the next-page probe. Peak process RSS was 16.68 GiB,
 including the synthetic in-memory fixture. This measures the pager's
 bounded ranking pass in isolation. The daemon also has candidate discovery
 and filtering costs, which are outside the benchmark.
+
+Active-scoped requests now pass workspace IDs to indexed conversation discovery
+and resolve project placement only for page candidates. A synthetic directory
+with one million conversations in as many workspaces took 347.2 ms to discover
+every conversation and 0.78 ms to discover conversations in 100 requested
+workspaces. With 100 million logical conversations and workspaces, the scoped
+path took 0.91 ms and issued 100 workspace lookups. The fixture generates only
+selected rows for scoped reads. These measurements exclude storage startup,
+active-workspace enumeration, and ranking in the daemon.
