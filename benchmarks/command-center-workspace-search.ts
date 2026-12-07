@@ -27,6 +27,7 @@ const workspace: CommandCenterWorkspaceResult = {
 };
 const rows = [workspace];
 const baselinePath = process.argv[3];
+const searchAgents = process.argv[4] === "--search-agents";
 const before = baselinePath
   ? ((await import(baselinePath)).createWorkspaceRanker as typeof createWorkspaceRanker)()
   : null;
@@ -50,9 +51,11 @@ console.log(
 
 function timeSearch(rank: ReturnType<typeof createWorkspaceRanker>): number {
   const started = performance.now();
-  const result = rank(rows, "pay ref");
+  const result = rank(rows, searchAgents ? `pay ${count - 1}` : "pay ref");
   const elapsed = performance.now() - started;
-  assert.deepEqual(result, rows);
-  assert.equal(result[0], workspace);
+  assert.equal(result.length, 1);
+  assert.equal(result[0]!.id, workspace.id);
+  if (searchAgents) assert.equal(result[0]!.matchedAgent?.id, `agent-${count - 1}`);
+  else assert.equal(result[0], workspace);
   return elapsed;
 }

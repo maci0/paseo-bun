@@ -1506,3 +1506,13 @@ scan agents. The timings exclude rendering and transport.
 Actions and Command Center sub-lists also skip preparing workspace rows
 and requesting workspace directory data. All 75 ranking and section tests
 passed. The full browser sweep remained stopped.
+
+## Command Center queries completed by an agent title
+
+For a workspace with 100,000 agents, a query combining the workspace title
+and the final agent's title fell from 1,164.52 ms to 102.96 ms median.
+Five measured runs per revision selected the same workspace and agent.
+The ranker now tokenizes once per query and scores each workspace's common
+fields once. Each agent adds only the scores from its own title.
+The search still scans agent titles when needed. These measurements cover
+ranking in Bun, with no rendering or transport. All 75 targeted tests passed.

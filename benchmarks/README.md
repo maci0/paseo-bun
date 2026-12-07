@@ -398,3 +398,8 @@ Run `bun benchmarks/command-center-workspace-search.ts 100000` to rank a
 workspace whose title matches the query and whose agent catalog is large.
 An optional second argument points to a baseline copy of `workspace-search.ts`
 beside the production module.
+
+Pass a baseline module path followed by `--search-agents` to benchmark a
+query completed by the final agent's title. When comparing with revision
+48 or earlier, copy its `results.ts` beside the baseline and update the
+baseline's `./results` import to point to that copy.
