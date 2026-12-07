@@ -2541,3 +2541,14 @@ took 1,508 ms before the change and 57 ms after it. The 2 GiB, swap-disabled
 Bun benchmark measured client-side structural sharing and verified that the
 updated file survived. The common case now avoids building a path index and
 allocates a replacement array only on the first changed file.
+
+### Revision 102 Changes tree refresh
+
+Run `bun benchmarks/diff-tree-refresh.ts 1000000 5 --baseline` and repeat
+without the flag. In separate Bun processes within a 3 GiB, swap-disabled
+scope, five body-only updates took 619 ms with five tree rebuilds and 127 ms
+with zero rebuilds. The timed loop includes file sharing and tree construction,
+folder totals, and row flattening when the file header array changes. One
+hundred updates of the same million-file fixture took 2.20 seconds with zero
+rebuilds. The fixture stays at one million resident files, and the benchmark
+excludes initial tree load and rendering.
