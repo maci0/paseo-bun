@@ -21,11 +21,12 @@ browser timings, and cases where a change had little measurable effect.
 | List 32 active conversations in a workspace with one million records | 99.87 ms | 0.0032 ms | [Active workspace reads](#active-workspace-reads-with-deep-archives) |
 | Open a ten million-record catalog for startup reads | 33.16 s | 1.49 ms | [Indexed catalog startup](#active-workspace-reads-with-deep-archives) |
 | Read global prompt recency across one million conversations in one workspace | 3.17 s | 0.034 ms | [Indexed prompt recency](#active-workspace-reads-with-deep-archives) |
+| Find a previous provider session across one million records | 4.25 s | 0.216 ms | [Provider session lookups](#provider-session-lookups) |
 
 ## Detailed results by workload
 
 - **Agent history and chat** [Streamed writes and rewinds](#streamed-writes-and-latest-turn-rewinds) · [Ten-million-turn append](#ten-million-turn-append) · [SQLite history search](#ten-million-turn-sqlite-history-search) · [Batched timeline writes](#batched-timeline-writes) · [Concurrent search](#concurrent-searches-of-one-ten-million-turn-history)
-- **Conversation discovery** [Catalogs, subagents, and watcher bursts](#conversation-catalogs-subagent-fan-out-and-watcher-bursts) · [Ten-million-conversation discovery](#ten-million-conversation-discovery) · [100 million-record paging](#conversation-paging-at-100-million-records) · [Active workspace reads](#active-workspace-reads-with-deep-archives)
+- **Conversation discovery** [Catalogs, subagents, and watcher bursts](#conversation-catalogs-subagent-fan-out-and-watcher-bursts) · [Ten-million-conversation discovery](#ten-million-conversation-discovery) · [100 million-record paging](#conversation-paging-at-100-million-records) · [Active workspace reads](#active-workspace-reads-with-deep-archives) · [Provider session lookups](#provider-session-lookups)
 - **Git and workspaces** [Worktree ownership](#worktree-ownership-lookup) · [Large change lists](#large-change-lists) · [Large workspace registries](#large-workspace-registries) · [Revision diffs and workspace pages](#revision-15-revision-diffs-and-workspace-pages) · [Worktree parsing](#ten-million-worktree-parser) · [Git metadata routing](#ten-million-worktree-git-metadata-routing)
 - **Desktop and browser** [Open-tab selection](#selecting-an-open-tab) · [Workspace layout persistence](#saving-one-changed-workspace-layout) · [Tab descriptors and browser timings](#reusing-workspace-tab-descriptors-across-focus-changes) · [Chat Find](#chat-find-with-ten-million-matching-messages)
 
@@ -886,3 +887,14 @@ leading index entry. With one million conversations in one workspace, this
 read went from 3.17 s with catalog hydration to 0.034 ms. Global reads still
 scale with the number of workspaces returned, and can read additional
 entries when the newest prompts belong to excluded live agents.
+
+## Provider session lookups
+
+A cold lookup of one previous session across one million SQLite-backed
+conversations fell from 4.25 s to 0.216 ms. The fixture has one current and
+one previous provider session per conversation. The old path loaded and
+scanned the catalog. The new SQLite index returns the matching record
+directly. These are single samples from separate runs. Opening the database
+and constructing the fixture are outside the lookup time. The one-time
+migration builds the index from stored records. Older daemon writes update
+the same index through SQLite triggers.

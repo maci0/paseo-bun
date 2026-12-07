@@ -19,6 +19,7 @@ import { openDaemonDatabase } from "../paseo/packages/server/src/server/database
 const count = Number(process.argv[2] ?? 100_000);
 if (!Number.isSafeInteger(count) || count < 1) throw new Error("Expected a positive agent count");
 const mostlyArchived = process.argv.includes("--mostly-archived");
+const providerHandles = process.argv.includes("--provider-handles");
 const logger = pino({ level: "silent" });
 const open = (directory: string) =>
   openDaemonDatabase({
@@ -40,6 +41,12 @@ function* fixture(): Iterable<StoredAgentRecord> {
       lastUserMessageAt: timestamp,
       lastStatus: "closed",
       labels: {},
+      ...(providerHandles
+        ? {
+            persistence: { provider: "codex", sessionId: `session-${i}` },
+            previousSessions: [{ provider: "codex", sessionId: `previous-${i}` }],
+          }
+        : {}),
       archivedAt: (mostlyArchived ? i >= 32 : i % 4 !== 0) ? timestamp : undefined,
     };
   }
@@ -102,6 +109,17 @@ async function reopen(directory: string) {
     ) {
       throw new Error("Incomplete agent catalog");
     }
+    let providerLookupWallMs: number | undefined;
+    if (providerHandles) {
+      const handleStarted = performance.now();
+      const records = await storage.listByProviderSession("codex", `previous-${count - 1}`, {
+        includePreviousSessions: true,
+      });
+      providerLookupWallMs = performance.now() - handleStarted;
+      if (records.length !== 1 || records[0]!.id !== String(count - 1)) {
+        throw new Error("Unexpected provider handle match");
+      }
+    }
     console.log(
       JSON.stringify({
         count,
@@ -114,6 +132,7 @@ async function reopen(directory: string) {
         unassignedWallMs,
         promptLookupWallMs,
         globalPromptLookupWallMs,
+        providerLookupWallMs,
       }),
     );
   } finally {
@@ -142,6 +161,7 @@ if (process.argv[3] === "--reopen" && process.argv[4]) {
         "--reopen",
         directory,
         ...(mostlyArchived ? ["--mostly-archived"] : []),
+        ...(providerHandles ? ["--provider-handles"] : []),
       ],
       { encoding: "utf8" },
     );
