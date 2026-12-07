@@ -2317,3 +2317,26 @@ after the fixture waited for the Help menu's version text. It verified
 the new daemon version in both the host page and Help menu without
 reloading the page. The browser ledger now has 1,298 passes, 53 failures,
 one skip, and 106,583 next-frame timings.
+
+## Constant-time subscription demand checks
+
+The daemon tracks active subscriptions by family. Workspace and agent
+event delivery can check for demand without scanning connections and
+subscriptions. Release removes demand before invoking teardown, and
+detaching a source removes that source's demand before abort callbacks run.
+Failed teardown remains registered for cleanup diagnostics.
+
+With 10,000 subscriptions and 20,000 alternating hit and miss checks,
+the lookup loop dropped from 926.06 ms to 0.29 ms. With one million
+subscriptions registered, 100 million checks took 285.96 ms. The
+complete run peaked at 2.3 GiB in a 4 GiB scope. Timings exclude
+registration, teardown, event delivery, and UI work.
+
+```sh
+bun benchmarks/subscription-demand.ts 10000 20000
+bun benchmarks/subscription-demand.ts 1000000 100000000
+```
+
+All 55 owned-subscription tests passed, including live daemon tests.
+The production workspace composer spacing retry passed. The browser
+ledger now has 1,299 passes, 52 failures, and one skip.
