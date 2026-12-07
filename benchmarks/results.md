@@ -2675,3 +2675,20 @@ Run `bun benchmarks/active-project-workspaces.ts 1000000 10 --baseline`
 and repeat without `--baseline`. Run
 `bun benchmarks/active-project-workspaces.ts 100000000 100 --logical`
 for the lazy fixture.
+
+### Revision 111 stored conversation recency ranking
+
+The daemon now retains the numeric timestamp when choosing between a
+stored conversation's metadata update and last activity. Ranking and
+snapshot projection can consume it directly, eliminating a third parse
+when both inputs differ. Invalid and legacy timestamp formats retain
+their existing Date.parse behavior.
+
+Three top-200 rankings over one million distinct records took 885 ms
+before and 802 ms after. A 100-million-record run took 28.55 s before and
+27.81 s after, with a 3 GiB cap and no swap. The harness generates
+million-row batches and merges their top 200 to verify the global result.
+It times ranking and merging, and excludes record generation, catalog
+reads, and delivery. This ascending fixture makes most rows challenge
+the rank boundary. Run `bun benchmarks/conversation-recency.ts 100000000
+1` and add `--baseline` to measure the previous timestamp calculation.
