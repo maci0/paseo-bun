@@ -5,6 +5,7 @@ import {
 } from "../paseo/packages/app/src/stores/workspace-tab-focus-policy.ts";
 import {
   findPaneById,
+  findPaneContainingTab,
   focusTabInLayout,
   normalizeLayout,
 } from "../paseo/packages/app/src/stores/workspace-layout-actions.ts";
@@ -52,6 +53,34 @@ for (const count of counts) {
     root: { kind: "pane", pane: { id: "main", tabs, focusedTabId: tabs[0].tabId } },
     focusedPaneId: "main",
   });
+
+  if (process.env.PASEO_BENCH_TAB_LOOKUP === "1") {
+    const pane = findPaneById(initial.root, "main");
+    assert(pane);
+    for (const indexed of [false, true]) {
+      const start = performance.now();
+      if (indexed) {
+        syncPaneTabFocusHistory({
+          previousHistory: undefined,
+          previousPanes: [],
+          nextPanes: [pane],
+        });
+      }
+      const indexBuildMs = indexed ? performance.now() - start : 0;
+      const times = tabs.slice(-35).map(({ tabId }) => {
+        const lookupStart = performance.now();
+        const owner = findPaneContainingTab(initial.root, tabId);
+        const elapsed = performance.now() - lookupStart;
+        assert.equal(owner, pane);
+        return elapsed;
+      });
+      const sorted = times.slice(Math.min(5, times.length - 1)).sort((a, b) => a - b);
+      const medianMs =
+        (sorted[Math.floor((sorted.length - 1) / 2)] + sorted[Math.floor(sorted.length / 2)]) / 2;
+      console.log(JSON.stringify({ tabs: count, indexed, indexBuildMs, medianMs }));
+    }
+    continue;
+  }
 
   // Include the former normalization step in the comparison, using the current focus action in both runs.
   for (const normalizeBeforeFocus of [true, false]) {

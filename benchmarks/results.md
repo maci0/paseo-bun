@@ -721,3 +721,8 @@ stay the same. The focused-tab check passed on every iteration.
 This run alternates between two focused tabs. It compares the membership cost
 with a fresh tab ID array on each iteration against repeated focus on one array.
 The reused timings exclude the initial index build.
+
+Resolving a tab's pane now uses that same membership index when available.
+For a lookup near the end of a one-million-tab pane, the median fell from
+4.85 ms to below 0.001 ms. The index build took 207 ms in this run. A lookup
+before focus history has built the index still scans the tab ID array.
