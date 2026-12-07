@@ -5,10 +5,12 @@ import pino from "../paseo/node_modules/pino/pino.js";
 import { AgentStorage } from "../paseo/packages/server/src/server/agent/agent-storage.ts";
 
 const count = Number(process.argv[2] ?? 100_000);
-if (!Number.isSafeInteger(count) || count < 1) throw new Error("Expected a positive count");
+const perWorkspace = Number(process.argv[3] ?? 1_000);
+if (![count, perWorkspace].every((n) => Number.isSafeInteger(n) && n > 0)) {
+  throw new Error("Expected positive conversation and workspace sizes");
+}
 const root = await mkdtemp(join(tmpdir(), "paseo-conversations-"));
 const timestamp = "2026-01-01T00:00:00.000Z";
-const perWorkspace = 1_000;
 try {
   for (let start = 0; start < count; start += perWorkspace) {
     const workspaceId = String(start / perWorkspace);
@@ -73,6 +75,26 @@ try {
       workspaceReads.push(read);
     }
   }
+  const exclusionStart = performance.now();
+  const withoutTarget = await storage.lastUserMessageAtByWorkspace([workspace], {
+    excludeAgentIds: [target],
+  });
+  const exclusionWallMs = performance.now() - exclusionStart;
+  const workspaceCount = ((count - 1) % perWorkspace) + 1;
+  if (withoutTarget.get(workspace) !== (workspaceCount > 1 ? timestamp : undefined)) {
+    throw new Error("Incorrect latest prompt with one conversation excluded");
+  }
+  const deletionStart = performance.now();
+  const removals = Math.min(64, count, perWorkspace);
+  for (let index = 0; index < removals; index++) await storage.remove(String(index));
+  const deletionWallMs = performance.now() - deletionStart;
+  if ((await storage.count()) !== count - removals) throw new Error("Incomplete deletion");
+  if (
+    (await storage.lastUserMessageAtByWorkspace(["0"])).get("0") !==
+    (Math.min(count, perWorkspace) > removals ? timestamp : undefined)
+  ) {
+    throw new Error("Incorrect latest prompt after deletion");
+  }
   console.log(
     JSON.stringify({
       count,
@@ -82,6 +104,9 @@ try {
       unassignedWallMs,
       lookupWallMs: lookups.sort((a, b) => a - b)[4],
       workspaceWallMs: workspaceReads.sort((a, b) => a - b)[4],
+      exclusionWallMs,
+      removals,
+      deletionWallMs,
     }),
   );
 } finally {

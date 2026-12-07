@@ -102,6 +102,9 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   active and total counts, and times direct lookup and one workspace read.
   Pass `1000000` or `10000000` for the larger conversation cases. Setup and
   cleanup are outside the timed work and filesystem caches may be warm.
+  Pass the conversations-per-workspace count as the second argument to
+  concentrate the fixture. The benchmark also times 64 deletions from its
+  first workspace with tied latest prompt timestamps.
 - Conversation pages isolates the sort used for the first 200 catalog
   results from unsorted candidates. Pass `--ordered` for the incremental path
   used by large catalog reads without a search query.

@@ -145,6 +145,16 @@ fixture. Warm reads took 0.0011 ms median for one ID and 0.037 ms median
 for the workspace's 1,000 records. Startup timings are single samples with
 separately seeded fixtures. Opening the catalog still reads every JSON file.
 
+With 1,000,000 conversations in one workspace sharing their latest prompt
+timestamp, deleting 64 conversations took 22.05 s before counting ties and
+17.96 ms afterward. Each deletion still removes its JSON file. Both timings
+use one sample and exclude catalog loading and fixture cleanup.
+
+At 10,000,000 conversations in one workspace, the same 64 deletions took
+14.75 ms and looking up the latest prompt while excluding one conversation
+took 0.51 ms. Opening this single-directory catalog took 139.53 s, and
+reading all ten million workspace records took 1.57 s median.
+
 At 10,000 subagents, looking up one descriptor went from 11.2 ms wall to
 0.0033 ms. Listing all 10,000 took 8.6 ms and processing 1,000 simultaneous
 child updates took 24.6 ms in the SQLite memory fixture.
