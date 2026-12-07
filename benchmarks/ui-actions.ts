@@ -74,13 +74,19 @@ for (const root of directories) {
 interface Suite {
   title: string;
   suites?: Suite[];
-  specs?: { title: string }[];
+  specs?: { title: string; tests?: { annotations?: { type: string }[] }[] }[];
 }
 
-function testPaths(suite: Suite, parents: string[] = []): string[][] {
+function testPaths(suite: Suite, parents: string[] = []): { test: string[]; fixme: boolean }[] {
   const path = [...parents, suite.title];
   return [
-    ...(suite.specs ?? []).map((spec) => [...path, spec.title]),
+    ...(suite.specs ?? []).map((spec) => ({
+      test: [...path, spec.title],
+      fixme: Boolean(
+        spec.tests?.length &&
+        spec.tests.every((test) => test.annotations?.some(({ type }) => type === "fixme")),
+      ),
+    })),
     ...(suite.suites ?? []).flatMap((child) => testPaths(child, path)),
   ];
 }
@@ -90,9 +96,9 @@ const inventory = inventoryPath
       testPaths(suite),
     )
   : null;
-const missing = inventory?.flatMap((test) => {
+const missing = inventory?.flatMap(({ test, fixme }) => {
   const entry = selected.get(JSON.stringify(test));
-  if (!entry) return [{ test, reason: "no recording" }];
+  if (!entry) return [{ test, reason: fixme ? "fixme" : "no recording" }];
   if (entry.status !== "passed") return [{ test, reason: entry.status }];
   if (entry.events === 0) return [{ test, reason: "no trusted UI event" }];
   return entry.eventsWithFrame === 0 ? [{ test, reason: "no next-frame timing" }] : [];
