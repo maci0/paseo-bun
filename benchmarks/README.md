@@ -324,3 +324,7 @@ Measure click-to-result separately for operations such as changing workspaces
 or waiting for search results. The inventory describes browser scenarios.
 Native surfaces and actions absent from those scenarios require their own
 recordings.
+
+Run `TZ=America/New_York bun benchmarks/history-date-sections.ts 100000000`
+to compare History date grouping across 100 million classifications.
+Set `TZ` to exercise other local calendar boundaries.

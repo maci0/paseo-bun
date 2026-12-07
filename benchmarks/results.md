@@ -1153,3 +1153,19 @@ the click. With eight workspaces and eight chats, the first opening took
 cached openings had medians of 53.84 ms and 53.68 ms, respectively.
 These are post-change UI measurements. The projection microbenchmark
 does not establish a browser navigation speedup.
+
+## History date-section classification
+
+History computes date cutoffs once per grouping pass and compares each row's
+timestamp directly. In Bun with America/New_York local time, classifying
+100 million dates took 13,217 ms before and 454 ms after. The benchmark
+cycles through 1,024 input dates and counts every bucket. The baseline
+uses a fixed clock reference and reconstructs date boundaries per row.
+Both versions returned identical bucket counts.
+
+A separate assertion compares every calendar day in 2026 and the prior
+35 days under UTC, America/New_York, Australia/Lord_Howe, Pacific/Apia,
+and America/Santiago. The Chromium sidebar profile and both desktop and
+mobile History search scenarios passed. The classification benchmark
+measures CPU work inside grouping and uses a small set of repeated
+timestamps.
