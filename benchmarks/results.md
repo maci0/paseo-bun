@@ -195,3 +195,13 @@ worktrees took 37.3 ms before and 39.4 ms with streaming, while managed
 listing took 40.3 ms and 43.6 ms respectively. A second pair had a
 substantially slower baseline. Streaming targets bounded intermediate
 memory and complete listings above the old 20 MiB stdout cap.
+
+Streaming ten million synthetic tracked and untracked records through the
+shared Git field decoder took 1.71 s wall and 3.14 s CPU at 1.94 GiB peak RSS.
+This single run includes generating the chunks, converting them to bytes,
+decoding, sorting, and deduplicating. The earlier buffered-mode wall times
+exclude fixture generation.
+
+With 5,000 real tracked changes, alternating runs took 199–214 ms before
+streaming and 194–201 ms after. Both ran 11 Git commands, and both read one
+patch body after listing the changes.

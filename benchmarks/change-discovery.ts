@@ -1,33 +1,42 @@
 import {
   addUntrackedCheckoutFiles,
   parseCheckoutFileChanges,
+  createTrackedCheckoutFields,
+  createUntrackedCheckoutFields,
   sortAndDeduplicateCheckoutChanges,
 } from "../paseo/packages/server/src/utils/checkout-git.ts";
 
 const count = Number(process.argv[2] ?? 1_000_000);
 const baseline = process.argv.includes("--split");
+const streaming = process.argv.includes("--stream");
 if (!Number.isSafeInteger(count) || count < 2) throw new Error("Expected at least two changes");
 
-function fixture(start: number, end: number, tracked: boolean): string {
-  const chunks: string[] = [];
+function* fixture(start: number, end: number, tracked: boolean): Iterable<string> {
   for (let offset = start; offset < end; offset += 50_000) {
-    chunks.push(
-      Array.from(
-        { length: Math.min(50_000, end - offset) },
-        (_, index) => `${tracked ? "M\0" : ""}src/file-${offset + index}.ts\0`,
-      ).join(""),
-    );
+    yield Array.from(
+      { length: Math.min(50_000, end - offset) },
+      (_, index) => `${tracked ? "M\0" : ""}src/file-${offset + index}.ts\0`,
+    ).join("");
   }
-  return chunks.join("");
 }
 
 const trackedCount = Math.floor(count / 2);
-const tracked = fixture(0, trackedCount, true);
-const untracked = fixture(trackedCount - 1, count, false);
+const tracked = streaming ? "" : [...fixture(0, trackedCount, true)].join("");
+const untracked = streaming ? "" : [...fixture(trackedCount - 1, count, false)].join("");
 const used = process.cpuUsage();
 const started = performance.now();
 let result: ReturnType<typeof parseCheckoutFileChanges>;
-if (baseline) {
+if (streaming) {
+  const changes: ReturnType<typeof parseCheckoutFileChanges> = [];
+  const trackedFields = createTrackedCheckoutFields(changes);
+  const untrackedFields = createUntrackedCheckoutFields(changes);
+  for (const part of fixture(0, trackedCount, true)) trackedFields.write(Buffer.from(part));
+  trackedFields.finish();
+  for (const part of fixture(trackedCount - 1, count, false))
+    untrackedFields.write(Buffer.from(part));
+  untrackedFields.finish();
+  result = sortAndDeduplicateCheckoutChanges(changes);
+} else if (baseline) {
   // Previous discovery flow allocated token arrays and deduplicated after collecting all changes.
   const fields = tracked.split("\0");
   const entries = [];
@@ -67,6 +76,7 @@ console.log(
   JSON.stringify({
     count,
     baseline,
+    streaming,
     elapsedMs: elapsed,
     processCpuMs: (consumed.user + consumed.system) / 1000,
     peakRssKiB: process.resourceUsage().maxRSS,
