@@ -1573,3 +1573,16 @@ a typo-tolerant History query, median time fell from 113.57 ms to 95.85 ms
 across five measured runs, with identical spans. This measures span
 calculation in Bun, separately from UI painting. All 17 targeted tests
 passed.
+
+## History metadata matching
+
+The daemon prepares query tokens and typo policies once per History page.
+Each token can stop at the first matching field since the page preserves
+recency order and needs only a match decision.
+
+Across 100,000 predicate calls on a repeating fixture, the typo-tolerant
+query `stripe bulling` fell from 233.13 ms to 142.40 ms median. A query
+with no matches fell from 162.99 ms to 155.25 ms. Five measured runs per
+version verified identical match decisions and counts. These timings
+exclude placement lookup, storage, and transport. The 15 selected
+matcher and session tests passed with one test worker under a 4 GiB cap.
