@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { listComparison } from "../paseo/packages/server/src/server/diff/git.ts";
 
 const untracked = process.argv.includes("--untracked");
+const largePatch = process.argv.includes("--large-patch");
+const patchBudget = { maxPatchBytes: 256 * 1024 };
 
 for (const count of [12, 120, 480]) {
   const cwd = mkdtempSync(join(tmpdir(), "paseo-change-load-"));
@@ -13,7 +15,14 @@ for (const count of [12, 120, 480]) {
     git("init", "-q");
     const writeFiles = (line: string) => {
       for (let index = 0; index < count; index++) {
-        writeFileSync(join(cwd, `file-${index}.ts`), `export const n = ${index};\n${line}\n`);
+        const patchLines =
+          largePatch && index === 0
+            ? Array.from({ length: 12_000 }, (_, row) => `// ${row} ${line}\n`).join("")
+            : "";
+        writeFileSync(
+          join(cwd, `file-${index}.ts`),
+          `export const n = ${index};\n${line}\n${patchLines}`,
+        );
       }
     };
     if (!untracked) {
@@ -45,11 +54,15 @@ for (const count of [12, 120, 480]) {
       const result = await listComparison(compare);
       try {
         if (result.files.length !== count) throw new Error("Incomplete file list");
-        const selected = result.files[0];
+        const selected = largePatch
+          ? result.files.find(({ entry }) => entry.path === "file-0.ts")
+          : result.files[0];
         if (!selected) throw new Error("Missing selected file");
         result.selectBodies(new Set([selected.entry.path]));
-        const body = await result.read(selected);
-        if (body.kind !== "ready" || body.bytes <= 0) throw new Error("Missing selected diff body");
+        const body = await result.read(selected, largePatch ? patchBudget : undefined);
+        if (largePatch ? body.kind !== "too_large" : body.kind !== "ready" || body.bytes <= 0) {
+          throw new Error("Unexpected selected diff body result");
+        }
       } finally {
         await result.close();
       }
@@ -62,6 +75,7 @@ for (const count of [12, 120, 480]) {
       JSON.stringify({
         count,
         kind: untracked ? "untracked" : "tracked",
+        largePatch,
         wallMs: times.sort((a, b) => a - b)[4],
         processCpuMs: cpu.sort((a, b) => a - b)[4],
       }),

@@ -101,6 +101,55 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
         }),
       );
     }
+
+    const pageLimit = 40;
+    const replayTurns = Math.min(turns, 2_000);
+    const replayStart = turns - replayTurns;
+    const replayTimes: number[] = [];
+    const replayCpu: number[] = [];
+    for (let run = 0; run <= 9; run++) {
+      let seq = replayStart * 3;
+      let pages = 0;
+      let rows = 0;
+      const used = process.cpuUsage();
+      const started = performance.now();
+      while (seq < turns * 3) {
+        const page = backend.fetch(scope, {
+          direction: "after",
+          limit: pageLimit,
+          cursor: { epoch: "benchmark", seq },
+        });
+        if (
+          page.startSeq !== seq + 1 ||
+          page.endSeq === null ||
+          page.endSeq <= seq ||
+          page.hasNewer !== page.endSeq < turns * 3
+        ) {
+          throw new Error("Invalid SQLite catch-up cursor");
+        }
+        seq = page.endSeq;
+        pages++;
+        rows += page.rows.length;
+      }
+      const elapsed = performance.now() - started;
+      const consumed = process.cpuUsage(used);
+      if (rows !== replayTurns * 2 || pages !== Math.ceil(rows / pageLimit)) {
+        throw new Error("Incomplete SQLite catch-up replay");
+      }
+      if (run === 0) continue;
+      replayTimes.push(elapsed);
+      replayCpu.push((consumed.user + consumed.system) / 1000);
+    }
+    console.log(
+      JSON.stringify({
+        direction: "replay",
+        turns,
+        offsetTurns: replayStart,
+        rows: replayTurns * 2,
+        wallMs: replayTimes.sort((a, b) => a - b)[4],
+        processCpuMs: replayCpu.sort((a, b) => a - b)[4],
+      }),
+    );
   } finally {
     database.close();
     if (directory) rmSync(directory, { recursive: true, force: true });

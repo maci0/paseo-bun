@@ -10,6 +10,7 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/history.ts
 bun benchmarks/worktrees.ts
 bun benchmarks/workspace-pages.ts
 bun benchmarks/sqlite-history.ts
+bun benchmarks/prompt-outline.ts
 bun benchmarks/changes.ts
 bun benchmarks/directory-churn.ts
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.ts
@@ -23,9 +24,13 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   records and counts the script configuration reads needed for each page.
 - SQLite history reads tail and forward catch-up pages with two stored chunks
   per assistant reply. Default sizes also read full transcripts. Larger fixtures
-  use a temporary database on disk and keep reads paginated.
+  use a temporary database on disk and keep reads paginated. Reconnect replay
+  walks up to 2,000 missed turns in 40-row pages and validates every cursor.
+- Prompt outline builds and serializes all prompt previews with the daemon
+  builder. It reports the response size and whether it fits the wire limit.
 - Changes lists changes and opens one diff body from repositories with 12, 120,
-  and 480 modified files. Pass `--untracked` to use newly created files instead.
+  and 480 modified files. Pass `--untracked` to use newly created files. Pass
+  `--large-patch` to exercise rejecting an oversized selected file after listing.
 - Live groups projects 200 live tool updates over 100, 1,000, or 10,000 retained
   tool groups. Retained history preparation is outside the timed work.
 - Directory churn measures watcher bookkeeping for up to 10,000 known directories
@@ -53,4 +58,5 @@ in batches.
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/history.ts 1000000 --variant=basic
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/history.ts 1000000 --variant=reasoning
 bun benchmarks/sqlite-history.ts 1000000
+bun benchmarks/prompt-outline.ts 1000000
 ```
