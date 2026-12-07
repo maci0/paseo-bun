@@ -1,0 +1,83 @@
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import pino from "../paseo/node_modules/pino/pino.js";
+import { AgentStorage } from "../paseo/packages/server/src/server/agent/agent-storage.ts";
+
+const count = Number(process.argv[2] ?? 100_000);
+if (!Number.isSafeInteger(count) || count < 1) throw new Error("Expected a positive count");
+const root = await mkdtemp(join(tmpdir(), "paseo-conversations-"));
+const timestamp = "2026-01-01T00:00:00.000Z";
+const perWorkspace = 1_000;
+try {
+  for (let start = 0; start < count; start += perWorkspace) {
+    const workspaceId = String(start / perWorkspace);
+    const directory = join(root, workspaceId);
+    await mkdir(directory);
+    for (let batch = start; batch < Math.min(count, start + perWorkspace); batch += 64) {
+      await Promise.all(
+        Array.from(
+          { length: Math.min(64, count - batch, start + perWorkspace - batch) },
+          (_, i) => {
+            const id = String(batch + i);
+            return writeFile(
+              join(directory, `${id}.json`),
+              JSON.stringify({
+                id,
+                provider: "codex",
+                cwd: directory,
+                workspaceId,
+                createdAt: timestamp,
+                updatedAt: timestamp,
+                lastUserMessageAt: timestamp,
+                ...(Number(id) % 4 === 0 ? {} : { archivedAt: timestamp }),
+              }),
+            );
+          },
+        ),
+      );
+    }
+  }
+
+  const storage = new AgentStorage(root, pino({ level: "silent" }));
+  const used = process.cpuUsage();
+  const started = performance.now();
+  await storage.initialize();
+  const loadWallMs = performance.now() - started;
+  const loadCpu = process.cpuUsage(used);
+  const peakRssKiB = process.resourceUsage().maxRSS;
+  const target = String(count - 1);
+  const workspace = String(Math.floor((count - 1) / perWorkspace));
+  const active = await storage.listActive();
+  if (active.length !== Math.ceil(count / 4)) throw new Error("Incomplete active catalog");
+  if ((await storage.listAll()).length !== count) throw new Error("Incomplete stored catalog");
+  const lookups: number[] = [];
+  const workspaceReads: number[] = [];
+  for (let sample = 0; sample <= 9; sample++) {
+    const startLookup = performance.now();
+    const found = await storage.get(target);
+    const lookup = performance.now() - startLookup;
+    const startWorkspace = performance.now();
+    const records = await storage.listByWorkspaces([workspace], { includeArchived: true });
+    const read = performance.now() - startWorkspace;
+    if (found?.workspaceId !== workspace || records.length !== ((count - 1) % perWorkspace) + 1) {
+      throw new Error("Incomplete conversation lookup");
+    }
+    if (sample > 0) {
+      lookups.push(lookup);
+      workspaceReads.push(read);
+    }
+  }
+  console.log(
+    JSON.stringify({
+      count,
+      loadWallMs,
+      loadCpuMs: (loadCpu.user + loadCpu.system) / 1000,
+      peakRssKiB,
+      lookupWallMs: lookups.sort((a, b) => a - b)[4],
+      workspaceWallMs: workspaceReads.sort((a, b) => a - b)[4],
+    }),
+  );
+} finally {
+  await rm(root, { recursive: true, force: true });
+}

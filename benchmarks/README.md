@@ -18,6 +18,9 @@ bun benchmarks/history-rewind.ts
 bun benchmarks/chat-find.ts
 bun benchmarks/changes.ts
 bun benchmarks/directory-churn.ts
+bun benchmarks/git-metadata.ts
+bun benchmarks/subagents.ts
+bun benchmarks/conversations.ts
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.ts
 ```
 
@@ -65,6 +68,14 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   tool groups. Retained history preparation is outside the timed work.
 - Directory churn measures watcher bookkeeping for up to 10,000 known directories
   and a batch of 500 deleted paths, without starting a watcher.
+- Git metadata routes up to 500 private index changes across 1,200 registered
+  worktrees. It checks that only the affected worktrees receive a refresh.
+- Subagents lists up to 10,000 children, opens one descriptor by ID, and queues
+  timeline updates from up to 1,000 children of the same parent.
+- Conversations reopens a disk catalog with 75% archived records, checks the
+  active and total counts, and times direct lookup and one workspace read.
+  Pass `1000000` for the million-conversation case. Setup and cleanup are
+  outside the timed work and each run assumes filesystem caches may be warm.
 
 Each workload validates the result and reports median wall time and benchmark
 process CPU time from nine samples after one warm-up. Wall time includes Git

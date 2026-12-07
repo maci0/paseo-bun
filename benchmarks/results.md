@@ -118,3 +118,22 @@ same batch to 0.147–0.150 ms wall and 0.20–0.26 ms process CPU. The benchmar
 alternated the two implementations in separate processes and measured nine
 samples per run. Git listing and the one-time index build are outside the
 ownership timing. Symlink aliases exercise the fallback in the worktree suite.
+
+## Conversation catalogs, subagent fan-out, and watcher bursts
+
+The disk fixture stored one million small JSON conversation records across
+1,000 workspace directories. Opening a fresh storage instance after seeding
+took 4.83 s wall and 21.0 s process CPU before bounding reads and storing path
+sets only for duplicates. It took 4.48 s wall and 12.4 s process CPU afterward.
+Peak RSS fell from 2.92 GiB to 1.47 GiB, including fixture creation. A warm read
+of one workspace took about 0.02 ms. This is one startup sample per version,
+with warm filesystem caches and no daemon or provider startup.
+
+At 10,000 subagents, looking up one descriptor went from 11.2 ms wall to
+0.0033 ms. Listing all 10,000 took 8.6 ms and processing 1,000 simultaneous
+child updates took 24.6 ms in the SQLite memory fixture.
+
+Routing 500 private Git index events across 1,200 worktrees took 781 ms
+wall and 769 ms process CPU before indexing path ownership, and 1.50 ms wall
+and 3.35 ms process CPU afterward. An earlier baseline took 440 ms wall.
+The benchmark measures routing and excludes the work triggered by refreshes.
