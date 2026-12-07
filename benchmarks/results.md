@@ -820,3 +820,9 @@ workspaces. With 100 million logical conversations and workspaces, the scoped
 path took 0.91 ms and issued 100 workspace lookups. The fixture generates only
 selected rows for scoped reads. These measurements exclude storage startup,
 active-workspace enumeration, and ranking in the daemon.
+
+For pages after a cursor, bounded ranking now applies the cursor during the
+ranking scan and reads each sort key once on the common path. Previously the
+cursor filter allocated an array of eligible rows and each eligible sort key
+was parsed again. The synthetic one million-row midpoint page took 216.3 ms
+before and 142.6 ms after, using a 402-candidate prefix for a 200-row page.
