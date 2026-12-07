@@ -1,0 +1,109 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import pino from "../paseo/node_modules/pino/pino.js";
+import { WorkspaceDirectory } from "../paseo/packages/server/src/server/workspace-directory.ts";
+import type {
+  PersistedProjectRecord,
+  PersistedWorkspaceRecord,
+} from "../paseo/packages/server/src/server/workspace-registry.ts";
+
+const now = "2026-01-01T00:00:00.000Z";
+const limit = 10;
+for (const count of [12, 120, 480]) {
+  const root = mkdtempSync(join(tmpdir(), "paseo-page-load-"));
+  try {
+    const project: PersistedProjectRecord = {
+      projectId: "benchmark",
+      rootPath: root,
+      kind: "git",
+      displayName: "benchmark",
+      createdAt: now,
+      updatedAt: now,
+      archivedAt: null,
+    };
+    const workspaces = Array.from({ length: count }, (_, i): PersistedWorkspaceRecord => {
+      const workspaceId = `tree-${i}`;
+      const cwd = join(root, workspaceId);
+      mkdirSync(cwd);
+      writeFileSync(join(cwd, "paseo.json"), "{}");
+      return {
+        workspaceId,
+        projectId: project.projectId,
+        cwd,
+        displayName: workspaceId,
+        kind: "worktree",
+        createdAt: now,
+        updatedAt: now,
+        archivedAt: null,
+      };
+    });
+    let reads = 0;
+    const readScripts = async (workspace: PersistedWorkspaceRecord) => {
+      reads++;
+      JSON.parse(await readFile(join(workspace.cwd, "paseo.json"), "utf8"));
+      return [];
+    };
+    const directory = new WorkspaceDirectory({
+      logger: pino({ level: "silent" }),
+      getArchivingAt: () => null,
+      projectRegistry: { list: async () => [project] },
+      workspaceRegistry: { listActive: async () => workspaces, get: async () => null },
+      listAgentPayloads: async () => [],
+      workspaceLastUserMessageTimes: async () => new Map(),
+      listProviderSubagentActivity: async () => [],
+      listTerminalActivityContributions: async () => [],
+      isProviderVisibleToClient: () => true,
+      resolveWorkspaceName: (workspace) => workspace.displayName,
+      workspaceScriptsSnapshot: readScripts,
+      buildWorkspaceDescriptor: async ({ workspace, includeScripts = true }) => ({
+        id: workspace.workspaceId,
+        projectId: workspace.projectId,
+        projectDisplayName: project.displayName,
+        projectRootPath: root,
+        projectKind: "git",
+        workspaceDirectory: workspace.cwd,
+        workspaceKind: workspace.kind,
+        name: workspace.displayName,
+        status: "done",
+        activityAt: null,
+        diffStat: null,
+        scripts: includeScripts ? await readScripts(workspace) : [],
+      }),
+    });
+    const times: number[] = [];
+    const cpu: number[] = [];
+    let readsPerPage = 0;
+    for (let run = 0; run <= 9; run++) {
+      reads = 0;
+      const used = process.cpuUsage();
+      const started = performance.now();
+      const page = await directory.listFetchEntries({
+        type: "fetch_workspaces_request",
+        requestId: "benchmark",
+        page: { limit },
+      });
+      const elapsed = performance.now() - started;
+      const consumed = process.cpuUsage(used);
+      if (page.entries.length !== limit || !page.pageInfo.hasMore || reads < limit) {
+        throw new Error("Incomplete workspace page");
+      }
+      if (run === 0) continue;
+      times.push(elapsed);
+      cpu.push((consumed.user + consumed.system) / 1000);
+      readsPerPage = reads;
+    }
+    console.log(
+      JSON.stringify({
+        workspaces: count,
+        pageSize: limit,
+        readsPerPage,
+        wallMs: times.sort((a, b) => a - b)[4],
+        processCpuMs: cpu.sort((a, b) => a - b)[4],
+      }),
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}

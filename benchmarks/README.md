@@ -8,6 +8,7 @@ machine, and sample sizes when comparing two source pins.
 ```sh
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/history.ts
 bun benchmarks/worktrees.ts
+bun benchmarks/workspace-pages.ts
 bun benchmarks/changes.ts
 bun benchmarks/directory-churn.ts
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.ts
@@ -17,6 +18,8 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   It accepts optional turn counts, for example `benchmarks/history.ts 100 1000 5000`.
 - Worktrees lists 12, 120, and 480 real Git worktrees through both daemon worktree
   listing paths.
+- Workspace pages requests ten entries from 12, 120, and 480 workspace
+  records and counts the script configuration reads needed for each page.
 - Changes lists changes and opens one diff body from repositories with 12, 120,
   and 480 modified files. Pass `--untracked` to use newly created files instead.
 - Live groups projects 200 live tool updates over 100, 1,000, or 10,000 retained
