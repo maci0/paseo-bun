@@ -589,6 +589,24 @@ from 16.19 to 12.11 GiB. Each source ran three timed batches in its own
 process. The Git observation suite also checks routing to a worktree
 registered after the cache was populated.
 
+A later v0.20.0 trial maintained the index as worktrees registered, moved, or
+detached. It also indexed main-checkout ownership and removed per-checkout
+arrays when matching refs. Each pair used independent processes and the same
+ten-million-worktree fixture.
+
+| Routing workload | First batch before → after | Repeated median before → after | Registration before → after |
+| --- | ---: | ---: | ---: |
+| 500 private index updates | 12.52 s → 7.51 ms | 9.87 s → 3.54 ms | 7.93 → 32.36 s |
+| Main index update | 15.67 s → 2.38 ms | 19.24 s → 0.081 ms | 8.73 → 42.48 s |
+| Local ref matching only | 1.98 → 1.25 s | 2.22 → 1.18 s | 19.39 → 11.58 s |
+
+The local-ref fixture bypasses index setup and still scans Git facts. Its
+registration timings reflect process variation. For the private and main
+index cases, registration includes building the incremental index. Peak RSS
+fell from 17.66 to 6.80 GiB for private routing and from 20.77 to 6.80 GiB for
+main routing, including fixture allocation. The Git observation suite passed
+all 54 tests on the incremental variant.
+
 ## Chat Find with ten million matching messages
 
 First reveal requested one page and took 0.17 ms after debounce. Previous
