@@ -2928,3 +2928,16 @@ measurement was 40.7 ms before and 33.3 ms after. Both runs used one browser
 worker, a development Metro bundle, and a 7 GiB cap with swap disabled.
 This is one before-and-after run of the browser harness. Five terminal
 cases passed, including alternate-screen and mouse-mode input.
+
+### Paseo Bun 0.20.1-bun.8 terminal swipe tracking
+
+The terminal now attaches its swipe listener only during a candidate gesture.
+A recognized horizontal swipe, a vertical gesture, or pointer end removes
+the listener. Each move in the recognition window computes its horizontal
+and vertical distance once.
+
+Six focused Chromium cases passed, including new left and right swipes that
+move Explorer and the sidebar into the viewport. The four matched vertical
+scenarios recorded 98 terminal pointer-move samples per run. Their p95
+next-frame timing was 33.3 ms before and 33.0 ms after, with no established
+browser-level improvement from this single comparison.
