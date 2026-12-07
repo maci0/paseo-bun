@@ -2642,3 +2642,18 @@ Run `bun --tsconfig-override paseo/packages/app/tsconfig.json
 benchmarks/diff-viewport-cache.ts 1000000 5 - --collapsed-model`. For a
 baseline, place the previous model module beside the current one and pass
 its absolute path in place of `-`.
+
+### Revision 109 collapsed diff viewport reuse
+
+Five viewport changes on a fully collapsed million-file diff went from
+1,281 ms and five model rebuilds to 0.22 ms and no rebuilds. One hundred
+viewport changes took 0.46 ms with the initial model retained. The desktop
+and web cache can reuse that model because it contains no body rows to
+materialize. A file, collapse selection, typography, or review geometry
+change can still invalidate the model.
+
+The initial model is built before timing within a 4 GiB, swap-disabled
+scope. Run `bun --tsconfig-override paseo/packages/app/tsconfig.json
+benchmarks/diff-viewport-cache.ts 1000000 5 - --collapsed-viewport`, or
+supply the previous workspace cache module in place of `-`. These timings
+are model-cache calls and exclude painting.

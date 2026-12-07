@@ -7,6 +7,7 @@ const count = Number(process.argv[2] ?? 1_000_000);
 const rounds = Number(process.argv[3] ?? 20);
 const baseline = process.argv[4] === "-" ? undefined : process.argv[4];
 const collapsedModel = process.argv[5] === "--collapsed-model";
+const collapsedViewport = process.argv[5] === "--collapsed-viewport";
 assert(Number.isSafeInteger(count) && count > 0);
 assert(Number.isSafeInteger(rounds) && rounds > 0);
 const paths = new Set<string>();
@@ -69,20 +70,28 @@ if (collapsedModel) {
     assert.equal(previous.files.length, count);
     assert.equal(previous.files.at(-1)?.isCollapsed, true);
   }
-  console.log({ count, rounds, wallMs: performance.now() - start });
+  const wallMs = performance.now() - start;
+  if (collapsedViewport) assert.equal(reused, baseline ? 0 : rounds);
+  console.log({ count, rounds, reused, wallMs });
 } else {
   const createCache = baseline
     ? ((await import(baseline))
         .createDiffDocumentWorkspaceCache as typeof createDiffDocumentWorkspaceCache)
     : createDiffDocumentWorkspaceCache;
   const cache = createCache();
+  if (collapsedViewport) input.files = Array.from(paths, (path) => ({ ...input.files[0]!, path }));
+  const first = cache.buildModel(input);
   const start = performance.now();
+  let reused = 0;
   for (let round = 0; round < rounds; round++) {
     const model = cache.buildModel({
       ...input,
       materializationWindow: { top: round * 100, height: 400 },
     });
     assert.equal(model.files[0]?.isCollapsed, true);
+    if (model === first) reused++;
   }
-  console.log({ count, rounds, wallMs: performance.now() - start });
+  const wallMs = performance.now() - start;
+  if (collapsedViewport) assert.equal(reused, baseline ? 0 : rounds);
+  console.log({ count, rounds, reused, wallMs });
 }
