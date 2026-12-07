@@ -1832,3 +1832,21 @@ Both four-case capped Chromium batches passed, including provider
 retry, import pagination, and New Workspace dictation checks. Six
 previously unrecorded cases brought browser recording coverage to 1,219
 of 1,353 scenarios.
+
+## Cold Import Session catalog lookup
+
+The daemon reads only active stored agents and looks up live agent
+records by ID to detect archived sessions still loaded in memory.
+An archived provider session remains eligible for reimport. Switch
+history and native-handle deduplication still use active records.
+
+On a cold SQLite fixture with 100,000 records and 32 active agents,
+listing fell from 392.91 ms to 2.60 ms in a single sample per version.
+Child peak RSS fell from 277,788 to 157,800 KiB. At one million rows
+with the same active set, the new run took 2.66 ms under the 3 GiB
+cap. Both variants requested 84 provider rows after counting the 64
+active current and previous handles. The benchmark excludes external
+provider listing and UI rendering. All 27 targeted server tests passed.
+
+Four additional capped Chromium workspace and terminal cases passed,
+bringing combined browser recording coverage to 1,223 of 1,353.

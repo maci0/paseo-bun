@@ -20,6 +20,10 @@ const count = Number(process.argv[2] ?? 100_000);
 if (!Number.isSafeInteger(count) || count < 1) throw new Error("Expected a positive agent count");
 const mostlyArchived = process.argv.includes("--mostly-archived");
 const providerHandles = process.argv.includes("--provider-handles");
+const importList = process.argv.includes("--import-list");
+const importBaseline = process.argv
+  .find((arg) => arg.startsWith("--import-baseline="))
+  ?.slice("--import-baseline=".length);
 const executionLookup = process.argv.includes("--execution-lookup");
 const executionOwner = {
   kind: "daemon",
@@ -68,6 +72,45 @@ async function reopen(directory: string) {
     const catalog = new SqliteAgentCatalog(database);
     const storage = new AgentStorage(join(directory, "agents"), logger, catalog);
     await storage.initialize();
+    if (importList) {
+      const { listImportableProviderSessions: list } = (
+        importBaseline
+          ? await import(importBaseline)
+          : await import("../paseo/packages/server/src/server/agent/import-sessions.ts")
+      ) as typeof import("../paseo/packages/server/src/server/agent/import-sessions.ts");
+      let listingLimit: number | undefined;
+      const started = performance.now();
+      const result = await list({
+        request: {
+          type: "fetch_recent_provider_sessions_request",
+          providers: ["codex"],
+          requestId: "bench",
+        },
+        agentStorage: storage,
+        agentManager: {
+          listAgents: () => [],
+          listImportableSessions: async (options) => {
+            listingLimit = options?.limit;
+            return { sessions: [], providerErrors: [] };
+          },
+        },
+        providerSnapshotManager: { getProviderLabel: () => "Codex" },
+      });
+      const importListWallMs = performance.now() - started;
+      const active = mostlyArchived ? Math.min(count, 32) : Math.ceil(count / 4);
+      if (listingLimit !== 20 + (providerHandles ? active * 2 : 0) || result.entries.length !== 0) {
+        throw new Error("Unexpected imported-session deduplication result");
+      }
+      console.log(
+        JSON.stringify({
+          count,
+          importListWallMs,
+          listingLimit,
+          peakRssKiB: process.resourceUsage().maxRSS,
+        }),
+      );
+      return;
+    }
     const reopenWallMs = performance.now() - start;
     const cpu = process.cpuUsage(usage);
     const peakRssKiB = process.resourceUsage().maxRSS;
@@ -191,6 +234,8 @@ if (process.argv[3] === "--reopen" && process.argv[4]) {
         ...(providerHandles ? ["--provider-handles"] : []),
         ...(executionLookup ? ["--execution-lookup"] : []),
         ...(sparseWorkspaceRequest ? ["--sparse-workspace-request"] : []),
+        ...(importList ? ["--import-list"] : []),
+        ...(importBaseline ? [`--import-baseline=${importBaseline}`] : []),
       ],
       { encoding: "utf8" },
     );

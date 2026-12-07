@@ -483,3 +483,9 @@ Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/import-
 to benchmark deduplication and ordering across four synthetic provider
 pages. Pass the previous view-model module as the second argument to
 compare the exact entry order and timings.
+
+Run `bun benchmarks/agent-catalog.ts 1000000 --mostly-archived --provider-handles --import-list`
+for a cold Import Session listing backed by SQLite. A provider stub
+isolates catalog work. Add `--import-baseline=/absolute/path/to/module.ts`
+to run a previous implementation. Put that module beside
+`import-sessions.ts` so its relative imports resolve.
