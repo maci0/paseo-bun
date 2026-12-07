@@ -2914,3 +2914,17 @@ Four Chromium drag cases and eight resize unit tests passed.
 
 Run `bun benchmarks/resize-handle-previews.ts 100000000` and repeat with
 `--moving` for the in-range case.
+
+### Paseo Bun 0.20.1-bun.7 terminal touch focus
+
+The terminal now attaches a passive move listener only while a primary touch
+can become a tap. It detaches at the drag threshold, on release or cancel,
+or when the terminal stream changes. Mouse moves and sustained drags no
+longer enter the React tap-to-focus handler.
+
+Across four matched Chromium touch scenarios, 98 terminal pointer moves per
+run had p95 dispatch of 39.4 ms before and 32.8 ms after. The p95 next-frame
+measurement was 40.7 ms before and 33.3 ms after. Both runs used one browser
+worker, a development Metro bundle, and a 7 GiB cap with swap disabled.
+This is one before-and-after run of the browser harness. Five terminal
+cases passed, including alternate-screen and mouse-mode input.
