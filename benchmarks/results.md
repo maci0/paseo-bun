@@ -1908,3 +1908,14 @@ fixture began reading all archives written by npm 12.
 Seven more Chromium plugin scenarios passed, including npm installs at
 390 px and 1,280 px and a reload held past its former request deadline.
 The combined inventory now has recordings for 1,248 of 1,353 scenarios.
+
+## File-panel path parsing
+
+The resolver extracts the filename and extension once for each open.
+In five samples of 1,000 lookups against 128 candidates, median
+resolution time fell from 41.01 ms to 1.91 ms. The fixture checks the
+selected panel and extension key for both Unix and mixed Windows paths.
+At 10,000 candidates and 10,000 opens, the new version took 1.55 s
+median for 100 million candidate checks per sample under a 512 MiB
+memory cap. These measurements cover panel selection before file reads
+and rendering. All 26 resolver and catalog tests passed.

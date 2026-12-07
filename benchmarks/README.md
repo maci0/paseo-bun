@@ -382,6 +382,11 @@ of weak fuzzy file matches followed by an exact match. An optional second
 argument points to a baseline copy of `directory-suggestions.ts` beside
 the production module. The benchmark verifies identical ordered results.
 
+Run `bun benchmarks/file-panel-resolution.ts 128 1000` for file panel
+lookups against 128 candidates. Pass `10000 10000` for 100 million
+candidate checks per sample. An optional third argument points to a
+baseline copy of `file-panels/resolve.ts`.
+
 To recover an interrupted sweep, pass `--test-list` after the inventory
 argument. It emits only unrecorded or interrupted scenarios in Playwright
 test-list format.
