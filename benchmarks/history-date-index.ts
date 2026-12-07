@@ -23,7 +23,7 @@ const rows = new Proxy({ length: count } as ArrayLike<{ lastActivityAt: Date; id
 });
 
 const start = performance.now();
-const index = indexHistoryDateRows(rows, now);
+const index = indexHistoryDateRows({ length: rows.length, getRow: (row) => rows[row] }, now);
 const wallMs = performance.now() - start;
 const boundaryReads = reads;
 assert.equal(index.length, count + dates.length);

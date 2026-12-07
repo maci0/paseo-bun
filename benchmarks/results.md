@@ -2976,3 +2976,23 @@ not establish a browser-level speedup. Nineteen unit tests and five
 History browser cases passed.
 
 Run `bun benchmarks/history-date-index.ts 100000000 --baseline`.
+
+### Paseo Bun 0.20.1-bun.11 chronological History page index
+
+History now indexes non-overlapping chronological pages without flattening
+or sorting their conversations. The virtual list reads rows from their
+original pages and applies current host labels on access. Overlapping page
+ranges still use a stable sort with the same tie order.
+
+In a generated fixture with 200 rows per page, one million rows took
+1.8 ms to index and 9,998 row reads. The earlier flatten-and-sort model
+took 78 ms and one million row reads. The 100-million-row fixture indexed
+500,000 pages in 61 ms with 999,998 boundary reads and verified row access
+across the page boundary. Both runs used a 512 MiB scope with swap disabled.
+The timer excludes fixture setup, network delivery, and rendering. The
+fixture creates rows on access, so this does not measure the memory needed
+to retain 100 million real session records.
+
+Twenty-one unit tests and five Chromium History cases passed. Run
+`bun benchmarks/history-page-rows.ts 1000000 --baseline` or
+`bun benchmarks/history-page-rows.ts 100000000`.
