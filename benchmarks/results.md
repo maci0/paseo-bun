@@ -2609,3 +2609,22 @@ swap-disabled benchmark models the toolbar's reference dependencies, and
 excludes diff sharing, tree construction, and paint. Run
 `bun benchmarks/diff-toolbar.ts 1000000 20 --baseline` and repeat without
 `--baseline`.
+
+### Revision 107 diff viewport cache
+
+The viewport cache no longer sorts every collapsed path and serializes it
+into a key on scroll. It compares the immutable set reference first, then
+uses membership for distinct sets. Exact cache hits also reuse an unchanged
+source file array without checking each file reference.
+
+In a fixture with one live file and saved collapse paths from previous
+diffs, 20 viewport positions with one million saved paths took 1.41 s before
+and 1.02 ms after within a 3 GiB cap. Five positions with ten million saved
+paths took 5.27 s before and 0.69 ms after within a 4 GiB cap. Both caps
+disabled swap. These timings cover calls to the model cache after creating
+the saved set, and exclude drawing and large live-file model construction.
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json
+benchmarks/diff-viewport-cache.ts 1000000 20`. To compare a baseline, save
+the previous workspace cache module beside the current one and pass its
+absolute path as the third argument.
