@@ -2267,3 +2267,30 @@ The terminal controller and manager suites passed 141 tests with one
 skip. The production project removal retry passed. The latest browser
 ledger has 1,296 passes, 55 failures, one skip, and 106,344 next-frame
 timings.
+
+## Legacy subscription registration and release
+
+Legacy delivery indexes subscriptions by slot on each source. A new
+subscription checks only owners of the slot it replaces. Releasing a
+legacy slot also looks it up directly. Pending and failed teardowns
+remain registered so disconnect and close can report their outcome.
+
+| Legacy subscriptions | Register before | Register after | Release before | Release after |
+| ---: | ---: | ---: | ---: | ---: |
+| 20,000 | 565.25 ms | 15.20 ms | 1,193.23 ms | 32.09 ms |
+| 250,000 | — | 262.43 ms | — | 476.78 ms |
+| 1,000,000 | — | 1,314.53 ms | — | 2,223.47 ms |
+
+The benchmark registers distinct slots on a single legacy source and
+releases them in reverse order. It uses real delivery lifecycle code
+without network sends or terminal processes. The million-subscription
+run used a 3 GiB scope with swap disabled.
+
+```sh
+bun benchmarks/legacy-subscriptions.ts 20000
+bun benchmarks/legacy-subscriptions.ts 1000000
+```
+
+All 44 owned-delivery and terminal-controller tests passed. The production
+launch-target memory retry passed. The browser ledger now has 1,297
+passes, 54 failures, one skip, and 106,516 next-frame timings.
