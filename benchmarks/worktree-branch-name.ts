@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runGitCommand } from "../paseo/packages/server/src/utils/run-git-command.ts";
+import { resolveBaseRefInput } from "../paseo/packages/server/src/utils/worktree-base-ref.ts";
 import { resolveUniqueLocalBranchName } from "../paseo/packages/server/src/utils/worktree.ts";
 
 const count = Number(process.argv[2] ?? 1_000_000);
@@ -41,9 +42,30 @@ try {
   writer.write(`${oid} refs/heads/z-target/child\n`);
   await writer.end();
   const before = performance.now();
-  assert.equal(await resolveUniqueLocalBranchName(cwd, "z-target"), "z-target-1");
+  const exactBase = process.argv.includes("--exact-base");
+  const target = "refs/heads/z-target/child";
+  if (exactBase) {
+    assert.equal(await resolveBaseRefInput(cwd, target), target);
+  } else {
+    assert.equal(await resolveUniqueLocalBranchName(cwd, "z-target"), "z-target-1");
+  }
   const wallMs = performance.now() - before;
-  const baseline = process.argv.includes("--baseline") ? await measureOriginalListing(cwd) : null;
+  let baseline = null;
+  if (process.argv.includes("--baseline")) {
+    if (exactBase) {
+      const started = performance.now();
+      const resolved = await resolveBaseRefInput(cwd, "z-target/child").catch((error: unknown) => {
+        if (!(error instanceof Error) || error.message !== "Base branch not found: z-target/child") {
+          throw error;
+        }
+        return null;
+      });
+      if (resolved !== null) assert.equal(resolved, target);
+      baseline = { wallMs: performance.now() - started, resolved };
+    } else {
+      baseline = await measureOriginalListing(cwd);
+    }
+  }
   console.log(JSON.stringify({ count, packedBytes: file.size, wallMs, baseline }));
 } finally {
   rmSync(cwd, { recursive: true, force: true });

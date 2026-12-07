@@ -2812,3 +2812,16 @@ The divider-tracking browser cases passed. Across 162 pointer moves per run,
 p95 dispatch was 12.5 ms in the earlier recording and 13.6 ms after this change.
 The p95 next-frame measurement was 16.3 ms and 17.3 ms respectively.
 These single runs show no browser-level latency improvement.
+
+### Revision 119 qualified worktree base refs
+
+Explicit local and remote-tracking branch refs now use one exact Git lookup.
+At one million packed refs the lookup returned the requested branch in 6.1 ms.
+The listing-based path, exercised with the equivalent unqualified name,
+took 2.13 s and missed the branch near the end of the truncated output.
+At 100 million packed refs (7.70 GB), the exact lookup found the target in
+10.5 ms. Fixture generation and worktree creation were outside the timer.
+Both runs used a 3 GiB scope with swap disabled.
+
+Run `bun benchmarks/worktree-branch-name.ts 1000000 --exact-base --baseline`
+and `bun benchmarks/worktree-branch-name.ts 100000000 --exact-base`.
