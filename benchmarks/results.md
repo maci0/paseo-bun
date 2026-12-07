@@ -548,6 +548,12 @@ took 739.32 s wall and 662.42 s Bun CPU. The closed source database used
 fixture creation with streamed assistant chunks. It excludes indexing and
 search.
 
+With 32-page transactions, indexing the 20 million projected messages in
+that fixture took 696.60 s wall and 275.66 s Bun CPU. The index used 2.09 GiB.
+Median queries took 5.41 ms for the common first page, 0.121 ms for a miss,
+318.63 ms for the rare final-turn hit, and 2.62 ms from the deep cursor.
+All queries validated their results through the existing history matcher.
+
 On the same varied fixture, committing 32 source pages per transaction
 reduced build time from 59.35 to 28.48 s wall and from 10.17 to 7.24 s Bun
 CPU. Index size moved from 106.38 to 107.11 MiB. All four search cases
