@@ -36,6 +36,7 @@ bun benchmarks/agent-directory.ts 10000000 1
 bun benchmarks/conversation-pages.ts
 bun benchmarks/conversation-pages.ts 10000000 --ordered
 bun benchmarks/conversation-pages.ts 10000000 --bounded
+bun benchmarks/conversation-pages.ts 10000000 --prefix
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.ts
 ```
 

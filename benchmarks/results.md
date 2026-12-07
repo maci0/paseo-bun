@@ -454,3 +454,15 @@ measures discovery and excludes ranking, storage I/O, and wire responses.
 The distinct-workspace workload still made ten million lookups. Peak
 concurrent requests fell from ten million to 256. The shared-workspace
 workload made one lookup in both runs.
+
+The conversation endpoint now tries a bounded prefix for large single-key
+pages without text search. If candidates fail placement or request filters
+and exhaust the prefix, it continues in full cursor order without repeating
+candidates. The regression test exhausts the prefix with missing placements
+and checks both pages.
+
+An isolated ten-million-candidate ranking run using the endpoint's 402-row
+prefix returned the newest 201 candidates in 1.55 s wall and 1.53 s Bun CPU,
+versus 2.12 s wall and 2.26 s Bun CPU for the all-candidate heap. Peak RSS
+was 1.64 versus 3.61 GiB, including fixture allocation. The run isolates
+candidate ranking with no rejections and excludes the daemon and wire.
