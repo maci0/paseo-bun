@@ -2364,3 +2364,29 @@ The production live-workspace-pin retry passed. The browser ledger now
 has 1,300 passes, 51 failures, one skip, and 106,613 next-frame timings.
 
 All 56 owned-subscription tests passed, including the daemon suite.
+
+## Changes tree selection updates
+
+The Changes rail and compact Jump to file sheet subscribe to selection
+by path. Selecting a file updates its row and the previously selected
+row. Diff scroll requests use separate props and keep the tree's action
+configuration stable.
+
+With 10,000 simulated mounted rows and 20,000 selection changes, the
+notification benchmark fell from 200 million callbacks in a broadcast
+model to 39,999 keyed callbacks, or 428.79 ms versus 1.31 ms. The
+one-million-listener fixture completed 100 million changes in 11.45 s
+under a 1 GiB cap, with a 584 MiB peak. The fixture uses the actual
+selection store and synthetic listeners without rendering React rows.
+
+```sh
+bun benchmarks/changed-file-selection.ts 10000 20000 --broadcast
+bun benchmarks/changed-file-selection.ts 10000 20000
+bun benchmarks/changed-file-selection.ts 1000000 100000000
+```
+
+Production browser checks passed for tree selection and diff focus,
+compact Jump to file, and contextual file actions. The context-menu
+check waits for the anchored position before checking its coordinates.
+The click-to-next-frame samples in these runs were too sparse to establish
+an end-to-end speedup.
