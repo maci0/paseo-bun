@@ -1,0 +1,66 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { listComparison } from "../paseo/packages/server/src/server/diff/git.ts";
+
+for (const count of [12, 120, 480]) {
+  const cwd = mkdtempSync(join(tmpdir(), "paseo-change-load-"));
+  try {
+    const git = (...args: string[]) => execFileSync("git", args, { cwd, stdio: "ignore" });
+    git("init", "-q");
+    const writeFiles = (line: string) => {
+      for (let index = 0; index < count; index++) {
+        writeFileSync(join(cwd, `file-${index}.ts`), `export const n = ${index};\n${line}\n`);
+      }
+    };
+    writeFiles("export const label = 'before';");
+    git("add", ".");
+    git(
+      "-c",
+      "user.name=Benchmark",
+      "-c",
+      "user.email=benchmark@example.invalid",
+      "commit",
+      "-qm",
+      "fixture",
+    );
+    writeFiles("export const label = 'after';");
+
+    const compare = {
+      cwd,
+      base: { kind: "rev", rev: "HEAD" },
+      head: { kind: "worktree" },
+    } as const;
+    const times: number[] = [];
+    const cpu: number[] = [];
+    for (let i = 0; i <= 9; i++) {
+      const started = performance.now();
+      const usage = process.cpuUsage();
+      const result = await listComparison(compare);
+      try {
+        if (result.files.length !== count) throw new Error("Incomplete file list");
+        const selected = result.files[0];
+        if (!selected) throw new Error("Missing selected file");
+        result.selectBodies(new Set([selected.entry.path]));
+        const body = await result.read(selected);
+        if (body.kind !== "ready" || body.bytes <= 0) throw new Error("Missing selected diff body");
+      } finally {
+        await result.close();
+      }
+      if (i === 0) continue;
+      times.push(performance.now() - started);
+      const used = process.cpuUsage(usage);
+      cpu.push((used.user + used.system) / 1000);
+    }
+    console.log(
+      JSON.stringify({
+        count,
+        wallMs: times.sort((a, b) => a - b)[4],
+        processCpuMs: cpu.sort((a, b) => a - b)[4],
+      }),
+    );
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+}

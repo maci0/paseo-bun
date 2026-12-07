@@ -1,0 +1,25 @@
+# Performance workloads
+
+Run these from the distribution root after initializing the `paseo/` submodule
+and installing, patching, and building its dependencies. The [build guide](../docs/bun.md)
+has the setup commands. Run one workload at a time and use the same Bun version,
+machine, and sample sizes when comparing two source pins.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/history.ts
+bun benchmarks/worktrees.ts
+bun benchmarks/changes.ts
+```
+
+- History hydrates a canonical transcript with prompts, tool calls, and replies.
+  It accepts optional turn counts, for example `benchmarks/history.ts 100 1000 5000`.
+- Worktrees lists 12, 120, and 480 real Git worktrees through both daemon worktree
+  listing paths.
+- Changes lists changes and opens one diff body from repositories with 12, 120,
+  and 480 modified files.
+
+Each workload validates the result and reports median wall time and benchmark
+process CPU time from nine samples after one warm-up. Wall time includes Git
+subprocesses. CPU time excludes them. Fixture creation is outside the timed
+work. The Git fixtures use temporary directories and the workloads require
+neither a running daemon nor a browser.
