@@ -50,7 +50,8 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   scopes deep, and 3,000 unrelated scopes. The workload checks which scopes
   survive and reports opening and completion separately. Pass `--after`
   to model a provider that reports the last retained prompt instead of the
-  first removed prompt.
+  first removed prompt. Add `--upgrade-indexes` to seed an older disk database
+  and time opening it with the current prompt indexes.
 - Chat find measures first reveal and counts page requests against a synthetic
   million-hit response. The timing starts after the input debounce.
 - Changes lists changes and opens one diff body from repositories with 12, 120,
@@ -88,7 +89,7 @@ bun benchmarks/sqlite-history.ts 1000000
 bun benchmarks/prompt-outline.ts 1000000
 bun benchmarks/history-rewind.ts 1000000 --samples=1
 bun benchmarks/history-rewind.ts 1000000 --full --samples=1
-bun benchmarks/history-rewind.ts 1000000 --after --samples=1
+bun benchmarks/history-rewind.ts 1000000 --after --upgrade-indexes --samples=1
 bun benchmarks/sqlite-history.ts 1000000 --live-append
 ```
 

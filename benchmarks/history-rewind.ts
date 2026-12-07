@@ -18,12 +18,15 @@ const counts = args
     (arg) =>
       arg !== "--full" &&
       arg !== "--after" &&
+      arg !== "--upgrade-indexes" &&
       !arg.startsWith("--children=") &&
       !arg.startsWith("--samples="),
   )
   .map(Number);
 const children = Number(args.find((arg) => arg.startsWith("--children="))?.split("=")[1] ?? 0);
 const after = args.includes("--after");
+const upgrade = args.includes("--upgrade-indexes");
+const legacySchema = { ...timelineSchema, migrations: timelineSchema.migrations.slice(0, 2) };
 const full = args.includes("--full") || after || children > 0;
 if (!Number.isSafeInteger(children) || children < 0)
   throw new Error("Expected a nonnegative child count");
@@ -46,6 +49,7 @@ function appendTurn(entries: TimelineEntry[], turn: number, identifyPrompt = fal
         text: "prompt",
         ...(identifyPrompt ? { messageId: turnId } : {}),
       },
+      ...(after ? { providerMessageId: `provider-${turnId}` } : {}),
       turnId,
       timestamp,
     },
@@ -56,7 +60,7 @@ function appendTurn(entries: TimelineEntry[], turn: number, identifyPrompt = fal
 
 for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
   if (!Number.isSafeInteger(turns) || turns < 2) throw new Error("Expected at least two turns");
-  const disk = turns >= 1_000_000;
+  const disk = upgrade || turns >= 1_000_000;
   const first: TimelineEntry[] = [];
   const last: TimelineEntry[] = [];
   appendTurn(first, 0);
@@ -65,17 +69,21 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
   const cpu: number[] = [];
   const beginTimes: number[] = [];
   const beginCpu: number[] = [];
+  const upgradeTimes: number[] = [];
+  const upgradeCpu: number[] = [];
   const keptTurns = full ? turns - 1 : Math.floor(turns / 10);
   const retireFromSeq = keptTurns * 3 + 1;
   for (let run = 0; run <= samples; run++) {
     const directory = disk ? mkdtempSync(join(tmpdir(), "paseo-rewind-")) : undefined;
-    const database = openDaemonDatabase({
-      path: directory ? join(directory, "timeline.sqlite") : ":memory:",
-      modules: [timelineSchema],
-      logger: pino({ level: "silent" }),
+    const path = directory ? join(directory, "timeline.sqlite") : ":memory:";
+    const logger = pino({ level: "silent" });
+    let database = openDaemonDatabase({
+      path,
+      modules: [upgrade ? legacySchema : timelineSchema],
+      logger,
     });
     try {
-      const backend = new SqliteTimelineBackend(database);
+      let backend = new SqliteTimelineBackend(database);
       const scope = { agentId: "rewind" };
       backend.create(scope, {});
       for (let start = 0; start < turns; start += 1_000) {
@@ -84,6 +92,19 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
           appendTurn(entries, turn, full);
         }
         backend.append(scope, entries);
+      }
+      if (upgrade) {
+        database.close();
+        const used = process.cpuUsage();
+        const started = performance.now();
+        database = openDaemonDatabase({ path, modules: [timelineSchema], logger });
+        const elapsed = performance.now() - started;
+        const consumed = process.cpuUsage(used);
+        if (run !== 0) {
+          upgradeTimes.push(elapsed);
+          upgradeCpu.push((consumed.user + consumed.system) / 1000);
+        }
+        backend = new SqliteTimelineBackend(database);
       }
       const timeline = new AgentTimeline(backend);
       if (children > 0) {
@@ -130,7 +151,7 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
           scope,
           intent.id,
           after
-            ? { kind: "after", retainedMessageId: String(keptTurns - 1) }
+            ? { kind: "after", retainedMessageId: `provider-${keptTurns - 1}` }
             : { kind: "at_target" },
         );
       }
@@ -178,6 +199,12 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
             childScopes: children * 3,
             beginWallMs: median(beginTimes),
             beginProcessCpuMs: median(beginCpu),
+          }
+        : {}),
+      ...(upgrade
+        ? {
+            upgradeWallMs: median(upgradeTimes),
+            upgradeProcessCpuMs: median(upgradeCpu),
           }
         : {}),
       retiredTurns: turns - keptTurns,
