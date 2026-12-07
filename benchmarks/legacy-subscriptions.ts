@@ -4,6 +4,7 @@ import { SessionDelivery } from "../paseo/packages/server/src/server/session/own
 const count = Number(process.argv[2] ?? 20_000);
 assert(Number.isSafeInteger(count) && count > 0);
 const baseline = process.argv[3];
+const byAlias = process.argv[4] === "--alias";
 const Delivery = baseline
   ? ((await import(baseline)).SessionDelivery as typeof SessionDelivery)
   : SessionDelivery;
@@ -16,7 +17,7 @@ await delivery.request(source, { type: "ping" }, async () => {
   for (let index = 0; index < count; index++) {
     delivery.begin(
       "terminal",
-      undefined,
+      byAlias ? String(index) : undefined,
       () => {
         released++;
       },
@@ -27,7 +28,8 @@ await delivery.request(source, { type: "ping" }, async () => {
 const registered = performance.now();
 await delivery.request(source, { type: "ping" }, async () => {
   for (let index = count - 1; index >= 0; index--) {
-    await delivery.releaseLegacySlot(String(index));
+    if (byAlias) await delivery.release(String(index));
+    else await delivery.releaseLegacySlot(String(index));
   }
 });
 const releasedAt = performance.now();

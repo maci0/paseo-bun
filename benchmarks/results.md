@@ -2294,3 +2294,26 @@ bun benchmarks/legacy-subscriptions.ts 1000000
 All 44 owned-delivery and terminal-controller tests passed. The production
 launch-target memory retry passed. The browser ledger now has 1,297
 passes, 54 failures, one skip, and 106,516 next-frame timings.
+
+## Releasing legacy subscriptions by response ID
+
+Legacy response aliases are indexed per source. Release by a server
+subscription ID still takes precedence, and duplicate aliases preserve
+registration order. Failed teardown stays registered for close to report.
+
+For 20,000 client-assigned aliases, release time fell from 1,213.80 ms
+to 35.49 ms. Registration rose from 17.49 ms to 21.29 ms. One million
+aliased registrations and releases took 1.69 s and 2.28 s respectively,
+peaking at 3 GiB in a 4 GiB scope. The fixture excludes network delivery
+and terminal processes.
+
+```sh
+bun benchmarks/legacy-subscriptions.ts 20000 '' --alias
+bun benchmarks/legacy-subscriptions.ts 1000000 '' --alias
+```
+
+All 45 targeted tests passed. The host restart browser scenario passed
+after the fixture waited for the Help menu's version text. It verified
+the new daemon version in both the host page and Help menu without
+reloading the page. The browser ledger now has 1,298 passes, 53 failures,
+one skip, and 106,583 next-frame timings.
