@@ -946,3 +946,11 @@ run with attributes took 39.26 ms. Each timing is a single sample, and the
 difference between the runs is not a measured effect of enabling attributes.
 The fixture exercises path lookup and patch rendering without materializing
 an entire change list or writing 100 million physical files.
+
+For a non-root commit, opening one modified file among one million changed
+paths fell from 14.94 s to 14.22 ms. With 100 million changed paths, the
+new path took 19.26 ms. The fixture uses shared Git trees and two commits
+with different blob contents at every path. These are single-sample timings.
+Ordinary modifications now use a literal pathspec for the change list and
+reuse the resolved commit and parent. Additions, deletions, and type changes
+can still take the full comparison path to preserve rename detection.

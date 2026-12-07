@@ -23,18 +23,31 @@ try {
   if (process.argv.includes("--attributes")) {
     writeFileSync(`${root}/.gitattributes`, "*.txt diff text working-tree-encoding=UTF-8\n");
   }
-  const blob = git(["hash-object", "-w", "--stdin"], "example\n");
-  const subtree = git(
-    ["mktree"],
-    Array.from({ length: perGroup }, (_, index) => `100644 blob ${blob}\tfile-${index}.txt\n`).join(
-      "",
-    ),
-  );
-  const headTree = git(
-    ["mktree"],
-    Array.from({ length: groups }, (_, index) => `040000 tree ${subtree}\tdir-${index}\n`).join(""),
-  );
-  const head = git(["commit-tree", headTree, "-m", "Benchmark"]);
+  const withParent = process.argv.includes("--parent");
+  function makeTree(content: string): string {
+    const blob = git(["hash-object", "-w", "--stdin"], content);
+    const subtree = git(
+      ["mktree"],
+      Array.from(
+        { length: perGroup },
+        (_, index) => `100644 blob ${blob}\tfile-${index}.txt\n`,
+      ).join(""),
+    );
+    return git(
+      ["mktree"],
+      Array.from({ length: groups }, (_, index) => `040000 tree ${subtree}\tdir-${index}\n`).join(
+        "",
+      ),
+    );
+  }
+  const parent = withParent ? git(["commit-tree", makeTree("before\n"), "-m", "Parent"]) : null;
+  const head = git([
+    "commit-tree",
+    makeTree("example\n"),
+    ...(parent ? ["-p", parent] : []),
+    "-m",
+    "Benchmark",
+  ]);
   if (fileOnly) {
     const subscriptions = new DiffSubscriptions({
       requestWorkingTreeWatch() {
@@ -44,10 +57,15 @@ try {
     const path = `dir-${groups - 1}/file-${perGroup - 1}.txt`;
     const started = performance.now();
     const file = await subscriptions.readCommitFile({ cwd: root, sha: head, path });
-    if (file?.path !== path || file.additions !== 1 || file.hunks.length !== 1) {
+    if (
+      file?.path !== path ||
+      file.additions !== 1 ||
+      file.deletions !== Number(withParent) ||
+      file.hunks.length !== 1
+    ) {
       throw new Error("Expected the requested root-commit patch");
     }
-    console.log(JSON.stringify({ count, fileWallMs: performance.now() - started }));
+    console.log(JSON.stringify({ count, withParent, fileWallMs: performance.now() - started }));
   } else {
     const used = process.cpuUsage();
     const started = performance.now();
