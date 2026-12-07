@@ -1288,3 +1288,41 @@ covered project-picker entry and retaining the selected project across hosts.
 The comparison uses synthetic options and excludes real icon response time.
 Search still reads the full option catalog. Native and compact pickers
 still mount their ordinary lists.
+
+## Refining a combobox query
+
+With one million options, the Bun benchmark measured the following median
+scoring and sorting times. It uses four measured runs after warmup and
+asserts that both implementations return identical ordered option IDs.
+The comparison uses the current protocol implementation for both versions.
+
+| Query | Matches | Previous | Updated |
+| --- | ---: | ---: | ---: |
+| release | 10,000 | 487.70 ms | 467.48 ms |
+| release 4 | 3,439 | 503.05 ms | 8.34 ms |
+| release 41 | 523 | 522.54 ms | 3.15 ms |
+| release 415 | 37 | 511.01 ms | 0.40 ms |
+
+An appended query scores the previous matches and tokenizes the query once.
+Deleting or replacing a query, or changing the option array, can require
+scanning the full catalog. These timings exclude rendering and input dispatch.
+
+## Browser action sweep checkpoint
+
+A production Chromium checkpoint recorded 761 of 1,353 scenarios, with
+53,495 trusted events and 53,147 next-frame samples across 13,042 groups.
+The report flagged 592 unrecorded scenarios, 51 failed scenarios, 10 with
+no trusted event, and eight with events but no next-frame timing.
+
+Among clicks with at least five samples, these groups had the highest
+next-frame p95 at this checkpoint.
+
+| Action | Scenario file | Samples | Next-frame p95 |
+| --- | --- | ---: | ---: |
+| Open New Workspace | new-workspace-entry.spec.ts | 8 | 300.7 ms |
+| Open new Agent tab | creation-idempotency.spec.ts | 9 | 288.8 ms |
+| Select a file in the explorer | file-editing.spec.ts | 15 | 284.6 ms |
+
+Each group needs an isolated repeat with a visible outcome assertion.
+Results include samples from failed scenarios and can reflect contention
+during the sweep.

@@ -313,7 +313,7 @@ bun benchmarks/ui-actions.ts /tmp/paseo-ui-actions /tmp/paseo-ui-inventory.json 
   > /tmp/paseo-ui-action-summary.json
 ```
 
-The summary lists missing, failed, and empty test recordings against the
+The summary counts missing, failed, empty, and untimed scenarios against the
 Playwright inventory. It groups latency samples by spec, event, and target
 test ID. Elements without a test ID fall back to role or tag and can share a
 bucket. Dispatch time measures from the DOM event timestamp to capture.
@@ -340,3 +340,8 @@ Run `bun benchmarks/combobox-options.ts 100000000` to check empty-query
 option preparation at scale. Run
 `bun benchmarks/combobox-options.ts 1000000 --legacy` to reproduce the
 former oversized argument call in the local benchmark.
+
+Run `bun benchmarks/combobox-search.ts 1000000` to measure search while
+refining a query. An optional second argument takes a baseline
+`combobox-options.ts` next to the current module for an ordered-results
+comparison.
