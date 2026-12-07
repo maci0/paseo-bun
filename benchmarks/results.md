@@ -323,3 +323,47 @@ After reopening, a title update took 0.033 ms wall at the median of nine
 samples after warm-up. An ancestor path lookup took 0.58 ms, an archive
 took 0.31 ms, and a label assignment took 2.95 ms. Each of those operations
 and the migration and recovery timings use one sample.
+
+## Revision 15 revision diffs and workspace pages
+
+The Git root-commit fixture listed paths with one combined raw and numstat
+stream. A separate process listed the same one-million-path fixture using
+revision 14. Both used Bun 1.4.5 and opened one patch after listing.
+
+| One-million-path Git listing | Wall | Bun CPU | Peak Bun RSS |
+| --- | ---: | ---: | ---: |
+| Revision 14 | 12.44 s | 3.87 s | 990.55 MiB |
+| Revision 15 | 10.82 s | 2.83 s | 840.55 MiB |
+
+At ten million paths, revision 15 listed the full root commit in 99.63 s
+wall and 23.80 s Bun CPU, with 8.53 GiB peak Bun RSS. The earlier release
+sample took 124.85 s wall and 42.96 s Bun CPU with 8.14 GiB peak Bun RSS.
+The ten-million figures are separate runs across revisions. RSS excludes
+Git children. A separate request for one patch from the ten-million-path
+root commit took 24.45 ms.
+
+The synthetic workspace fixture requests ten rows and checks the page
+order, lookahead and ten script reads. It runs the daemon directory service
+with an in-memory registry and stub descriptors and scripts. Each result
+uses the median of three samples after warm-up. Peak RSS includes fixture
+construction and all samples.
+
+| One-million-workspace page | Wall | Bun CPU | Peak Bun RSS |
+| --- | ---: | ---: | ---: |
+| Revision 14 | 2.06 s | 2.45 s | 3.46 GiB |
+| Revision 15 | 1.21 s | 1.69 s | 2.68 GiB |
+
+At ten million workspaces, the revision 15 ten-row page took 14.35 s
+wall and 19.09 s Bun CPU, with 17.74 GiB peak RSS. The directory service
+still projects every candidate before ranking. The benchmark excludes
+storage loading, provider activity, Git and wire serialization.
+
+## Ten-million-worktree parser
+
+The worktree discovery harness fed ten million synthetic porcelain
+records through the production parser. The streamed run took 3.51 s
+wall and 8.25 s Bun CPU, with 3.98 GiB peak RSS. The buffered run took
+2.66 s wall and 4.07 s Bun CPU, with 4.75 GiB peak RSS. Both timings
+include generating the fixture chunks. The streamed fixture also
+converts each chunk to bytes for the production stdout callback.
+Neither sample runs Git or creates worktrees on disk.
