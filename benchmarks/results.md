@@ -2476,3 +2476,31 @@ All 41 targeted unit tests passed. Production browser scenarios passed
 for streamed changes, legacy comparisons, document and tree ordering,
 and the New agent tab transition retry. The browser ledger now has
 1,303 passes, 48 failures, one skip, and 106,679 next-frame timings.
+
+## Reusing streamed diff files on refresh
+
+The client matches a manifest entry to the previous file at the same
+position when their paths agree. It builds a path lookup only when
+positions differ. Inherited files with matching metadata reuse their
+file objects and hunks. Identical snapshots keep the previous files
+array, which lets the Changes tree retain its existing input.
+
+| Manifest | Refreshes | Before | After |
+| ---: | ---: | ---: | ---: |
+| 100,000 files | 5 | 104.67 ms | 34.00 ms |
+| 1,000,000 files | 5 | 2.89 s | 0.77 s |
+
+One hundred refreshes of a million-file manifest took 14.89 s at
+1.2 GiB peak memory under a 2 GiB cap. Each refresh supplied one changed
+body. Timing includes client manifest validation and assembly and
+excludes wire transport, the initial snapshot, and rendering.
+
+```sh
+bun benchmarks/diff-refresh.ts 1000000 5
+bun benchmarks/diff-refresh.ts 1000000 100
+```
+
+All ten client diff tests passed, including reorder, inherited metadata
+changes, and unchanged array identity. The two streamed Changes
+browser checks and the submitted draft retry passed. The browser
+ledger has 1,304 passes, 47 failures, one skip, and 106,731 next-frame timings.
