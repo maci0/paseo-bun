@@ -87,6 +87,9 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   Pass the same option when reopening that fixture with the scan benchmark.
   Pass a page count as the second argument to test larger index transactions.
   The default commits each page separately.
+  Pass `--maintenance` after the page count to use a deletable index and time
+  replacing a reply and retiring 90% of the indexed history. It checks that
+  replacements roll back and retired entries disappear from search.
   The index trial handles the fixture's plain ASCII messages and query terms
   of at least three characters.
 - Prompt outline builds and serializes all prompt previews with the daemon

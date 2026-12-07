@@ -13,6 +13,7 @@ import { SEARCH_SOURCE_PAGE_SIZE } from "../paseo/packages/server/src/server/age
 
 const fixture = process.argv[2];
 const pagesPerTransaction = Number(process.argv[3] ?? 1);
+const maintenance = process.argv[4] === "--maintenance";
 if (!fixture || !statSync(fixture).isFile()) {
   throw new Error("Expected a synthetic --search-fixture database path");
 }
@@ -46,7 +47,9 @@ try {
   const seedCpu = process.cpuUsage();
   const seedStart = performance.now();
   index.exec(
-    "CREATE VIRTUAL TABLE candidates USING fts5(text, content='', tokenize='trigram case_sensitive 1')",
+    "CREATE VIRTUAL TABLE candidates USING fts5(text, content='', " +
+      (maintenance ? "contentless_delete=1, " : "") +
+      "tokenize='trigram case_sensitive 1')",
   );
   const put = index.prepare("INSERT INTO candidates(rowid, text) VALUES (?, ?)");
   const fixtureText = variedText
@@ -79,6 +82,7 @@ try {
       turns,
       variedText,
       pagesPerTransaction,
+      maintenance,
       indexed,
       wallMs: seedWall,
       processCpuMs: (seededCpu.user + seededCpu.system) / 1000,
@@ -141,6 +145,38 @@ try {
       if (sample > 0) times.push(elapsed);
     }
     console.log(JSON.stringify({ kind, turns, wallMs: times.sort((a, b) => a - b)[1] }));
+  }
+  if (maintenance) {
+    const replace = index.prepare("INSERT OR REPLACE INTO candidates(rowid, text) VALUES (?, ?)");
+    const at = index.query("SELECT rowid FROM candidates WHERE candidates MATCH ? AND rowid = ?");
+    index.exec("SAVEPOINT edit_trial");
+    replace.run(3, "updated reply");
+    index.exec("ROLLBACK TO edit_trial; RELEASE edit_trial");
+    if (!at.get('"second"', 3) || at.get('"updated"', 3)) {
+      throw new Error("Index replacement did not roll back");
+    }
+
+    const editStart = performance.now();
+    replace.run(3, "updated reply");
+    const replacementMs = performance.now() - editStart;
+    if (at.get('"second"', 3) || !at.get('"updated"', 3)) {
+      throw new Error("An updated entry must replace its old terms");
+    }
+
+    const retainedTurns = Math.floor(turns / 10);
+    const through = retainedTurns * 3;
+    const rewindStart = performance.now();
+    const rewind = index.run("DELETE FROM candidates WHERE rowid > ?", through);
+    const rewindMs = performance.now() - rewindStart;
+    if (
+      rewind.changes !== (turns - retainedTurns) * 2 ||
+      select.get('"second"', through) ||
+      !at.get('"second"', through) ||
+      !at.get('"updated"', 3)
+    ) {
+      throw new Error("Index rewind did not remove exactly the retired entries");
+    }
+    console.log(JSON.stringify({ kind: "maintenance", turns, replacementMs, rewindMs }));
   }
 } finally {
   index.close();
