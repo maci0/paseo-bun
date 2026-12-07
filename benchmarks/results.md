@@ -1403,3 +1403,24 @@ measures branch name resolution through the production helper.
 Suffix retries and exact ancestor checks can start additional Git processes.
 The packed-ref benchmark measures a collision at a flat branch name. It
 does not establish a speedup for deep names or small repositories.
+
+## Host picker open and search with 2,000 hosts
+
+The closed picker skips sorting its host options and building its option
+and appearance tables. Opening the desktop picker windows the host rows
+and requests active latency per mounted row. The old open effect requested
+a refresh for every supplied host in one batch.
+
+A Chromium test with 2,000 host options verified zero refresh calls while
+closed, fewer than 32 on initial open, and a refresh for the last host after
+filtering it into view. The test uses synthetic host options and counts
+refresh requests. It does not measure remote latency or wall-clock gains.
+
+Three production Chromium settings scenarios passed and recorded 333
+trusted events. The Settings picker trigger's three clicks took 22.2 ms
+median and 37.1 ms maximum to the next frame callback. These tests cover
+wide and compact Settings navigation, host selection, and return to the
+Settings list. They use a small number of configured hosts.
+
+Two more production Chromium scenarios passed for saving host appearance
+and for opening Add Host or Manage Hosts with keyboard and pointer input.

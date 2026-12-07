@@ -359,3 +359,10 @@ Run `bun benchmarks/worktree-branch-name.ts 100000000` to resolve a
 worktree branch name with 100 million packed Git refs. The temporary
 fixture uses about 7.7 GB. Run with one million refs and `--baseline` to
 also check whether the previous full listing detects the conflict.
+
+The 2,000-host picker check runs with the combobox browser tests from
+`paseo/packages/app`.
+
+```sh
+../../node_modules/.bin/vitest run src/components/ui/combobox.browser.test.tsx -t 'large host picker'
+```
