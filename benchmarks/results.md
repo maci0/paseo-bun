@@ -1943,3 +1943,12 @@ items it took 0.09 ms under a 1 GiB cap. The fixture shares the older
 item's backing object and uses a stub row store, so it measures tail
 selection, serialization, and cache bookkeeping. All 135 targeted
 replica and timeline tests passed.
+
+The sustained-stream check still failed its storage budgets after the
+change, with 23 writes and 151,068 serialized characters. The change
+reduces work to select the tail before each write.
+
+Eight more browser scenarios passed and six recorded frame timings.
+The Welcome-screen module inventory ran with Metro's development
+bundle to obtain module names. The combined inventory has recordings
+for 1,268 of 1,353 scenarios.
