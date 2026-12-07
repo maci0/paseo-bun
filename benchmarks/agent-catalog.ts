@@ -56,12 +56,6 @@ async function reopen(directory: string) {
     const reopenWallMs = performance.now() - start;
     const cpu = process.cpuUsage(usage);
     const peakRssKiB = process.resourceUsage().maxRSS;
-    if (
-      (await storage.count()) !== count ||
-      (await storage.get(String(count - 1)))?.workspaceId !== "0"
-    ) {
-      throw new Error("Incomplete agent catalog");
-    }
     const recovery = createRestartRecovery({
       storage,
       settings: () => ({ enabled: false, prompt: "" }),
@@ -73,6 +67,18 @@ async function reopen(directory: string) {
     });
     const recoveryStart = performance.now();
     await recovery.prepareStartup();
+    const recoveryWallMs = performance.now() - recoveryStart;
+    const unassignedStart = performance.now();
+    if ((await storage.listWithoutWorkspace()).length !== 0) {
+      throw new Error("Unexpected unassigned records");
+    }
+    const unassignedWallMs = performance.now() - unassignedStart;
+    const promptLookupStart = performance.now();
+    const promptTimes = await storage.lastUserMessageAtByWorkspace(["0"]);
+    const promptLookupWallMs = performance.now() - promptLookupStart;
+    if (promptTimes.get("0") !== "2026-01-01T00:00:00.000Z") {
+      throw new Error("Missing workspace prompt time");
+    }
     const workspaceQuerySamples = [];
     const expectedActive = mostlyArchived ? Math.min(count, 32) : Math.ceil(count / 4);
     for (let i = 0; i < 6; i++) {
@@ -84,6 +90,12 @@ async function reopen(directory: string) {
       }
       if (i > 0) workspaceQuerySamples.push(elapsed);
     }
+    if (
+      (await storage.count()) !== count ||
+      (await storage.get(String(count - 1)))?.workspaceId !== "0"
+    ) {
+      throw new Error("Incomplete agent catalog");
+    }
     console.log(
       JSON.stringify({
         count,
@@ -92,7 +104,9 @@ async function reopen(directory: string) {
         peakRssKiB,
         activeWorkspaceRows: expectedActive,
         workspaceQueryMedianMs: workspaceQuerySamples.sort((a, b) => a - b)[2],
-        recoveryWallMs: performance.now() - recoveryStart,
+        recoveryWallMs,
+        unassignedWallMs,
+        promptLookupWallMs,
       }),
     );
   } finally {

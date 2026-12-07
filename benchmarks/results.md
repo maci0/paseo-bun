@@ -842,3 +842,12 @@ With ten million SQLite-backed conversations and the same 32 active rows, the
 indexed lookup took 0.0058 ms median. Reopening and loading the catalog took
 33.16 s, with 7.41 GiB peak process RSS. These startup figures include the
 whole catalog and expose a separate scaling limit.
+
+An additive SQLite migration moves the startup recovery, unassigned-record
+check, and scoped reads onto disk indexes. With ten million pre-seeded rows,
+opening the indexed catalog took 1.49 ms, recovery took 0.29 ms, and the
+unassigned-record check took 0.08 ms. The process peaked at 306 MiB during
+reopen. A 32-row workspace lookup took 0.18 ms median on this cold store.
+This run preceded the addition of the workspace prompt-time index. The
+one-time index migration and full daemon startup are outside the timed
+catalog reopen.
