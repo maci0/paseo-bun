@@ -7,7 +7,13 @@ import { scoreTextFields } from "../paseo/packages/protocol/src/search/text-matc
 
 const count = Number(process.argv[2] ?? 100_000);
 assert(Number.isSafeInteger(count) && count > 0);
-const candidates = [
+const baseline = process.argv.find((arg) => arg.startsWith("--baseline="))?.slice(11);
+const queryFlag = process.argv.find((arg) => arg.startsWith("--query="))?.slice(8);
+const distinct = process.argv.includes("--distinct");
+const stress = process.argv.includes("--stress");
+const runs = Number(process.argv.find((arg) => arg.startsWith("--runs="))?.slice(7) ?? 6);
+assert(Number.isSafeInteger(runs) && runs >= 2);
+const templates = [
   ["Stripe Billing", "Retry failed", "dev", "payments"],
   ["Roadmap", "Stripe billing retry", "main", "payments"],
   ["Web UI", "Mian branch conventions", "main", "docs"],
@@ -16,8 +22,17 @@ const candidates = [
   agent: { title },
   project: { workspaceName, projectName, checkout: { currentBranch } },
 })) as AgentHistorySearchCandidate[];
-for (const query of ["stripe bulling", "missing result"]) {
-  const before = (entry: AgentHistorySearchCandidate) =>
+const candidates = distinct
+  ? Array.from({ length: count }, (_, index) => {
+      const entry = templates[index % templates.length]!;
+      return { agent: entry.agent, project: { ...entry.project } };
+    })
+  : templates;
+const previousPrepare = baseline
+  ? ((await import(baseline)).prepareAgentHistoryQuery as typeof prepareAgentHistoryQuery)
+  : undefined;
+for (const query of queryFlag ? [queryFlag] : ["stripe bulling", "missing result"]) {
+  const previous = (entry: AgentHistorySearchCandidate) =>
     scoreTextFields(
       query,
       [
@@ -28,12 +43,17 @@ for (const query of ["stripe bulling", "missing result"]) {
       ],
       { typoTolerant: true },
     ) !== null;
+  const before = previousPrepare?.(query) ?? previous;
   const after = prepareAgentHistoryQuery(query);
   const expected = candidates.map(before);
   assert.deepEqual(candidates.map(after), expected);
+  if (stress) {
+    console.log(JSON.stringify({ query, count, afterMs: measure(after, expected) }));
+    continue;
+  }
   const beforeMs: number[] = [];
   const afterMs: number[] = [];
-  for (let run = 0; run < 6; run++) {
+  for (let run = 0; run < runs; run++) {
     const oldMs = measure(before, expected);
     const newMs = measure(after, expected);
     if (run === 0) continue;
@@ -44,8 +64,8 @@ for (const query of ["stripe bulling", "missing result"]) {
     JSON.stringify({
       query,
       count,
-      beforeMedianMs: beforeMs.sort((a, b) => a - b)[2],
-      afterMedianMs: afterMs.sort((a, b) => a - b)[2],
+      beforeMedianMs: beforeMs.sort((a, b) => a - b)[Math.floor(beforeMs.length / 2)],
+      afterMedianMs: afterMs.sort((a, b) => a - b)[Math.floor(afterMs.length / 2)],
     }),
   );
 }

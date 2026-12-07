@@ -2692,3 +2692,24 @@ It times ranking and merging, and excludes record generation, catalog
 reads, and delivery. This ascending fixture makes most rows challenge
 the rank boundary. Run `bun benchmarks/conversation-recency.ts 100000000
 1` and add `--baseline` to measure the previous timestamp calculation.
+
+### Revision 112 conversation history text matching
+
+History search caches which query terms are already satisfied by a project's
+workspace name, branch, and project name. It evaluates each conversation's
+title against the remaining terms. The cache is request-local, bounded to
+512 placements, and a placement must repeat before its computed matches are
+cached.
+
+With one million matches cycling through four placements, the median
+`stripe bulling` check fell from 1,112 ms to 494 ms and `missing result`
+fell from 1,108 ms to 489 ms. With 100,000 distinct placement objects the
+same checks rose from 114 ms to 122 ms and from 116 ms to 123 ms. At 100
+million checks cycling the four placements, `payments` took 27.12 s under
+a 3 GiB cap with swap disabled. The timings measure the predicate and
+exclude candidate discovery, ranking, and delivery.
+
+Run `bun benchmarks/agent-history-matching.ts 1000000
+--baseline=/tmp/previous-agent-history-search.ts --runs=4` with a copy of
+the previous matcher. Use `--distinct` for unique placement identities or
+`100000000 --query=payments --stress` to time a single stress pass.
