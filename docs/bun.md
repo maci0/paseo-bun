@@ -153,9 +153,13 @@ The release workflow can restore Rust build caches from `main` for the same OS
 and architecture. This lets revision-only Cargo lockfile changes reuse dependency
 builds from the default branch.
 
-Check that all matrix jobs passed and the draft has each CLI and desktop
-archive, the Linux AppImage, and their SHA-256 files. The workflow runs platform
-smoke tests before uploading assets. Publish the draft after verification.
+Check that all matrix jobs passed. The workflow runs platform smoke tests
+before uploading assets. Verify the package names and compare their SHA-256
+files with the uploaded asset digests before publishing the draft.
+
+```sh
+python3 packaging/verify-release.py "$release_tag"
+```
 
 After publishing, update the README download links and the binary Arch recipe
 in `packaging/arch/paseo-bun-bin` to the published version and desktop archive
