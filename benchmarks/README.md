@@ -9,6 +9,7 @@ machine, and sample sizes when comparing two source pins.
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/history.ts
 bun benchmarks/worktrees.ts
 bun benchmarks/workspace-pages.ts
+bun benchmarks/sqlite-history.ts
 bun benchmarks/changes.ts
 bun benchmarks/directory-churn.ts
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.ts
@@ -20,6 +21,8 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   listing paths.
 - Workspace pages requests ten entries from 12, 120, and 480 workspace
   records and counts the script configuration reads needed for each page.
+- SQLite history reads small tail pages and full transcripts from an in-memory
+  database with up to 10,000 turns and two stored chunks per assistant reply.
 - Changes lists changes and opens one diff body from repositories with 12, 120,
   and 480 modified files. Pass `--untracked` to use newly created files instead.
 - Live groups projects 200 live tool updates over 100, 1,000, or 10,000 retained
