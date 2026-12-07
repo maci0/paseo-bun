@@ -15,6 +15,7 @@ import {
   readSearchBatches,
   searchTimeline,
 } from "../paseo/packages/server/src/server/agent/chat-search/index.ts";
+import { compileSearchPageFilter } from "../paseo/packages/server/src/server/agent/chat-search/page-filter.ts";
 import {
   AgentTimeline,
   type TimelineEntry,
@@ -23,6 +24,7 @@ import {
 const timestamp = "2026-01-01T00:00:00.000Z";
 const liveAppend = process.argv.includes("--live-append");
 const pagedOnly = process.argv.includes("--paged-search");
+const cachedSearch = process.argv.includes("--cached-search");
 const seedOnly = process.argv.includes("--seed-only");
 const variedText = process.argv.includes("--varied-text");
 const search = pagedOnly || process.argv.includes("--search");
@@ -41,6 +43,7 @@ const counts = process.argv
     (arg) =>
       arg !== "--search" &&
       arg !== "--paged-search" &&
+      arg !== "--cached-search" &&
       arg !== "--live-append" &&
       arg !== "--seed-only" &&
       arg !== "--varied-text" &&
@@ -55,6 +58,7 @@ if (fixtureOption && (!fixturePath || !(search || seedOnly) || liveAppend || cou
 if (variedText && !search && !seedOnly) {
   throw new Error("Varied text requires search or seed-only mode");
 }
+if (cachedSearch && !pagedOnly) throw new Error("Cached search requires --paged-search");
 const epoch = variedText ? "benchmark-varied" : "benchmark";
 const varyReply = (turn: number) =>
   [2654435761, 2246822519, 3266489917, 668265263]
@@ -184,8 +188,6 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
     }
     if (search) {
       const snapshot = backend.fetch(scope, { direction: "tail", limit: 1 });
-      const readPage = async (after: number, through: number) =>
-        backend.searchRows(scope, after, through);
       const searchCases = [
         ["common", "first second", 0, Math.min(200, turns)],
         ["missing", "missing marker", 0, 0],
@@ -199,6 +201,9 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
           : searchCases.filter(([kind]) => kind === searchKind);
       if (selectedCases.length === 0) throw new Error(`Unknown search kind: ${searchKind}`);
       for (const [kind, query, cursor, expected] of selectedCases) {
+        const filter = cachedSearch ? compileSearchPageFilter(query) : undefined;
+        const readPage = async (after: number, through: number) =>
+          backend.searchRows(scope, after, through, filter);
         for (const paged of pagedOnly ? [true] : [false, true]) {
           const times: number[] = [];
           const cpu: number[] = [];
@@ -227,7 +232,12 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
             ) {
               throw new Error("Unexpected SQLite history search results");
             }
-            if (run === 0) continue;
+            if (run === 0) {
+              if (cachedSearch) {
+                console.log(JSON.stringify({ kind, turns, phase: "first", wallMs: elapsed }));
+              }
+              continue;
+            }
             times.push(elapsed);
             cpu.push((consumed.user + consumed.system) / 1000);
             timerDelay.push(delayed);
@@ -237,6 +247,7 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
               kind,
               turns,
               paged,
+              cachedSearch,
               samples: searchSamples,
               variedText,
               wallMs: times.sort((a, b) => a - b)[Math.floor(searchSamples / 2)],

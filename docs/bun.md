@@ -37,8 +37,8 @@ dist/
     packages/                  daemon, workers, plugins, skills and native modules
     node_modules/              traced runtime dependencies and workspace links
     aot-entry.js               worker dispatcher used to compile the executable
-  paseo-bun-0.20.0-bun.2-linux-x64-aot.tar.gz
-  paseo-bun-0.20.0-bun.2-linux-x64-aot.tar.gz.sha256
+  paseo-bun-0.20.0-bun.3-linux-x64-aot.tar.gz
+  paseo-bun-0.20.0-bun.3-linux-x64-aot.tar.gz.sha256
 ```
 
 See [distribution instructions](bun-dist.md) for installation and upgrades.
@@ -137,14 +137,14 @@ source recipe and the submodule use the same commit.
 
 Publish and verify the source pin on `main` first. In the distribution
 checkout, choose a new tag that matches the archive version, such as
-`bun-aot-v0.20.0-bun.2`. Create a draft and build its assets from the tagged commit.
+`bun-aot-v0.20.0-bun.3`. Create a draft and build its assets from the tagged commit.
 
 ```sh
-release_tag=bun-aot-v0.20.0-bun.2
+release_tag=bun-aot-v0.20.0-bun.3
 git fetch origin main
 git tag "$release_tag" FETCH_HEAD
 git push origin "refs/tags/$release_tag"
-gh release create "$release_tag" --draft --verify-tag --title "Paseo Bun 0.20.0-bun.2"
+gh release create "$release_tag" --draft --verify-tag --title "Paseo Bun 0.20.0-bun.3"
 gh workflow run bun.yml --ref "$release_tag" -f release_tag="$release_tag"
 ```
 

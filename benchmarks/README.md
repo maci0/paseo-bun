@@ -79,6 +79,9 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   to create or reuse the same synthetic database across separate processes.
   The near-miss query puts two words in reverse order so every reply passes
   the substring prefilter and still yields zero matches.
+  Use `--paged-search --cached-search` on a fresh fixture copy to measure
+  the first scan that learns the SQLite page filters and subsequent warm
+  scans. The first pass writes cache pages into the fixture database.
   Pass `--seed-only` to measure building a new SQLite fixture without searches.
   Pass `--live-append`
   to measure a new turn streamed in 64 separate 2 KiB writes over an existing
