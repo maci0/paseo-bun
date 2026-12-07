@@ -1,6 +1,6 @@
 # Building Paseo with native Bun AOT
 
-Based on upstream Paseo 0.19.2 (`47f784aaa0b0fdb2fb3572d6c86b2c0727f2dbf9`).
+Based on upstream Paseo 0.19.3 (`18371323bb4e1293dd39a99349ffbe973b7db441`).
 The distribution follows [dsh-bun](https://github.com/maci0/dsh-bun)'s executable
 plus runtime-assets layout and reuses its MIT-licensed node-pty EAGAIN adapter.
 This fork now uses **native AOT**, rather than dsh-bun's runtime/JIT build.
@@ -37,8 +37,8 @@ dist/
     packages/                  daemon, workers, plugins, skills and native modules
     node_modules/              traced runtime dependencies and workspace links
     aot-entry.js               worker dispatcher used to compile the executable
-  paseo-bun-0.19.2-linux-x64-aot.tar.gz
-  paseo-bun-0.19.2-linux-x64-aot.tar.gz.sha256
+  paseo-bun-0.19.3-linux-x64-aot.tar.gz
+  paseo-bun-0.19.3-linux-x64-aot.tar.gz.sha256
 ```
 
 See [distribution instructions](bun-dist.md) for installation and upgrades.
@@ -99,7 +99,7 @@ runs these checks and uploads the archive plus checksum as an artifact.
 
 The `paseo/` submodule pins a commit in [maci0/paseo](https://github.com/maci0/paseo).
 Keep one fork branch per upstream version, named `<version>-bun`. The current
-branch is [0.19.2-bun](https://github.com/maci0/paseo/tree/0.19.2-bun).
+branch is [0.19.3-bun](https://github.com/maci0/paseo/tree/0.19.3-bun).
 
 For a patch to the current version, start from the latest commit on its branch.
 For a new version, start from the current fork branch, merge the new upstream
