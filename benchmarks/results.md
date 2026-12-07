@@ -1468,3 +1468,28 @@ while opening. Twelve production Chromium scenarios passed for Command
 Center, workspace results, and overlay interactions. A separate compact
 web rerun verified that opening Search focuses the input and Escape
 returns to the open sidebar. These tests do not time the native keyboard.
+
+## Directory search with weak matches and a late exact result
+
+With 20,000 real files whose names match weakly and an exact match at the
+end, median search time fell from 1,472.7 ms to 249.6 ms over five
+samples per version. Both versions returned the same 30 ranked results.
+With 100,000 weak matches, the updated search took 1,003.0 ms median.
+
+The daemon now records whether it has seen a confident result as it ranks
+each match. It previously rescanned the accumulated matches after every
+entry past the confidence threshold. It also formats only the results
+that fit the response limit. This benchmark raises the scan budget to
+include the entire fixture, excludes file creation and transport, and
+uses the actual directory search function. Traversal and ranking can
+still grow with the number of entries. The directory test suite passed
+51 tests and skipped two that need a case-insensitive filesystem.
+
+## Browser sweep interruption checkpoint
+
+The interrupted sweep preserved 1,167 of 1,353 scenario recordings, with
+84,217 trusted events and 83,792 next-frame samples. The report identifies
+186 scenarios without recordings, 79 failures, 30 without a trusted event,
+eight without next-frame timing, one skipped scenario, and one interruption.
+The Android emulator, Gradle build, and browser sweep were stopped after
+the host memory-pressure report.

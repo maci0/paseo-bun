@@ -374,3 +374,8 @@ probe held pending, run this from `paseo/packages/app`.
 PASEO_BENCH_LATENCY_REFRESH=100000000 ../../node_modules/.bin/vitest run \
   --disableConsoleIntercept src/runtime/host-runtime.test.ts -t 'shares an on-demand probe'
 ```
+
+Run `bun benchmarks/directory-suggestions.ts 20000` to search a flat tree
+of weak fuzzy file matches followed by an exact match. An optional second
+argument points to a baseline copy of `directory-suggestions.ts` beside
+the production module. The benchmark verifies identical ordered results.
