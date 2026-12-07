@@ -562,3 +562,23 @@ entities, and malformed UTF-16. Candidate filtering followed by the existing
 matcher preserved its results for all ten queries. Filtering raw source rows
 before projection changed an assistant result because projection merged two
 adjacent rows. An index must key the same projected messages the scan searches.
+
+## Ten-million-worktree Git metadata routing
+
+The fixture routes 500 private index updates over ten million registered
+synthetic worktrees with distinct private Git directories. After the first
+batch, reusing the ownership index reduced median wall time from 16.76 s to
+2.41 ms and Bun CPU from 17.46 s to 2.79 ms. The first batch rose from
+18.03 to 23.50 s. Whole-process peak RSS, including fixture allocation, fell
+from 16.19 to 12.11 GiB. Each source ran three timed batches in its own
+process. The Git observation suite also checks routing to a worktree
+registered after the cache was populated.
+
+## Chat Find with ten million matching messages
+
+First reveal requested one page and took 0.17 ms after debounce. Previous
+from the first match requested 49,999 additional pages and took 1.17 s
+median after that first page. The backward run peaked at 2.25 GiB RSS
+and verified both the final selection and the full ten-million count.
+These in-process timings exclude the cost of network requests, daemon
+search, and browser rendering.
