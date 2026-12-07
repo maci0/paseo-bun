@@ -2241,3 +2241,29 @@ All 75 terminal controller and manager tests selected for this change
 passed. Production browser checks passed for terminal rename and the
 workspace isolation preference. The browser ledger includes 1,295
 passes, 56 failures, one skip, and 106,315 next-frame timings.
+
+## Routing terminal directory changes by workspace
+
+Terminal creation, exit, activity, and title events identify the owning
+workspace. The controller refreshes subscribers for that workspace and
+matching legacy directory subscriptions. Events without ownership
+metadata, such as a recovered worker's directory snapshot, retain
+directory-wide routing.
+
+In the same-directory test fixture, a single change fell from 2,000
+directory reads to one. Median controller delivery fell from 1.03 ms to
+0.003 ms. With 100,000 subscriptions, delivery still made one read and
+took 0.0057 ms at the median. The benchmark registers actual controller
+subscriptions and measures delivery to an in-process callback. It
+excludes subscription setup, terminal processes, network I/O, and paint.
+
+```sh
+bun benchmarks/terminal-event-fanout.ts 2000 --broadcast
+bun benchmarks/terminal-event-fanout.ts 2000
+bun benchmarks/terminal-event-fanout.ts 100000
+```
+
+The terminal controller and manager suites passed 141 tests with one
+skip. The production project removal retry passed. The latest browser
+ledger has 1,296 passes, 55 failures, one skip, and 106,344 next-frame
+timings.
