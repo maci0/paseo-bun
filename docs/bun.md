@@ -99,11 +99,14 @@ runs these checks and uploads the archive plus checksum as an artifact.
 
 The `paseo/` submodule pins a commit in [maci0/paseo](https://github.com/maci0/paseo).
 Keep one fork branch per upstream version, named `<version>-bun`. The current
-branch is [0.20.0-bun](https://github.com/maci0/paseo/tree/0.20.0-bun).
+branch is [0.20.1-bun](https://github.com/maci0/paseo/tree/0.20.1-bun).
 
 For a patch to the current version, start from the latest commit on its branch.
 For a new version, replay the current fork branch onto the new upstream tag.
 Set `upstream_ref` to the new tag and `next_branch` to the new fork branch name.
+Drop commits that only bump an older distribution revision, and set the new
+desktop distribution version in its package, Cargo, and Tauri manifests.
+Regenerate the npm lockfile from the rebased manifests before installing dependencies.
 
 ```sh
 git submodule update --init --recursive
@@ -112,7 +115,9 @@ cd paseo
 git fetch origin "$fork_branch"
 git switch --detach FETCH_HEAD
 git fetch https://github.com/getpaseo/paseo.git "$upstream_ref"
-git rebase --onto FETCH_HEAD "v${fork_branch%-bun}"
+git rebase -i --onto FETCH_HEAD "v${fork_branch%-bun}"
+# Resolve any conflicts and update the desktop version before regenerating the lockfile.
+npm install --package-lock-only --ignore-scripts --no-audit --no-fund
 npm ci --ignore-scripts --no-audit --no-fund
 npm run postinstall
 npm run build:server
@@ -128,7 +133,7 @@ pushing. Dependency patches live in `paseo/patches/`. Check that postinstall
 applies them when upstream changes the dependency versions.
 
 Set `_commit` in the root `PKGBUILD` to `git -C paseo rev-parse HEAD`. If the
-upstream version changed, update `pkgver` in the same file. Regenerate
+upstream version changed, update `pkgver` and reset `pkgrel` to 1 in the same file. Regenerate
 `.SRCINFO` with `makepkg --printsrcinfo > .SRCINFO`. Commit `paseo`,
 `.gitmodules`, `PKGBUILD`, and `.SRCINFO` together in Paseo Bun. CI checks that the Arch
 source recipe and the submodule use the same commit.
