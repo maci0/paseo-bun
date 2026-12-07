@@ -76,19 +76,28 @@ try {
         throw new Error("A commit file read should not start a watcher");
       },
     });
-    const path = renamed
-      ? `new-name-${renamePairs - 1}.txt`
-      : `dir-${groups - 1}/file-${perGroup - 1}.txt`;
+    const parallelFlag = process.argv.find((arg) => arg.startsWith("--parallel="));
+    const parallel = Number(parallelFlag?.split("=")[1] ?? 1);
+    if (!Number.isSafeInteger(parallel) || parallel < 1 || parallel > (renamed ? renamePairs : 1)) {
+      throw new Error("Expected a positive parallel count within the fixture's rename count");
+    }
+    const paths = renamed
+      ? Array.from({ length: parallel }, (_, index) => `new-name-${renamePairs - 1 - index}.txt`)
+      : [`dir-${groups - 1}/file-${perGroup - 1}.txt`];
     const started = performance.now();
-    const file = await subscriptions.readCommitFile({ cwd: root, sha: head, path });
-    if (
-      file?.path !== path ||
-      (renamed && (file.isNew || file.isDeleted)) ||
-      file.additions !== Number(!renamed || editedRenames) ||
-      file.deletions !== Number(withParent && (!renamed || editedRenames)) ||
-      file.hunks.length !== Number(!renamed || editedRenames)
-    ) {
-      throw new Error("Expected the requested commit patch");
+    const files = await Promise.all(
+      paths.map((path) => subscriptions.readCommitFile({ cwd: root, sha: head, path })),
+    );
+    for (const [index, file] of files.entries()) {
+      if (
+        file?.path !== paths[index] ||
+        (renamed && (file.isNew || file.isDeleted)) ||
+        file.additions !== Number(!renamed || editedRenames) ||
+        file.deletions !== Number(withParent && (!renamed || editedRenames)) ||
+        file.hunks.length !== Number(!renamed || editedRenames)
+      ) {
+        throw new Error("Expected the requested commit patch");
+      }
     }
     console.log(
       JSON.stringify({
@@ -97,6 +106,7 @@ try {
         renamed,
         renamePairs,
         editedRenames,
+        parallel,
         fileWallMs: performance.now() - started,
       }),
     );

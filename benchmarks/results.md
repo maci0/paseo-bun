@@ -1005,3 +1005,12 @@ changes. These single samples verify both the rename and its changed hunk.
 The fixture uses distinct contents for each rename source and modifies one
 line at the destination, so Git exercises similarity matching. A 257-pair
 fixture with one million changes exercised the global fallback in 287.58 ms.
+
+Opening 16 different edited rename patches concurrently among 100 million
+unrelated changes took 3.21 s before and 1.03 s after sharing overlapping
+commit resolution and bounded rename pairing. This fixture contains 256
+edited rename pairs and checks every requested file and hunk. The final
+implementation also skips identity probes used for subscription reuse when
+opening a one-shot commit patch. Single-file latency in the updated
+implementation was 64.04 ms. These are single samples, and each individual
+file still needs a patch read.
