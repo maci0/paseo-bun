@@ -293,3 +293,34 @@ background renderer work during each sample and do not measure display latency.
 
 Run `bun benchmarks/diff-highlight.ts 100000` to measure highlighting a
 one-line edit in line-dense TypeScript and verify the returned tokens.
+
+## UI action coverage
+
+Enable the shared browser recorder to measure trusted events against production
+web bundles. It covers hover and pointer movement, clicks, keyboard and text
+input, touch, scrolling, drag and drop, focus, clipboard, and composition in
+scenarios that reach those controls. It writes a recording per test, including
+failed tests.
+
+```sh
+cd paseo/packages/app
+npm run test:e2e -- --list --reporter=json > /tmp/paseo-ui-inventory.json
+CI=1 E2E_WORKERS=1 E2E_METRO_PRODUCTION=1 \
+  PASEO_UI_ACTION_TIMING=1 PASEO_SIDEBAR_INTERACTION_PERF_E2E=1 \
+  npm run test:e2e -- --retries=0 --output=/tmp/paseo-ui-actions
+cd ../../..
+bun benchmarks/ui-actions.ts /tmp/paseo-ui-actions /tmp/paseo-ui-inventory.json \
+  > /tmp/paseo-ui-action-summary.json
+```
+
+The summary lists missing, failed, and empty test recordings against the
+Playwright inventory. It groups latency samples by spec, event, and target
+test ID. Elements without a test ID fall back to role or tag and can share a
+bucket. Dispatch time measures from the DOM event timestamp to capture.
+Next-frame time measures to the next animation frame callback. Events
+without a callback are counted separately. Chromium may invoke that callback
+before layout and paint, and it can run before an async action completes.
+Measure click-to-result separately for operations such as changing workspaces
+or waiting for search results. The inventory describes browser scenarios.
+Native surfaces and actions absent from those scenarios require their own
+recordings.
