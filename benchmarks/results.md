@@ -1592,3 +1592,19 @@ constructing agent snapshots. The pagination regression checks that a
 nonmatching stored row causes zero snapshot projections across two pages
 while the visible results retain their chronological order.
 All 16 targeted matcher, History, and agent-list tests passed.
+
+## Workspace-inclusive agent discovery
+
+When workspace visibility is inclusive, the daemon can skip workspace
+lookups while still hiding internal and agent-level background agents.
+In a generated one-million-conversation fixture spanning one million
+workspaces, lookups fell from one million to zero. Median wall time
+across five runs fell from 260.51 ms to 56.10 ms, and median peak RSS
+fell from 412,664 KiB to 262,244 KiB.
+
+A full 10-million-row fixture took 472.66 ms and peaked at 1,995,264 KiB.
+A scoped request against a simulated 100-million-row catalog selected
+100 workspaces and took 0.45 ms. The scoped fixture generated only the
+selected rows. Both used a 4 GiB memory cap with swap disabled. These
+measure discovery with synthetic storage, excluding persisted reads,
+sorting, transport, and UI rendering. All 48 directory tests passed.

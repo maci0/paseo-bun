@@ -8,6 +8,7 @@ import type { StoredAgentRecord } from "../paseo/packages/server/src/server/agen
 const count = Number(process.argv[2] ?? 1_000_000);
 const workspaceCount = Number(process.argv[3] ?? count);
 const scoped = process.argv.includes("--scoped");
+const workspaceOnly = process.argv.includes("--workspace-only");
 if (![count, workspaceCount].every((value) => Number.isSafeInteger(value) && value > 0)) {
   throw new Error("Expected positive conversation and workspace counts");
 }
@@ -80,12 +81,18 @@ const directory = new AgentDirectory({
 
 const used = process.cpuUsage();
 const started = performance.now();
-const candidates = await directory.listCandidates({ workspaceIds });
+const candidates = await directory.listCandidates({
+  workspaceIds,
+  includeBackground: workspaceOnly ? "workspaces" : false,
+});
 const elapsed = performance.now() - started;
 const cpu = process.cpuUsage(used);
+const expectedLookups = workspaceOnly
+  ? Number(process.env.BASELINE_WORKSPACE_LOOKUPS ?? 0)
+  : selectedWorkspaceCount;
 if (
   candidates.length !== expectedCount ||
-  lookups !== selectedWorkspaceCount ||
+  lookups !== expectedLookups ||
   projections !== 0
 ) {
   throw new Error("Discovery returned incorrect candidates or projected a snapshot");
@@ -101,6 +108,7 @@ console.log(
     count,
     workspaceCount,
     scoped,
+    workspaceOnly,
     returned: candidates.length,
     lookups,
     peakPending,
