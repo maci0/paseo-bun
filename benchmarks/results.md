@@ -466,3 +466,19 @@ prefix returned the newest 201 candidates in 1.55 s wall and 1.53 s Bun CPU,
 versus 2.12 s wall and 2.26 s Bun CPU for the all-candidate heap. Peak RSS
 was 1.64 versus 3.61 GiB, including fixture allocation. The run isolates
 candidate ranking with no rejections and excludes the daemon and wire.
+
+## Ten-million-turn SQLite history search
+
+The baseline search fixture held ten million turns, with one prompt and
+two assistant chunks per turn. Timings are medians of nine paged searches
+after one warm-up per case. Fixture creation is excluded.
+
+| Query | Wall | Bun CPU | First timer delay |
+| --- | ---: | ---: | ---: |
+| Common term, first 200 hits | 1.87 ms | 3.34 ms | 1.89 ms |
+| Missing term, entire history | 55.10 s | 55.53 s | 1.38 ms |
+| Common term, cursor ten turns from the end | 0.36 ms | 0.37 ms | 1.06 ms |
+
+The missing-query case still visited the full transcript. The harness
+verified the empty result and checked hit counts and cursor coverage in
+the other cases.
