@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import pino from "../paseo/node_modules/pino/pino.js";
 import { openDaemonDatabase } from "../paseo/packages/server/src/server/database/index.ts";
 import {
@@ -7,42 +10,77 @@ import {
 import type { TimelineEntry } from "../paseo/packages/server/src/server/agent/timeline/index.ts";
 
 const timestamp = "2026-01-01T00:00:00.000Z";
-for (const turns of [100, 1_000, 10_000]) {
+const counts = process.argv.slice(2).map(Number);
+for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
+  if (!Number.isSafeInteger(turns) || turns <= 0) throw new Error("Expected a positive turn count");
+  const directory = turns > 10_000 ? mkdtempSync(join(tmpdir(), "paseo-sqlite-bench-")) : undefined;
   const database = openDaemonDatabase({
-    path: ":memory:",
+    path: directory ? join(directory, "timeline.sqlite") : ":memory:",
     modules: [timelineSchema],
     logger: pino({ level: "silent" }),
   });
   try {
     const backend = new SqliteTimelineBackend(database);
     const scope = { agentId: "benchmark" };
-    const entries = Array.from({ length: turns }, (_, i): TimelineEntry[] => [
-      { item: { type: "user_message", text: `prompt ${i}` }, turnId: String(i), timestamp },
-      {
-        item: { type: "assistant_message", messageId: `answer-${i}`, text: "first " },
-        turnId: String(i),
-        timestamp,
-      },
-      {
-        item: { type: "assistant_message", messageId: `answer-${i}`, text: "second" },
-        turnId: String(i),
-        timestamp,
-      },
-    ]).flat();
-    backend.create(scope, { entries });
-    for (const limit of [10, 200, 0]) {
-      const expected = limit === 0 ? turns * 2 : Math.min(limit, turns * 2);
+    backend.create(scope, { epoch: "benchmark" });
+    for (let start = 0; start < turns; start += 1000) {
+      const entries = Array.from(
+        { length: Math.min(1000, turns - start) },
+        (_, offset): TimelineEntry[] => {
+          const i = start + offset;
+          return [
+            { item: { type: "user_message", text: `prompt ${i}` }, turnId: String(i), timestamp },
+            {
+              item: { type: "assistant_message", messageId: `answer-${i}`, text: "first " },
+              turnId: String(i),
+              timestamp,
+            },
+            {
+              item: { type: "assistant_message", messageId: `answer-${i}`, text: "second" },
+              turnId: String(i),
+              timestamp,
+            },
+          ];
+        },
+      ).flat();
+      backend.append(scope, entries);
+    }
+    if (backend.head(scope)?.size !== turns * 2) throw new Error("Incomplete SQLite fixture");
+    const middle = Math.floor(turns / 2);
+    for (const [direction, limit, offset] of [
+      ["tail", 10, 0],
+      ["tail", 200, 0],
+      ["after", 40, 0],
+      ["after", 200, middle],
+      ...(directory
+        ? []
+        : ([
+            ["tail", 0, 0],
+            ["after", 0, 0],
+          ] as const)),
+    ] as const) {
+      const remaining = (turns - offset) * 2;
+      const expected = limit === 0 ? remaining : Math.min(limit, remaining);
+      const firstTurn = direction === "tail" ? turns - expected / 2 : offset;
       const times: number[] = [];
       const cpu: number[] = [];
       for (let run = 0; run <= 9; run++) {
         const used = process.cpuUsage();
         const started = performance.now();
-        const page = backend.fetch(scope, { direction: "tail", limit });
+        const page = backend.fetch(scope, {
+          direction,
+          limit,
+          cursor: direction === "after" ? { epoch: "benchmark", seq: offset * 3 } : undefined,
+        });
         const elapsed = performance.now() - started;
         const consumed = process.cpuUsage(used);
+        const prompt = page.rows[0]?.item;
         const reply = page.rows.at(-1)?.item;
         if (
           page.rows.length !== expected ||
+          prompt?.type !== "user_message" ||
+          prompt.text !== `prompt ${firstTurn}` ||
+          page.hasNewer !== (direction === "after" && expected < remaining) ||
           reply?.type !== "assistant_message" ||
           reply.text !== "first second"
         ) {
@@ -54,7 +92,9 @@ for (const turns of [100, 1_000, 10_000]) {
       }
       console.log(
         JSON.stringify({
+          direction,
           turns,
+          offsetTurns: offset,
           rows: expected,
           wallMs: times.sort((a, b) => a - b)[4],
           processCpuMs: cpu.sort((a, b) => a - b)[4],
@@ -63,5 +103,6 @@ for (const turns of [100, 1_000, 10_000]) {
     }
   } finally {
     database.close();
+    if (directory) rmSync(directory, { recursive: true, force: true });
   }
 }

@@ -21,8 +21,9 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   listing paths.
 - Workspace pages requests ten entries from 12, 120, and 480 workspace
   records and counts the script configuration reads needed for each page.
-- SQLite history reads small tail pages and full transcripts from an in-memory
-  database with up to 10,000 turns and two stored chunks per assistant reply.
+- SQLite history reads tail and forward catch-up pages with two stored chunks
+  per assistant reply. Default sizes also read full transcripts. Larger fixtures
+  use a temporary database on disk and keep reads paginated.
 - Changes lists changes and opens one diff body from repositories with 12, 120,
   and 480 modified files. Pass `--untracked` to use newly created files instead.
 - Live groups projects 200 live tool updates over 100, 1,000, or 10,000 retained
@@ -42,4 +43,14 @@ loaded transcript. To run just one case, pass a turn count and a variant.
 
 ```sh
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/history.ts 10000 --variant=reasoning
+```
+
+Run million-turn fixtures individually. The client benchmark hydrates the full
+history in memory. The database benchmark measures bounded reads after seeding
+in batches.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/history.ts 1000000 --variant=basic
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/history.ts 1000000 --variant=reasoning
+bun benchmarks/sqlite-history.ts 1000000
 ```

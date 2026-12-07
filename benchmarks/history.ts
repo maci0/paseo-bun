@@ -26,7 +26,9 @@ for (const turns of turnCounts) {
   if (!Number.isSafeInteger(turns) || turns <= 0) throw new Error("Expected a positive turn count");
   for (const [variant, recipe] of Object.entries(variants)) {
     if (requested ? requested !== variant : variant !== "basic" && turns !== 10_000) continue;
-    const events = Array.from({ length: turns }, (_, index) => {
+    const events: Parameters<typeof hydrateStreamState>[0][number][] = [];
+    const metrics: Array<{ seqEnd: number; turnMetrics: [{ label: string; value: string }] }> = [];
+    for (let index = 0; index < turns; index++) {
       const turnId = `turn-${index}`;
       const timestamp = new Date(1700000000000 + index);
       const items: TimelineItem[] = [
@@ -51,22 +53,18 @@ for (const turns of turnCounts) {
         });
       }
       items.push({ type: "assistant_message", messageId: `reply-${index}`, text: recipe.reply });
-      return items.map((item) => ({
-        event: { type: "timeline", provider: "claude", turnId, item } as const,
-        timestamp,
-      }));
-    })
-      .flat()
-      .map((event, seq) => ({
-        ...event,
-        timelineCursor: { epoch: "benchmark", seq: seq + 1, anchorSeq: seq + 1 },
-      }));
-    const metrics = events
-      .filter(({ event }) => event.item.type === "assistant_message")
-      .map(({ timelineCursor }) => ({
-        seqEnd: timelineCursor.seq,
-        turnMetrics: [{ label: "Model", value: "Claude" }],
-      }));
+      for (const item of items) {
+        const seq = events.length + 1;
+        events.push({
+          event: { type: "timeline", provider: "claude", turnId, item },
+          timestamp,
+          timelineCursor: { epoch: "benchmark", seq, anchorSeq: seq },
+        });
+      }
+      if (variant === "metrics") {
+        metrics.push({ seqEnd: events.length, turnMetrics: [{ label: "Model", value: "Claude" }] });
+      }
+    }
     const previousTail =
       variant === "reopen" ? hydrateStreamState(events, { source: "canonical" }) : [];
     const times: number[] = [];
