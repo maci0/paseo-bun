@@ -2941,3 +2941,17 @@ move Explorer and the sidebar into the viewport. The four matched vertical
 scenarios recorded 98 terminal pointer-move samples per run. Their p95
 next-frame timing was 33.3 ms before and 33.0 ms after, with no established
 browser-level improvement from this single comparison.
+
+### Paseo Bun 0.20.1-bun.9 Import Session initialization
+
+The Import Session component defers mounting its provider, query, and list
+consumers until the sheet first opens. It stays mounted afterward so closing
+and reopening keeps its existing reset and cache-refresh behavior. The
+regression test renders an unopened sheet without query context to verify it
+never initializes those consumers.
+
+In paired 48-workspace Chromium profiles, task time to open History was
+143.6 ms before and 146.7 ms after for the first open. The median of three
+cached opens was 98.2 ms before and 103.5 ms after. These runs show no
+measured History navigation speedup. Twenty-eight unit tests and compact,
+desktop Command Center, and New Workspace import journeys passed.
