@@ -229,3 +229,22 @@ Compare the latest-turn rewind with and without child scopes on the same history
 bun benchmarks/history-rewind.ts 10000 --full --samples=3
 bun benchmarks/history-rewind.ts 10000 --children=3000 --samples=3
 ```
+
+## Sidebar browser interactions
+
+Run the production-mode Chromium profile against an isolated daemon with 100
+Git workspaces and eight chats. The test reports renderer task, script, layout,
+and style time for pointer movement, menus, chat tabs, and workspace navigation.
+Its automation wall time also includes Playwright and condition polling.
+
+```sh
+cd paseo/packages/app
+CI=1 E2E_WORKERS=1 E2E_METRO_PRODUCTION=1 \
+  PASEO_SIDEBAR_INTERACTION_PERF_E2E=1 \
+  PASEO_SIDEBAR_INTERACTION_WORKSPACES=100 \
+  PASEO_SIDEBAR_INTERACTION_CPU_PROFILE=1 \
+  npm run test:e2e -- --retries=0 e2e/browser/sidebar-interaction-performance.spec.ts
+```
+
+Set `PASEO_SIDEBAR_INTERACTION_STATUS_GROUPING=1` to profile the status
+grouping. Chrome DevTools can open the CPU profile from the Playwright output.
