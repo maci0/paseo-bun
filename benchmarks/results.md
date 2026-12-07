@@ -1169,3 +1169,18 @@ and America/Santiago. The Chromium sidebar profile and both desktop and
 mobile History search scenarios passed. The classification benchmark
 measures CPU work inside grouping and uses a small set of repeated
 timestamps.
+
+## Opening desktop Settings
+
+The sidebar, keyboard shortcut, and Command Center open General directly on
+desktop. Compact layouts still open the Settings index. The browser harness
+now times the Settings click until the Language control is visible.
+
+In a same-session production Chromium comparison with eight workspaces and
+eight chats, repeated opens had 12 samples per path after two warmups.
+Direct entry took 63.22 ms median automation wall time and 63.34 ms median
+renderer task time. Entry through the redirect took 75.94 ms and 75.79 ms,
+respectively. Separate cold runs varied substantially. The paired
+comparison used a temporary route switch that was removed after the run.
+Five targeted browser scenarios and 69 routing and shell-action tests
+passed.
