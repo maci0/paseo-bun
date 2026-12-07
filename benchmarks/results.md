@@ -1,0 +1,56 @@
+# Paseo Bun 0.19.3 performance results
+
+## Git workloads
+
+These paired runs compared fork commits `2ad1fe30a` (before the sweep) and
+`6badaf826` (the revision 5 source pin). Both used the same fixtures on Linux
+x64, a Ryzen 9 9950X, Bun 1.4.5, and Git 2.56.1. The harness ran one workload at
+a time and reports medians from nine samples. Process CPU excludes Git children.
+
+| Workload | Wall before | Wall after | Process CPU before | Process CPU after |
+| --- | ---: | ---: | ---: | ---: |
+| List all 1,200 worktrees plus the primary checkout | 31.6 ms | 31.4 ms | 29.6 ms | 26.6 ms |
+| List 1,200 managed worktrees | 53.1 ms | 33.4 ms | 36.2 ms | 27.3 ms |
+| List 5,000 tracked changes and open one patch | 223.3 ms | 186.8 ms | 107.1 ms | 90.4 ms |
+| List 5,000 untracked files and open one patch | 1,720.3 ms | 362.8 ms | 450.9 ms | 201.8 ms |
+
+The untracked case dropped from 89 to 20 Git processes per run. Base-tree
+lookups accounted for 79 processes before and 10 after. The tracked case
+used 11 Git processes in both runs.
+
+## History and workspace workloads
+
+Each row compares the implementation immediately before and after its own
+change. These are separate experiments and should not be combined into one
+speedup. They ran outside the browser and excluded fixture construction.
+
+| Workload | Median wall before | Median wall after |
+| --- | ---: | ---: |
+| Hydrate 5,000 turns with 15,000 rows | 1,547 ms | 45.6 ms |
+| Reopen a loaded 10,000-turn transcript | 250.7 ms | 26.2 ms |
+| Read a full 10,000-turn SQLite transcript | 181.9 ms | 100.4 ms |
+| Apply 200 live tool updates over 10,000 retained groups | 24.1 ms | 0.19 ms |
+| Load a 10-entry page from 480 workspaces | 6.62 ms | 0.89 ms |
+| Rewind 9,000 turns from a 10,000-turn SQLite history | 66.0 ms | 47.2 ms |
+
+The workspace page read 10 script configs after the change, down from 480.
+Pruning 500 deleted subtrees from a 10,000-directory inventory took 5.2 ms
+of process CPU, down from 7,871 ms.
+
+## Million-turn workloads
+
+- SQLite catch-up replayed 4,000 projected rows near the end of the transcript
+  in 43 ms median wall time. The benchmark validates cursor coverage on each page.
+- The latest 120-prompt outline page read and serialized in 0.27 ms median on
+  the SQLite fixture with short prompts. A separate benchmark of the previous
+  unbounded outline with long previews generated a 181 MiB logical response,
+  exceeding the 100 MiB message limit.
+- Indexed search returned the first page of common matches in 1.2 ms and a
+  page from a deep cursor in 0.096 ms. A missing query still scans the history
+  and took 3.38 seconds. Its first scheduled timer fired after 1.7 ms, so the
+  scan yielded to other work.
+- The client-only harness resolved the first match from a synthetic
+  million-hit result after one request, down from 5,000. This isolates the
+  search model and excludes network, input debounce, and browser rendering.
+
+See the [benchmark commands](README.md) for fixture sizes and options.

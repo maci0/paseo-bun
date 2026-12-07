@@ -1,5 +1,7 @@
 # Performance workloads
 
+See the [measured results](results.md) for the revision 5 comparison.
+
 Run these from the distribution root after initializing the `paseo/` submodule
 and installing, patching, and building its dependencies. The [build guide](../docs/bun.md)
 has the setup commands. Run one workload at a time and use the same Bun version,
