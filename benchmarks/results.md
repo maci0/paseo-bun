@@ -405,3 +405,13 @@ one-million-workspace comparison, the change took 1.07 s wall and 1.29 s
 Bun CPU. The revision immediately before it took 1.36 and 1.46 s wall
 in the runs on either side. These are medians of three requests per
 process, with a single warm-up request in each mode.
+
+Aggregating activity in a map that contains only workspaces with
+contributions eliminated the per-request descriptor map from page
+ranking. In the next ten-million-workspace synthetic run, the median
+ten-row page took 5.80 s wall and 5.78 s Bun CPU, with 10.01 GiB peak RSS.
+It still built ten full descriptors. The comparison sample above took
+12.85 s wall and 15.24 s Bun CPU with 13.96 GiB peak RSS. These separate
+processes used the same idle workspace fixture. Unit tests cover page
+ranking and timestamps with active agents, terminals and provider
+subagents.
