@@ -2896,3 +2896,21 @@ Five Chromium cases passed across four-pane resize, fine and coarse pointer
 tracking, and the Explorer divider. The Explorer test verified no pane
 renders or shared stylesheet mutations during the drag preview. The 150 ms
 figure is the removed delay, with no claim about physical frame presentation.
+
+### Paseo Bun 0.20.1-bun.6 repeated divider previews
+
+A divider calculates the adjacent pane bounds once per drag. When the
+calculated size stays the same, it reuses the previous preview and skips
+the preview callback. A pointer returning to the movable range previews
+again, and release commits the final size.
+
+In a synthetic 32-pane workload with 100 million moves, all but the last
+beyond the clamp, preview callbacks dropped from 100 million
+to two. The loop went from 1.40 s to 0.49 s, with identical committed sizes.
+The alternating in-range workload retained every preview and went from
+1.44 s to 1.88 s, approximately 4.5 ns added per move. Both samples ran in
+512 MiB scopes with swap disabled and exclude DOM and layout work.
+Four Chromium drag cases and eight resize unit tests passed.
+
+Run `bun benchmarks/resize-handle-previews.ts 100000000` and repeat with
+`--moving` for the in-range case.
