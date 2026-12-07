@@ -1268,3 +1268,23 @@ shared records, checks the same array is returned, and verifies its length
 and endpoints. The measurement covers preparation for unchanged ordering.
 It excludes text search, reversing order, icon lookups, and drawing rows.
 All 58 targeted option, keyboard, and browser tests passed.
+
+## Desktop project picker rendering
+
+The desktop web project picker windows large lists and loads icons through
+mounted rows. The form keeps its selected icon available while the picker
+is closed. Keyboard navigation keeps the active option mounted and scrolls
+to distant selections.
+
+In a Chromium combobox fixture with 2,000 options, six alternating samples
+per version after one warmup measured 718.65 ms median before and 46.30 ms
+with windowing from the click through the first option appearing. Mounted
+rows fell from 2,000 to 13 on every sample. The separate 10,000-option
+browser test verifies that fewer than 50 rows mount and that keyboard
+selection works around option 9,000. A separate run with 100,000 options
+passed the same checks around option 90,000. Four production browser scenarios
+covered project-picker entry and retaining the selected project across hosts.
+
+The comparison uses synthetic options and excludes real icon response time.
+Search still reads the full option catalog. Native and compact pickers
+still mount their ordinary lists.
