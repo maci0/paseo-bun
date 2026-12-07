@@ -34,7 +34,9 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   The outline case measures the indexed SQLite read and serialization of the latest prompt page.
   Pass `--search` to compare loading the full transcript against scanning bounded
   pages for a first page, a miss, and a deep cursor. Use `--paged-search` to
-  measure the production scan alone on large fixtures.
+  measure the production scan alone on large fixtures. Pass `--live-append`
+  to measure a new turn streamed in 64 separate 2 KiB writes over an existing
+  transcript. It checks sequence advancement and the assembled reply.
 - Prompt outline builds and serializes all prompt previews with the daemon
   builder. It reports the response size and whether it fits the wire limit.
 - History search tests common, rare, absent, and deep-cursor matches in mixed
@@ -42,6 +44,11 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   on the event loop.
 - History rewind retires 90% of a mixed prompt and streamed-reply history. It
   validates the retained row count and rejection of late events from retired turns.
+  Pass `--full` to time opening and completing a rewind through the daemon
+  timeline API when only the latest turn is removed. Pass `--children=3000`
+  to give that turn 3,000 spawning calls, 3,000 direct children, a chain 3,000
+  scopes deep, and 3,000 unrelated scopes. The workload checks which scopes
+  survive and reports opening and completion separately.
 - Chat find measures first reveal and counts page requests against a synthetic
   million-hit response. The timing starts after the input debounce.
 - Changes lists changes and opens one diff body from repositories with 12, 120,
@@ -78,7 +85,16 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/history.ts 1
 bun benchmarks/sqlite-history.ts 1000000
 bun benchmarks/prompt-outline.ts 1000000
 bun benchmarks/history-rewind.ts 1000000 --samples=1
+bun benchmarks/history-rewind.ts 1000000 --full --samples=1
+bun benchmarks/sqlite-history.ts 1000000 --live-append
 ```
 
 The million-turn rewind uses a temporary database on disk. Reported peak RSS
 includes fixture setup and the warm-up.
+
+Compare the latest-turn rewind with and without child scopes on the same history.
+
+```sh
+bun benchmarks/history-rewind.ts 10000 --full --samples=3
+bun benchmarks/history-rewind.ts 10000 --children=3000 --samples=3
+```

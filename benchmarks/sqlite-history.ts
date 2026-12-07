@@ -15,14 +15,18 @@ import {
   readSearchBatches,
   searchTimeline,
 } from "../paseo/packages/server/src/server/agent/chat-search/index.ts";
-import type { TimelineEntry } from "../paseo/packages/server/src/server/agent/timeline/index.ts";
+import {
+  AgentTimeline,
+  type TimelineEntry,
+} from "../paseo/packages/server/src/server/agent/timeline/index.ts";
 
 const timestamp = "2026-01-01T00:00:00.000Z";
+const liveAppend = process.argv.includes("--live-append");
 const pagedOnly = process.argv.includes("--paged-search");
 const search = pagedOnly || process.argv.includes("--search");
 const counts = process.argv
   .slice(2)
-  .filter((arg) => arg !== "--search" && arg !== "--paged-search")
+  .filter((arg) => arg !== "--search" && arg !== "--paged-search" && arg !== "--live-append")
   .map(Number);
 for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
   if (!Number.isSafeInteger(turns) || turns <= 0) throw new Error("Expected a positive turn count");
@@ -59,6 +63,55 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
       backend.append(scope, entries);
     }
     if (backend.head(scope)?.size !== turns * 2) throw new Error("Incomplete SQLite fixture");
+    if (liveAppend) {
+      const timeline = new AgentTimeline(backend);
+      const times: number[] = [];
+      const cpu: number[] = [];
+      const payload = "x".repeat(2048);
+      for (let run = 0; run <= 9; run++) {
+        const turnId = `live-${run}`;
+        const entries: TimelineEntry[] = [
+          { item: { type: "user_message", text: "live prompt" }, turnId, timestamp },
+          ...Array.from(
+            { length: 64 },
+            (): TimelineEntry => ({
+              item: { type: "assistant_message", messageId: turnId, text: payload },
+              turnId,
+              timestamp,
+            }),
+          ),
+        ];
+        const used = process.cpuUsage();
+        const started = performance.now();
+        for (const entry of entries) await timeline.append(scope, [entry]);
+        const elapsed = performance.now() - started;
+        const consumed = process.cpuUsage(used);
+        const tail = backend.fetch(scope, { direction: "tail", limit: 2 });
+        const reply = tail.rows.at(-1)?.item;
+        if (
+          tail.window.maxSeq !== turns * 3 + (run + 1) * entries.length ||
+          backend.head(scope)?.size !== (turns + run + 1) * 2 ||
+          reply?.type !== "assistant_message" ||
+          reply.text !== payload.repeat(64)
+        ) {
+          throw new Error("Incomplete SQLite streamed append");
+        }
+        if (run === 0) continue;
+        times.push(elapsed);
+        cpu.push((consumed.user + consumed.system) / 1000);
+      }
+      console.log(
+        JSON.stringify({
+          kind: "live-append",
+          turns,
+          chunks: 64,
+          chunkBytes: payload.length,
+          wallMs: times.sort((a, b) => a - b)[4],
+          processCpuMs: cpu.sort((a, b) => a - b)[4],
+        }),
+      );
+      continue;
+    }
     if (search) {
       const snapshot = backend.fetch(scope, { direction: "tail", limit: 1 });
       const readPage = async (after: number, through: number) =>

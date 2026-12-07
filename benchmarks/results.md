@@ -59,3 +59,22 @@ of process CPU, down from 7,871 ms.
   search model and excludes network, input debounce, and browser rendering.
 
 See the [benchmark commands](README.md) for fixture sizes and options.
+
+## Streamed writes and latest-turn rewinds
+
+Baselines from revision 6 source pin `9fd676901` on Linux x64 with Bun 1.4.5.
+The streamed append result is the median of nine runs. The 10,000-turn rewind
+results are medians of three runs. The disk-backed million-turn rewind reports
+one sample after a warm-up. Fixture setup is excluded from wall and CPU times.
+
+| Workload | Wall | Process CPU |
+| --- | ---: | ---: |
+| Append a prompt and 64 separate 2 KiB reply chunks after 1,000,000 turns | 2.88 ms | 3.36 ms |
+| Open a rewind at the last of 1,000,000 turns | 921 ms | 1,193 ms |
+| Complete that rewind, retiring one turn | 828 ms | 829 ms |
+| Complete a one-turn rewind over 10,000 turns with no child scopes | 8.84 ms | 8.77 ms |
+| Complete a one-turn rewind over 10,000 turns with 9,000 child scopes | 46.3 ms | 60.6 ms |
+
+The million-turn rewind reached 3.61 GiB peak process RSS, including setup and
+warm-up. Opening and completing the rewind both read the full prompt history
+even though the recorded provider cut already points to the target turn.
