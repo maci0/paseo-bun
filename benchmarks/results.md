@@ -2012,3 +2012,18 @@ production-bundle fleet scenarios, all passing. The previous isolated
 retry reached the 5 GiB cap with the same Metro worker and Node heap
 settings. Five conversation and provider-usage scenarios also passed,
 bringing recorded browser coverage to 1,289 of 1,353.
+
+## Open-turn replica checkpoints
+
+The cache batches open-turn snapshots for up to 5.5 seconds. Settled
+updates use the regular one-second timer, and explicit cache flushes
+persist pending work immediately. Two browser runs of the
+sustained-stream check passed with 12 writes and 41,226–44,011
+serialized characters, down from 23 writes and 150,003 characters.
+Timeline writes fell from 11 to two. An abrupt exit can leave a
+partial-turn checkpoint up to 5.5 seconds behind the live state
+before the daemon catches the browser up. All 73 targeted cache tests
+passed.
+
+Seven usage scenarios passed and the freshness tooltip scenario failed.
+Combined browser recordings now cover 1,297 of 1,353 scenarios.
