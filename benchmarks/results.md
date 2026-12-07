@@ -2193,3 +2193,27 @@ tests passed. The Explorer resize profiling scenario also passed when
 rerun with the development bundle that exposes render counts. The
 rebuilt browser ledger now has 1,293 passes, 58 failures, and one skip,
 with 106,114 next-frame timings.
+
+## Workspace-owned terminal lookups
+
+The local and worker terminal managers maintain an index by workspace ID.
+Workspace-scoped listings, archive cleanup, and clearing finished
+terminal attention read that index. Ownership remains independent of
+the terminal's working directory, and the index removes entries on exit.
+
+Ten thousand workspace lookups across 10,000 terminals took 1.70 ms,
+down from 186.35 ms scanning the full inventory per lookup. The
+one-million-terminal fixture completed 100 million lookups in 12.35 s.
+These timings exclude index construction, PTYs, and RPC delivery.
+
+```sh
+bun benchmarks/terminal-inventory.ts 10000 --owned-baseline 10000
+bun benchmarks/terminal-inventory.ts 10000 --owned 10000
+bun benchmarks/terminal-inventory.ts 1000000 --owned 100000000
+```
+
+All 91 tests in the terminal controller, workspace archive, and
+auto-archive suites passed, along with 12 targeted worker, local-terminal,
+and attention tests. The composer recipient-menu scenario passed on
+production retry. The browser ledger now has 1,294 passes, 57 failures,
+and one skip, with 106,240 next-frame timings.

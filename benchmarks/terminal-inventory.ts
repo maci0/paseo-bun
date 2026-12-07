@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { isSameOrDescendantPath } from "../paseo/packages/server/src/server/path-utils.ts";
 import { listAllTerminalSessions } from "../paseo/packages/server/src/terminal/terminal-manager.ts";
+import { TerminalWorkspaceIndex } from "../paseo/packages/server/src/terminal/terminal-workspace-index.ts";
 import type { TerminalSession } from "../paseo/packages/server/src/terminal/terminal.ts";
 
 const count = Number(process.argv[2] ?? 2_000);
@@ -10,7 +11,30 @@ const baseline = process.argv[3] === "--baseline";
 const terminals = Array.from({ length: count }, (_, index) => ({
   id: String(index),
   cwd: `/workspaces/${index}`,
+  workspaceId: String(index),
 })) as TerminalSession[];
+const lookupMode = process.argv[3];
+if (lookupMode === "--owned" || lookupMode === "--owned-baseline") {
+  const lookups = Number(process.argv[4] ?? count);
+  assert(Number.isSafeInteger(lookups) && lookups > 0);
+  const index = new TerminalWorkspaceIndex();
+  if (lookupMode === "--owned") {
+    for (const terminal of terminals) index.add(terminal);
+  }
+  const start = performance.now();
+  let matches = 0;
+  for (let i = 0; i < lookups; i++) {
+    const expected = terminals[i % count]!;
+    const results =
+      lookupMode === "--owned"
+        ? index.list(expected.workspaceId)
+        : terminals.filter((terminal) => terminal.workspaceId === expected.workspaceId);
+    if (results.length === 1 && results[0] === expected) matches++;
+  }
+  assert.equal(matches, lookups);
+  console.log({ count, lookups, wallMs: performance.now() - start });
+  process.exit(0);
+}
 const started = performance.now();
 const result = await listAllTerminalSessions({
   listTerminalSessions: baseline ? undefined : () => [...terminals],
