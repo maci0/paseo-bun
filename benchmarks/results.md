@@ -542,6 +542,12 @@ the deep cursor. The paged scan took 1.58 s for a miss and 1.70 s for the
 final-turn hit on the same fixture. This varied fixture and the repeating
 fixture ran in separate processes.
 
+Seeding the varied fixture at ten million turns through the durable timeline
+took 739.32 s wall and 662.42 s Bun CPU. The closed source database used
+10.95 GiB, and the seed process peaked at 100.77 MiB RSS. This measures
+fixture creation with streamed assistant chunks. It excludes indexing and
+search.
+
 On the same varied fixture, committing 32 source pages per transaction
 reduced build time from 59.35 to 28.48 s wall and from 10.17 to 7.24 s Bun
 CPU. Index size moved from 106.38 to 107.11 MiB. All four search cases
