@@ -527,6 +527,13 @@ over one million messages took 16.82 s wall and 4.48 s Bun CPU and used
 from the deep cursor. Queries still hydrated and verified matching
 candidates with the daemon's history matcher.
 
+On the ten-million-turn ASCII fixture, building the index over 20 million
+messages took 421.25 s wall and 103.53 s Bun CPU and used 858.0 MiB on disk.
+Median queries took 1.82 ms for the common first page, 0.037 ms for a miss,
+234.78 ms for the rare final-turn hit, and 1.78 ms from the deep cursor.
+Each query used three measured samples after warm-up. For the same preserved
+fixture, the paged production scan took 41.40 s for a missing query.
+
 The trial covers the completed, unmodified fixture. It does not yet measure
 index maintenance during appends or rewinds, or fallback for arbitrary
 transcripts and short queries.
