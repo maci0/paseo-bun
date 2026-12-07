@@ -547,6 +547,11 @@ reduced build time from 59.35 to 28.48 s wall and from 10.17 to 7.24 s Bun
 CPU. Index size moved from 106.38 to 107.11 MiB. All four search cases
 returned the same verified results.
 
+On the repeating ten-million-turn fixture, 32-page transactions reduced
+build wall time from 421.25 to 313.19 s. Bun CPU rose from 103.53 to
+107.92 s and disk use rose from 858.0 to 873.2 MiB. All four indexed
+queries returned the same verified results.
+
 The trial covers the completed, unmodified fixture. It does not yet measure
 index maintenance during appends or rewinds, or fallback for arbitrary
 transcripts and short queries.
