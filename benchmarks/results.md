@@ -2027,3 +2027,17 @@ passed.
 
 Seven usage scenarios passed and the freshness tooltip scenario failed.
 Combined browser recordings now cover 1,297 of 1,353 scenarios.
+
+## Usage card hover and keyboard focus
+
+Web Usage cards reveal the reorder handle through CSS hover and focus
+states. Moving the pointer no longer schedules a React update to
+reveal the grip. Chromium verified that the handle becomes visible
+without changing its class or inline style, and that keyboard reveal,
+drag order, and reload persistence still work.
+
+The freshness tooltip passed after its browser fixture advanced the
+mocked hover timer. The quota timeout test now targets the seeded
+account, allowing unrelated reports to appear in the same modal.
+Sixteen new scenarios passed, bringing recordings to 1,313 of 1,353.
+All three targeted draggable-list browser tests passed.
