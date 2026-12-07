@@ -12,6 +12,7 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/history.ts
 bun benchmarks/worktrees.ts
 bun benchmarks/worktree-discovery.ts 10000000
 bun benchmarks/workspace-pages.ts
+bun benchmarks/workspace-pages.ts 10000000 --synthetic
 bun benchmarks/workspace-registry.ts 10000000
 bun benchmarks/workspace-registry.ts 10000000 --sqlite
 bun benchmarks/git-tree-changes.ts 1000 10000
@@ -46,6 +47,8 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   first. The benchmark excludes Git execution and checkout filesystem reads.
 - Workspace pages requests ten entries from 12, 120, and 480 workspace
   records and counts the script configuration reads needed for each page.
+  Pass counts and `--synthetic` to exercise larger in-memory registries without
+  creating checkout directories or reading script files.
 - Workspace registry seeds a JSON snapshot, measures startup and one
   persisted title update, then checks the updated snapshot. The ten-million
   case uses several GiB of temporary disk space for both snapshots during

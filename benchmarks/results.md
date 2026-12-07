@@ -173,6 +173,13 @@ issued no writes. The separate seed process took 57.57 s, including the
 database close. The SQLite fixture seeds rows directly. A first upgrade
 also reads and validates the legacy files before committing the catalog.
 
+The first upgrade from 10,000,000 legacy JSON records across 10,000
+workspace directories took 182.39 s wall and 519.66 s process CPU with
+12.63 GiB peak RSS in one run. The harness verified the catalog count,
+lookup, and 64 persisted deletions. Fixture creation and cleanup were
+outside the timed interval. A repository commit hook overlapped the end
+of the import, so this sample is a migration smoke result.
+
 At 10,000 subagents, looking up one descriptor went from 11.2 ms wall to
 0.0033 ms. Listing all 10,000 took 8.6 ms and processing 1,000 simultaneous
 child updates took 24.6 ms in the SQLite memory fixture.

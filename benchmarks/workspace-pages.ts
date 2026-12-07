@@ -11,7 +11,15 @@ import type {
 
 const now = "2026-01-01T00:00:00.000Z";
 const limit = 10;
-for (const count of [12, 120, 480]) {
+const counts = process.argv
+  .slice(2)
+  .filter((arg) => arg !== "--synthetic")
+  .map(Number);
+const synthetic = process.argv.includes("--synthetic");
+for (const count of counts.length > 0 ? counts : [12, 120, 480]) {
+  if (!Number.isSafeInteger(count) || count <= limit) {
+    throw new Error(`Expected more than ${limit} workspaces`);
+  }
   const root = mkdtempSync(join(tmpdir(), "paseo-page-load-"));
   try {
     const project: PersistedProjectRecord = {
@@ -26,8 +34,10 @@ for (const count of [12, 120, 480]) {
     const workspaces = Array.from({ length: count }, (_, i): PersistedWorkspaceRecord => {
       const workspaceId = `tree-${i}`;
       const cwd = join(root, workspaceId);
-      mkdirSync(cwd);
-      writeFileSync(join(cwd, "paseo.json"), "{}");
+      if (!synthetic) {
+        mkdirSync(cwd);
+        writeFileSync(join(cwd, "paseo.json"), "{}");
+      }
       return {
         workspaceId,
         projectId: project.projectId,
@@ -42,7 +52,7 @@ for (const count of [12, 120, 480]) {
     let reads = 0;
     const readScripts = async (workspace: PersistedWorkspaceRecord) => {
       reads++;
-      JSON.parse(await readFile(join(workspace.cwd, "paseo.json"), "utf8"));
+      if (!synthetic) JSON.parse(await readFile(join(workspace.cwd, "paseo.json"), "utf8"));
       return [];
     };
     const directory = new WorkspaceDirectory({
@@ -75,7 +85,8 @@ for (const count of [12, 120, 480]) {
     const times: number[] = [];
     const cpu: number[] = [];
     let readsPerPage = 0;
-    for (let run = 0; run <= 9; run++) {
+    const samples = synthetic ? 3 : 9;
+    for (let run = 0; run <= samples; run++) {
       reads = 0;
       const used = process.cpuUsage();
       const started = performance.now();
@@ -86,7 +97,12 @@ for (const count of [12, 120, 480]) {
       });
       const elapsed = performance.now() - started;
       const consumed = process.cpuUsage(used);
-      if (page.entries.length !== limit || !page.pageInfo.hasMore || reads < limit) {
+      if (
+        page.entries.length !== limit ||
+        page.entries[0]?.id !== "tree-0" ||
+        !page.pageInfo.hasMore ||
+        reads !== limit
+      ) {
         throw new Error("Incomplete workspace page");
       }
       if (run === 0) continue;
@@ -97,10 +113,12 @@ for (const count of [12, 120, 480]) {
     console.log(
       JSON.stringify({
         workspaces: count,
+        synthetic,
         pageSize: limit,
         readsPerPage,
-        wallMs: times.sort((a, b) => a - b)[4],
-        processCpuMs: cpu.sort((a, b) => a - b)[4],
+        wallMs: times.sort((a, b) => a - b)[Math.floor(samples / 2)],
+        processCpuMs: cpu.sort((a, b) => a - b)[Math.floor(samples / 2)],
+        peakRssKiB: process.resourceUsage().maxRSS,
       }),
     );
   } finally {
