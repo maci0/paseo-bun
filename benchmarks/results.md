@@ -2446,3 +2446,33 @@ Jump to file checks passed.
 The metadata model picker retry passed after scoping the provider
 click to its tab. The browser ledger has 1,302 passes, 49 failures, one
 skip, and 106,681 next-frame timings.
+
+## Ordering diffs without rendering intermediate rows
+
+Tree construction splits each path at its last separator instead of
+allocating an array of segments. Legacy diff snapshots walk the sorted
+tree directly to produce document order. That walk uses the same
+directory-first sort and avoids calculating display totals or allocating
+folder and file rows for a list that only needs file records.
+
+| Fixture | Before | After |
+| --- | ---: | ---: |
+| Build tree for 100,000 files | 31.29 ms | 16.21 ms |
+| Order 100,000 files | 44.15 ms | 17.91 ms |
+| Order one million files | 408.98 ms | 266.17 ms |
+
+One hundred ordering passes over the same million-file input took
+22.33 s at 1.2 GiB peak memory under a 2 GiB cap. That is 100 million
+file visits across passes. Timings exclude input creation, transfer,
+and rendering.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/diff-order.ts 100000 '' --tree
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/diff-order.ts 1000000
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/diff-order.ts 1000000 '' --order 100
+```
+
+All 41 targeted unit tests passed. Production browser scenarios passed
+for streamed changes, legacy comparisons, document and tree ordering,
+and the New agent tab transition retry. The browser ledger now has
+1,303 passes, 48 failures, one skip, and 106,679 next-frame timings.
