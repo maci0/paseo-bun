@@ -105,6 +105,10 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   Pass the conversations-per-workspace count as the second argument to
   concentrate the fixture. The benchmark also times 64 deletions from its
   first workspace with tied latest prompt timestamps.
+  Add `--migrate` after both counts to exercise the one-time JSON import.
+- Agent catalog uses the SQLite-backed daemon storage and measures a reopen
+  in a fresh process, followed by restart recovery. Run
+  `bun benchmarks/agent-catalog.ts 10000000` for ten million pre-seeded rows.
 - Conversation pages isolates the sort used for the first 200 catalog
   results from unsorted candidates. Pass `--ordered` for the incremental path
   used by large catalog reads without a search query.

@@ -155,12 +155,23 @@ At 10,000,000 conversations in one workspace, the same 64 deletions took
 took 0.51 ms. Opening this single-directory catalog took 139.53 s, and
 reading all ten million workspace records took 1.57 s median.
 
+With 10,000 already-closed conversations in the JSON catalog, startup
+recovery took 1.29 s and issued 10,000 record writes. Tracking candidates
+and skipping unchanged records brought that recovery step to 0.26 ms
+with zero writes. The timings exclude catalog loading.
+
 An experimental SQLite catalog reopened the same ten-million-record shape
 in 48.38 s wall and 66.88 s process CPU. Peak process RSS was 9.80 GiB across
 seeding and reopening. The trial seeded the database directly in 38.10 s
 and verified that a title change and deletion persisted. These results
-measure the prototype with one sample. The current release still uses the
-JSON catalog.
+measure the prototype with one sample. Revision .13 uses the JSON catalog.
+
+The SQLite catalog promoted for revision .14 reopened 10,000,000 records
+in a fresh process in 43.18 s wall and 56.91 s process CPU. Peak reopen RSS
+was 7.64 GiB. Recovery of the entirely closed catalog took 0.34 ms and
+issued no writes. The separate seed process took 57.57 s, including the
+database close. The SQLite fixture seeds rows directly. A first upgrade
+also reads and validates the legacy files before committing the catalog.
 
 At 10,000 subagents, looking up one descriptor went from 11.2 ms wall to
 0.0033 ms. Listing all 10,000 took 8.6 ms and processing 1,000 simultaneous

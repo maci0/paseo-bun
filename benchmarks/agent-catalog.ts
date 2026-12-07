@@ -1,0 +1,111 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import pino from "../paseo/node_modules/pino/pino.js";
+import {
+  agentCatalogSchema,
+  SqliteAgentCatalog,
+} from "../paseo/packages/server/src/server/agent/agent-catalog-storage.ts";
+import {
+  AgentStorage,
+  type StoredAgentRecord,
+} from "../paseo/packages/server/src/server/agent/agent-storage.ts";
+import { createRestartRecovery } from "../paseo/packages/server/src/server/agent/restart-recovery/index.ts";
+import { timelineSchema } from "../paseo/packages/server/src/server/agent/timeline/internal/sqlite-backend.ts";
+import { openDaemonDatabase } from "../paseo/packages/server/src/server/database/index.ts";
+
+const count = Number(process.argv[2] ?? 100_000);
+if (!Number.isSafeInteger(count) || count < 1) throw new Error("Expected a positive agent count");
+const logger = pino({ level: "silent" });
+const open = (directory: string) =>
+  openDaemonDatabase({
+    path: join(directory, "paseo.db"),
+    logger,
+    modules: [timelineSchema, agentCatalogSchema],
+  });
+
+function* fixture(): Iterable<StoredAgentRecord> {
+  const timestamp = "2026-01-01T00:00:00.000Z";
+  for (let i = 0; i < count; i++) {
+    yield {
+      id: String(i),
+      provider: "codex",
+      cwd: "/fixture",
+      workspaceId: "0",
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      lastUserMessageAt: timestamp,
+      lastStatus: "closed",
+      labels: {},
+      ...(i % 4 === 0 ? {} : { archivedAt: timestamp }),
+    };
+  }
+}
+
+async function reopen(directory: string) {
+  const start = performance.now();
+  const usage = process.cpuUsage();
+  const database = open(directory);
+  try {
+    const catalog = new SqliteAgentCatalog(database);
+    const storage = new AgentStorage(join(directory, "agents"), logger, catalog);
+    await storage.initialize();
+    const reopenWallMs = performance.now() - start;
+    const cpu = process.cpuUsage(usage);
+    const peakRssKiB = process.resourceUsage().maxRSS;
+    if (
+      (await storage.count()) !== count ||
+      (await storage.get(String(count - 1)))?.workspaceId !== "0"
+    ) {
+      throw new Error("Incomplete agent catalog");
+    }
+    const recovery = createRestartRecovery({
+      storage,
+      settings: () => ({ enabled: false, prompt: "" }),
+      eligible: async () => true,
+      dispatch: async () => {
+        throw new Error("Unexpected recovery dispatch");
+      },
+      report: () => {},
+    });
+    const recoveryStart = performance.now();
+    await recovery.prepareStartup();
+    console.log(
+      JSON.stringify({
+        count,
+        reopenWallMs,
+        reopenCpuMs: (cpu.user + cpu.system) / 1000,
+        peakRssKiB,
+        recoveryWallMs: performance.now() - recoveryStart,
+      }),
+    );
+  } finally {
+    database.close();
+  }
+}
+
+if (process.argv[3] === "--reopen" && process.argv[4]) {
+  await reopen(process.argv[4]);
+} else {
+  const directory = mkdtempSync(join(tmpdir(), "paseo-agent-catalog-"));
+  try {
+    const started = performance.now();
+    const database = open(directory);
+    try {
+      new SqliteAgentCatalog(database).importSnapshot(fixture());
+    } finally {
+      database.close();
+    }
+    const seedWallMs = performance.now() - started;
+    const output = execFileSync(
+      process.execPath,
+      [fileURLToPath(import.meta.url), String(count), "--reopen", directory],
+      { encoding: "utf8" },
+    );
+    console.log(JSON.stringify({ seedWallMs, ...JSON.parse(output) }));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}

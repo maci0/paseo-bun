@@ -3,14 +3,26 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import pino from "../paseo/node_modules/pino/pino.js";
 import { AgentStorage } from "../paseo/packages/server/src/server/agent/agent-storage.ts";
+import {
+  agentCatalogSchema,
+  SqliteAgentCatalog,
+} from "../paseo/packages/server/src/server/agent/agent-catalog-storage.ts";
+import { createRestartRecovery } from "../paseo/packages/server/src/server/agent/restart-recovery/index.ts";
+import { timelineSchema } from "../paseo/packages/server/src/server/agent/timeline/internal/sqlite-backend.ts";
+import {
+  openDaemonDatabase,
+  type DaemonDatabase,
+} from "../paseo/packages/server/src/server/database/index.ts";
 
 const count = Number(process.argv[2] ?? 100_000);
 const perWorkspace = Number(process.argv[3] ?? 1_000);
+const migrate = process.argv.includes("--migrate");
 if (![count, perWorkspace].every((n) => Number.isSafeInteger(n) && n > 0)) {
   throw new Error("Expected positive conversation and workspace sizes");
 }
 const root = await mkdtemp(join(tmpdir(), "paseo-conversations-"));
 const timestamp = "2026-01-01T00:00:00.000Z";
+let database: DaemonDatabase | undefined;
 try {
   for (let start = 0; start < count; start += perWorkspace) {
     const workspaceId = String(start / perWorkspace);
@@ -41,13 +53,35 @@ try {
     }
   }
 
-  const storage = new AgentStorage(root, pino({ level: "silent" }));
+  const logger = pino({ level: "silent" });
+  database = migrate
+    ? openDaemonDatabase({
+        path: join(root, "paseo.db"),
+        modules: [timelineSchema, agentCatalogSchema],
+        logger,
+      })
+    : undefined;
+  const catalog = database ? new SqliteAgentCatalog(database) : undefined;
+  const storage = new AgentStorage(root, logger, catalog);
   const used = process.cpuUsage();
   const started = performance.now();
   await storage.initialize();
   const loadWallMs = performance.now() - started;
   const loadCpu = process.cpuUsage(used);
   const peakRssKiB = process.resourceUsage().maxRSS;
+  if (catalog && !catalog.exists()) throw new Error("Migration did not activate the catalog");
+  const recovery = createRestartRecovery({
+    storage,
+    settings: () => ({ enabled: false, prompt: "" }),
+    eligible: async () => true,
+    dispatch: async () => {
+      throw new Error("Unexpected recovery dispatch");
+    },
+    report: () => {},
+  });
+  const recoveryStart = performance.now();
+  await recovery.prepareStartup();
+  const recoveryWallMs = performance.now() - recoveryStart;
   const target = String(count - 1);
   const workspace = String(Math.floor((count - 1) / perWorkspace));
   const active = await storage.listActive();
@@ -98,9 +132,11 @@ try {
   console.log(
     JSON.stringify({
       count,
+      migrated: migrate,
       loadWallMs,
       loadCpuMs: (loadCpu.user + loadCpu.system) / 1000,
       peakRssKiB,
+      recoveryWallMs,
       unassignedWallMs,
       lookupWallMs: lookups.sort((a, b) => a - b)[4],
       workspaceWallMs: workspaceReads.sort((a, b) => a - b)[4],
@@ -110,5 +146,6 @@ try {
     }),
   );
 } finally {
+  database?.close();
   await rm(root, { recursive: true, force: true });
 }
