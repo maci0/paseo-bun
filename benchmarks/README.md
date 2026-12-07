@@ -20,6 +20,7 @@ bun benchmarks/git-tree-changes.ts 1000 10000 --file-only
 bun benchmarks/diff-stream.ts 10000000 --wire
 bun benchmarks/sqlite-history.ts
 bun benchmarks/sqlite-history.ts 10000000 --paged-search --search-samples=3
+bun benchmarks/timeline-search-index.ts /tmp/paseo-search.sqlite
 bun benchmarks/prompt-outline.ts
 bun benchmarks/history-search.ts
 bun benchmarks/history-rewind.ts
@@ -76,6 +77,11 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   Pass `--live-append`
   to measure a new turn streamed in 64 separate 2 KiB writes over an existing
   transcript. It checks sequence advancement and the assembled reply.
+- Timeline search index builds a separate SQLite trigram index from an existing
+  synthetic `--search-fixture` of at least 101 turns. It measures index size,
+  build time, and query latency, and validates hits through the existing
+  history matcher. The trial handles only the fixture's plain ASCII
+  messages and query terms of at least three characters.
 - Prompt outline builds and serializes all prompt previews with the daemon
   builder. It reports the response size and whether it fits the wire limit.
 - History search tests common, rare, absent, and deep-cursor matches in mixed
