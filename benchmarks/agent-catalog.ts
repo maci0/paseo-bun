@@ -20,6 +20,12 @@ const count = Number(process.argv[2] ?? 100_000);
 if (!Number.isSafeInteger(count) || count < 1) throw new Error("Expected a positive agent count");
 const mostlyArchived = process.argv.includes("--mostly-archived");
 const providerHandles = process.argv.includes("--provider-handles");
+const executionLookup = process.argv.includes("--execution-lookup");
+const executionOwner = {
+  kind: "daemon",
+  daemonId: "fixture-daemon",
+  executionId: "fixture-execution",
+} as const;
 const sparseWorkspaceRequest = process.argv.includes("--sparse-workspace-request");
 const logger = pino({ level: "silent" });
 const open = (directory: string) =>
@@ -48,6 +54,7 @@ function* fixture(): Iterable<StoredAgentRecord> {
             previousSessions: [{ provider: "codex", sessionId: `previous-${i}` }],
           }
         : {}),
+      ...(executionLookup && i === count - 1 ? { owner: executionOwner } : {}),
       archivedAt: (mostlyArchived ? i >= 32 : i % 4 !== 0) ? timestamp : undefined,
     };
   }
@@ -120,6 +127,13 @@ async function reopen(directory: string) {
       sparseWorkspaceLookupWallMs = performance.now() - lookupStarted;
       if (records.length !== expectedActive) throw new Error("Unexpected sparse workspace results");
     }
+    let executionLookupWallMs: number | undefined;
+    if (executionLookup) {
+      const lookupStarted = performance.now();
+      const record = await storage.findByDaemonExecution(executionOwner);
+      executionLookupWallMs = performance.now() - lookupStarted;
+      if (record?.id !== String(count - 1)) throw new Error("Unexpected execution owner match");
+    }
     let providerLookupWallMs: number | undefined;
     if (providerHandles) {
       const handleStarted = performance.now();
@@ -144,6 +158,7 @@ async function reopen(directory: string) {
         promptLookupWallMs,
         globalPromptLookupWallMs,
         providerLookupWallMs,
+        executionLookupWallMs,
         sparseWorkspaceLookupWallMs,
       }),
     );
@@ -174,6 +189,7 @@ if (process.argv[3] === "--reopen" && process.argv[4]) {
         directory,
         ...(mostlyArchived ? ["--mostly-archived"] : []),
         ...(providerHandles ? ["--provider-handles"] : []),
+        ...(executionLookup ? ["--execution-lookup"] : []),
         ...(sparseWorkspaceRequest ? ["--sparse-workspace-request"] : []),
       ],
       { encoding: "utf8" },

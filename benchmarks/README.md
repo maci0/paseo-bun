@@ -185,6 +185,7 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   `--provider-handles` to seed current and previous provider sessions and time
   a cold lookup by previous session ID. Add `--sparse-workspace-request` to
   measure a request for one million workspace IDs with 32 active conversations.
+  Add `--execution-lookup` to time a cold lookup for one daemon-owned execution.
 - Conversation pages isolates the sort used for the first 200 catalog
   results from unsorted candidates. Pass `--ordered` for the incremental path
   used by large catalog reads without a search query.

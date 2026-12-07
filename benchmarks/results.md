@@ -23,6 +23,7 @@ browser timings, and cases where a change had little measurable effect.
 | Read global prompt recency across one million conversations in one workspace | 3.17 s | 0.034 ms | [Indexed prompt recency](#active-workspace-reads-with-deep-archives) |
 | Find a previous provider session across one million records | 4.25 s | 0.216 ms | [Provider session lookups](#provider-session-lookups) |
 | Resolve active conversations for one million requested workspaces | 5.68 s | 35.98 ms | [Sparse workspace queries](#sparse-workspace-queries) |
+| Find a daemon execution across one million records | 2.82 s | 0.148 ms | [Execution ownership](#daemon-execution-ownership) |
 
 ## Detailed results by workload
 
@@ -910,3 +911,29 @@ sample. The new path uses a bounded probe of the active SQLite index before
 reading candidates, then preserves the caller's workspace order. It still
 walks the supplied ID set when needed for that ordering. Constructing the
 requested set and starting the daemon are outside the measured interval.
+
+
+## 100 million-record catalog reopen
+
+The fixture seeded 100 million SQLite conversation records in 759.53 s.
+Only 32 were active and all belonged to one workspace. With the startup and
+prompt indexes already present, the cloned database reopened in 1.95 ms
+and peaked at 105.5 MiB RSS through initialization. Restart recovery took
+0.38 ms, the unassigned-record check 0.56 ms, the 32-row active workspace
+lookup 0.317 ms median, and global prompt recency 0.376 ms. A row-count
+verification ran outside those timings.
+
+The original seeded database also exercised a provider-handle index upgrade.
+That reopen, including the migration, took 64.97 s and peaked at 384 MiB
+during initialization. On that run, the same workspace read took 0.144 ms
+median and global prompt recency took 0.064 ms. These are separate runs on
+one fixture and file caches may be warm. Neither measures end-to-end daemon
+startup or a catalog with 100 million active conversations.
+
+## Daemon execution ownership
+
+A cold lookup for one daemon execution across one million SQLite-backed
+conversations went from 2.82 s to 0.148 ms in paired single-sample runs.
+The old path hydrated the entire catalog. The owner index now looks up the
+daemon and execution IDs directly. Fixture creation and the one-time index
+migration are outside the lookup timing.
