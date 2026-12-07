@@ -27,6 +27,8 @@ const seedOnly = process.argv.includes("--seed-only");
 const search = pagedOnly || process.argv.includes("--search");
 const fixtureOption = process.argv.find((arg) => arg.startsWith("--search-fixture="));
 const fixturePath = fixtureOption?.slice("--search-fixture=".length);
+const kindOption = process.argv.find((arg) => arg.startsWith("--search-kind="));
+const searchKind = kindOption?.slice("--search-kind=".length);
 const sampleOption = process.argv.find((arg) => arg.startsWith("--search-samples="));
 const searchSamples = Number(sampleOption?.slice("--search-samples=".length) ?? 9);
 if (!Number.isSafeInteger(searchSamples) || searchSamples < 1) {
@@ -41,7 +43,8 @@ const counts = process.argv
       arg !== "--live-append" &&
       arg !== "--seed-only" &&
       arg !== sampleOption &&
-      arg !== fixtureOption,
+      arg !== fixtureOption &&
+      arg !== kindOption,
   )
   .map(Number);
 if (fixtureOption && (!fixturePath || !(search || seedOnly) || liveAppend || counts.length !== 1)) {
@@ -168,12 +171,18 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
       const snapshot = backend.fetch(scope, { direction: "tail", limit: 1 });
       const readPage = async (after: number, through: number) =>
         backend.searchRows(scope, after, through);
-      for (const [kind, query, cursor, expected] of [
+      const searchCases = [
         ["common", "first second", 0, Math.min(200, turns)],
         ["missing", "missing marker", 0, 0],
         ["rare", `prompt ${turns - 1}`, 0, 1],
         ["deep-cursor", "first second", Math.max(0, turns - 10) * 3, Math.min(10, turns)],
-      ] as const) {
+      ] as const;
+      const selectedCases =
+        searchKind === undefined
+          ? searchCases
+          : searchCases.filter(([kind]) => kind === searchKind);
+      if (selectedCases.length === 0) throw new Error(`Unknown search kind: ${searchKind}`);
+      for (const [kind, query, cursor, expected] of selectedCases) {
         for (const paged of pagedOnly ? [true] : [false, true]) {
           const times: number[] = [];
           const cpu: number[] = [];
