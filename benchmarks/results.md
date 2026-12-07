@@ -1254,3 +1254,17 @@ eligible options and icon targets.
 The targeted Chromium run passed five scenarios. Its single New Workspace
 sample took 176.94 ms from click through the visibility check on the
 eight-workspace fixture. That sample does not establish an end-to-end speedup.
+
+## Preparing large combobox option lists
+
+Empty-query option preparation now returns the original array for ordinary
+ordering. A custom option uses concatenation, and above-search ordering
+uses one reversal. The old empty-query implementation passed every row as
+an argument to `push` and threw a RangeError with one million options in Bun.
+
+Preparing an empty-query list of 100 million entries took 0.22 ms in the
+Bun harness, after the test allocated the input array. The test repeats
+shared records, checks the same array is returned, and verifies its length
+and endpoints. The measurement covers preparation for unchanged ordering.
+It excludes text search, reversing order, icon lookups, and drawing rows.
+All 58 targeted option, keyboard, and browser tests passed.

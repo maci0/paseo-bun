@@ -335,3 +335,8 @@ to benchmark inserting a draft into dense workspace panes.
 Run the closed project picker benchmark from `paseo/packages/app` with
 `PASEO_BENCH_PROJECT_PICKER=1 ../../node_modules/.bin/vitest run src/screens/new-workspace/project-picker.test.tsx`.
 It verifies the selected project and counts options with 100,000 projects.
+
+Run `bun benchmarks/combobox-options.ts 100000000` to check empty-query
+option preparation at scale. Run
+`bun benchmarks/combobox-options.ts 1000000 --legacy` to reproduce the
+former oversized argument call in the local benchmark.
