@@ -97,15 +97,20 @@ runs these checks and uploads the archive plus checksum as an artifact.
 
 ## Updating the Paseo fork
 
-The `paseo/` submodule pins a commit on [maci0/paseo’s paseo-bun branch](https://github.com/maci0/paseo/tree/paseo-bun).
-Make performance changes and update dependency patches in that fork. Start from
-the latest fork branch. Set `upstream_ref` to the upstream tag or branch you
-want to merge before running these commands.
+The `paseo/` submodule pins a commit in [maci0/paseo](https://github.com/maci0/paseo).
+Keep one fork branch per upstream version, named `<version>-bun`. The current
+branch is [0.19.2-bun](https://github.com/maci0/paseo/tree/0.19.2-bun).
+
+For a patch to the current version, start from the latest commit on its branch.
+For a new version, start from the current fork branch, merge the new upstream
+tag, and push to a new branch named for that version. Set `upstream_ref` to the
+tag you want to merge and `next_branch` to the new branch name.
 
 ```sh
 git submodule update --init --recursive
+fork_branch=$(git config -f .gitmodules --get submodule.paseo.branch)
 cd paseo
-git fetch origin paseo-bun
+git fetch origin "$fork_branch"
 git switch --detach FETCH_HEAD
 git fetch https://github.com/getpaseo/paseo.git "$upstream_ref"
 git merge FETCH_HEAD
@@ -114,8 +119,9 @@ npm run postinstall
 npm run build:server
 npm run typecheck
 npm run lint
-git push origin HEAD:refs/heads/paseo-bun
+git push origin "HEAD:refs/heads/$next_branch"
 cd ..
+git config -f .gitmodules submodule.paseo.branch "$next_branch"
 ```
 
 Resolve conflicts and run the focused tests for the paths you changed before
@@ -125,7 +131,7 @@ applies them when upstream changes the dependency versions.
 Set `_commit` in the root `PKGBUILD` to `git -C paseo rev-parse HEAD`. If the
 upstream version changed, update `pkgver` in the same file. Regenerate
 `.SRCINFO` with `makepkg --printsrcinfo > .SRCINFO`. Commit `paseo`,
-`PKGBUILD`, and `.SRCINFO` together in Paseo Bun. CI checks that the Arch
+`.gitmodules`, `PKGBUILD`, and `.SRCINFO` together in Paseo Bun. CI checks that the Arch
 source recipe and the submodule use the same commit.
 
 ## Publishing a distribution release
