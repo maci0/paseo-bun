@@ -826,3 +826,7 @@ ranking scan and reads each sort key once on the common path. Previously the
 cursor filter allocated an array of eligible rows and each eligible sort key
 was parsed again. The synthetic one million-row midpoint page took 216.3 ms
 before and 142.6 ms after, using a 402-candidate prefix for a 200-row page.
+
+At 100 million rows, the same midpoint page went from 21.39 s to 13.73 s
+median wall time and from 18.17 GiB to 16.90 GiB peak process RSS, including
+the fixture. The new path still reads every candidate in this benchmark.
