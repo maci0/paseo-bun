@@ -2217,3 +2217,27 @@ auto-archive suites passed, along with 12 targeted worker, local-terminal,
 and attention tests. The composer recipient-menu scenario passed on
 production retry. The browser ledger now has 1,294 passes, 57 failures,
 and one skip, with 106,240 next-frame timings.
+
+## Owner-aware terminal directory subscriptions
+
+Workspace-scoped terminal requests check directory containment only for
+terminals owned by that workspace. Scoped subscriptions skip the global
+workspace-root lookup. Legacy directory-only clients still resolve the
+deepest matching workspace root.
+
+For 2,000 directory-scoped queries over 2,000 synthetic terminals,
+lookup time fell from 280.43 ms to 0.72 ms. A separate capped run
+completed 100 million directory-scoped queries over a one-million-terminal
+inventory in 32.99 s. The fixture excludes index construction, terminal
+processes, RPC delivery, and browser paint.
+
+```sh
+bun benchmarks/terminal-inventory.ts 2000 --scoped-baseline 2000
+bun benchmarks/terminal-inventory.ts 2000 --scoped 2000
+bun benchmarks/terminal-inventory.ts 1000000 --scoped 100000000
+```
+
+All 75 terminal controller and manager tests selected for this change
+passed. Production browser checks passed for terminal rename and the
+workspace isolation preference. The browser ledger includes 1,295
+passes, 56 failures, one skip, and 106,315 next-frame timings.

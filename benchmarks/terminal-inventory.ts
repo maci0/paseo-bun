@@ -14,21 +14,30 @@ const terminals = Array.from({ length: count }, (_, index) => ({
   workspaceId: String(index),
 })) as TerminalSession[];
 const lookupMode = process.argv[3];
-if (lookupMode === "--owned" || lookupMode === "--owned-baseline") {
+if (lookupMode?.startsWith("--owned") || lookupMode?.startsWith("--scoped")) {
+  const scoped = lookupMode.startsWith("--scoped");
+  const scan = lookupMode.endsWith("-baseline");
   const lookups = Number(process.argv[4] ?? count);
   assert(Number.isSafeInteger(lookups) && lookups > 0);
   const index = new TerminalWorkspaceIndex();
-  if (lookupMode === "--owned") {
+  if (!scan) {
     for (const terminal of terminals) index.add(terminal);
   }
   const start = performance.now();
   let matches = 0;
   for (let i = 0; i < lookups; i++) {
     const expected = terminals[i % count]!;
-    const results =
-      lookupMode === "--owned"
-        ? index.list(expected.workspaceId)
-        : terminals.filter((terminal) => terminal.workspaceId === expected.workspaceId);
+    const results = scan
+      ? terminals.filter(
+          (terminal) =>
+            (!scoped || isSameOrDescendantPath(expected.cwd, terminal.cwd)) &&
+            terminal.workspaceId === expected.workspaceId,
+        )
+      : scoped
+        ? index
+            .list(expected.workspaceId)
+            .filter((terminal) => isSameOrDescendantPath(expected.cwd, terminal.cwd))
+        : index.list(expected.workspaceId);
     if (results.length === 1 && results[0] === expected) matches++;
   }
   assert.equal(matches, lookups);
