@@ -20,7 +20,7 @@ const template: CommandCenterWorkspaceResult = {
   title: "Workspace",
   subtitle: "",
   changeRequestNumber: null,
-  project: { viewKey: "project", name: "Project", iconDataUri: null },
+  project: { viewKey: "project", name: "Project", iconTarget: null },
   activityAt: null,
   agents: [],
   matchedAgent: null,

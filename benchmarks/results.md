@@ -1552,3 +1552,14 @@ still needs a scan. On one million rows, a fresh bounded selection took
 17.07 ms and a cached selection after changing the active workspace
 took 0.046 ms. The result order matched the reference sort in both cases.
 All 78 ranking and section tests passed.
+
+## Command Center project icons
+
+Project icon queries now come from mounted workspace result rows. Opening
+Command Center previously prepared icon queries for every project placement,
+including projects outside the visible list. A result keeps the selected
+icon target and renders the same fallback while its icon loads. Icon data
+changes update the row without rebuilding the catalog used for search.
+The browser row test verifies that a mounted workspace requests its target.
+All 81 targeted tests passed. No end-to-end timing was collected for this
+change.

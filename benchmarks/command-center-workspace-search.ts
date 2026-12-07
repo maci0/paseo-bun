@@ -13,7 +13,7 @@ const workspace: CommandCenterWorkspaceResult = {
   subtitle: "Backend",
   changeRequestNumber: null,
   activityAt: null,
-  project: { viewKey: "payments", name: "Payments", iconDataUri: null },
+  project: { viewKey: "payments", name: "Payments", iconTarget: null },
   agents: Array.from({ length: count }, (_, index) => ({
     id: `agent-${index}`,
     title: `Agent ${index}`,
