@@ -367,3 +367,11 @@ wall and 8.25 s Bun CPU, with 3.98 GiB peak RSS. The buffered run took
 include generating the fixture chunks. The streamed fixture also
 converts each chunk to bytes for the production stdout callback.
 Neither sample runs Git or creates worktrees on disk.
+
+A follow-up removed temporary arrays from descriptor selection and
+empty-project discovery. In three sequential one-million-workspace
+processes, the revision 15 runs bracketing the change took 2.22 and
+2.18 s wall, while the changed path took 2.44 s. Bun CPU was 2.96 and
+2.83 s in the baseline runs and 2.74 s for the changed path. Other CPU-intensive host jobs were active, so these samples establish
+no request latency improvement. A bounded sorting trial was discarded
+after a separate ten-million-workspace run took 18.90 s wall.
