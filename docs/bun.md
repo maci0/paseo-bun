@@ -97,13 +97,56 @@ runs these checks and uploads the archive plus checksum as an artifact.
 
 ## Updating the Paseo fork
 
-The `paseo/` submodule is pinned to a commit on the `paseo-bun` branch of
-[maci0/paseo](https://github.com/maci0/paseo/tree/paseo-bun). Keep source changes and
-dependency patches on that branch. To update upstream, merge the desired
-`getpaseo/paseo` revision into the fork branch and resolve conflicts there.
-To try a performance change locally, edit and test it from `paseo/`.
+The `paseo/` submodule pins a commit on [maci0/paseo’s paseo-bun branch](https://github.com/maci0/paseo/tree/paseo-bun).
+Make performance changes and update dependency patches in that fork. Start from
+the latest fork branch. Set `upstream_ref` to the upstream tag or branch you
+want to merge before running these commands.
 
-After publishing and validating a new fork commit, check it out in `paseo/`,
-set `_commit` in the root `PKGBUILD` to the same SHA, and regenerate
-`.SRCINFO` with `makepkg --printsrcinfo > .SRCINFO`. Commit all three updates
-in the distribution repository. CI builds the pinned submodule checkout.
+```sh
+git submodule update --init --recursive
+cd paseo
+git fetch origin paseo-bun
+git switch --detach FETCH_HEAD
+git fetch https://github.com/getpaseo/paseo.git "$upstream_ref"
+git merge FETCH_HEAD
+npm ci --ignore-scripts --no-audit --no-fund
+npm run postinstall
+npm run build:server
+npm run typecheck
+npm run lint
+git push origin HEAD:refs/heads/paseo-bun
+cd ..
+```
+
+Resolve conflicts and run the focused tests for the paths you changed before
+pushing. Dependency patches live in `paseo/patches/`. Check that postinstall
+applies them when upstream changes the dependency versions.
+
+Set `_commit` in the root `PKGBUILD` to `git -C paseo rev-parse HEAD`. If the
+upstream version changed, update `pkgver` in the same file. Regenerate
+`.SRCINFO` with `makepkg --printsrcinfo > .SRCINFO`. Commit `paseo`,
+`PKGBUILD`, and `.SRCINFO` together in Paseo Bun. CI checks that the Arch
+source recipe and the submodule use the same commit.
+
+## Publishing a distribution release
+
+Publish and verify the source pin on `distribution` first. In the distribution
+checkout, choose a new tag that matches the archive version, such as
+`bun-aot-v0.19.3`. Create a draft and build its assets from the tagged commit.
+
+```sh
+release_tag=bun-aot-v0.19.3
+git fetch origin distribution
+git tag "$release_tag" FETCH_HEAD
+git push origin "refs/tags/$release_tag"
+gh release create "$release_tag" --draft --verify-tag --title "Paseo Bun 0.19.3"
+gh workflow run bun.yml --ref "$release_tag" -f release_tag="$release_tag"
+```
+
+Check that all matrix jobs passed and the draft has each CLI and desktop
+archive, the Linux AppImage, and their SHA-256 files. The workflow runs platform
+smoke tests before uploading assets. Publish the draft after verification.
+
+After publishing, update the README download links and the binary Arch recipe
+in `packaging/arch/paseo-bun-bin` to the published version and desktop archive
+checksum. Regenerate that recipe’s `.SRCINFO` from its directory.

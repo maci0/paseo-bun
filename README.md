@@ -136,7 +136,8 @@ in the [desktop build guide](docs/bun-desktop.md#build). For the headless target
 use `bun run build:bun`. Archives and SHA-256 files are written to `paseo/dist/`;
 `build-info.json` and `desktop-info.json` record compiler and source provenance.
 [GitHub Actions](https://github.com/maci0/paseo-bun/actions/workflows/bun.yml)
-builds and tests both distributions.
+builds and tests both distributions. See the [fork update and release guide](docs/bun.md#updating-the-paseo-fork)
+for source updates and publishing.
 
 This is an experimental prerelease. Electron-specific IPC, embedded Chromium
 browser automation and the Electron updater are not included. Voice inference
