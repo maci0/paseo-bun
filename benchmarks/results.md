@@ -2859,3 +2859,16 @@ generation, checkout metadata assembly, and worktree creation.
 
 Run `bun benchmarks/worktree-branch-name.ts 100000000 --origin-default` or
 `bun benchmarks/worktree-branch-name.ts 1000000 --origin-default --baseline`.
+
+### Paseo Bun 0.20.1-bun.4 workspace timestamp hover
+
+The web sidebar now applies timestamp contrast in the same CSS hover rule
+as the row background. The color no longer waits for the 60 ms action-button
+timer. The plugin theme regression reads both computed colors during the
+pointer-over event, and it also checks selected colors and theme overrides.
+
+With 48 seeded workspaces and six visible rows, Chromium reported up to
+4.65 ms of main-thread task time per sampled workspace pointer enter and
+7.16 ms per chat pointer enter across 12 samples each. The test used a
+development Metro bundle. It measured browser task time and did not compare
+against an earlier build or measure frame presentation.
