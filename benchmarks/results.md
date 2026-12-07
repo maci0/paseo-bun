@@ -415,3 +415,11 @@ It still built ten full descriptors. The comparison sample above took
 processes used the same idle workspace fixture. Unit tests cover page
 ranking and timestamps with active agents, terminals and provider
 subagents.
+
+With the default workspace sort and no text query, deferring names until
+hydration removed all ten million candidate name lookups. In a paired
+ten-million-workspace run, median wall time went from 6.42 to 5.97 s and
+Bun CPU went from 7.19 to 6.28 s. Peak RSS went from 10.19 to 10.58 GiB.
+The ten returned descriptors still contained their names. The fixture
+uses a lightweight resolver that reads the display name from the record.
+Tests cover name sort, cursor, and query behavior.

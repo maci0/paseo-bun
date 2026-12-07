@@ -52,6 +52,7 @@ for (const count of counts.length > 0 ? counts : [12, 120, 480]) {
     });
     let reads = 0;
     let descriptors = 0;
+    let nameLookups = 0;
     const readScripts = async (workspace: PersistedWorkspaceRecord) => {
       reads++;
       if (!synthetic) JSON.parse(await readFile(join(workspace.cwd, "paseo.json"), "utf8"));
@@ -67,7 +68,10 @@ for (const count of counts.length > 0 ? counts : [12, 120, 480]) {
       listProviderSubagentActivity: async () => [],
       listTerminalActivityContributions: async () => [],
       isProviderVisibleToClient: () => true,
-      resolveWorkspaceName: (workspace) => workspace.displayName,
+      resolveWorkspaceName: (workspace) => {
+        nameLookups++;
+        return workspace.displayName;
+      },
       workspaceScriptsSnapshot: readScripts,
       workspacePagePreview: preview,
       buildWorkspaceDescriptor: async ({ workspace, includeScripts = true }) => {
@@ -95,6 +99,7 @@ for (const count of counts.length > 0 ? counts : [12, 120, 480]) {
     for (let run = 0; run <= samples; run++) {
       reads = 0;
       descriptors = 0;
+      nameLookups = 0;
       const used = process.cpuUsage();
       const started = performance.now();
       const page = await directory.listFetchEntries({
@@ -107,6 +112,7 @@ for (const count of counts.length > 0 ? counts : [12, 120, 480]) {
       if (
         page.entries.length !== limit ||
         page.entries[0]?.id !== "tree-0" ||
+        page.entries[0]?.name !== "tree-0" ||
         !page.pageInfo.hasMore ||
         descriptors !== (preview ? limit : count) ||
         reads !== limit
@@ -126,6 +132,7 @@ for (const count of counts.length > 0 ? counts : [12, 120, 480]) {
         pageSize: limit,
         readsPerPage,
         descriptorsPerPage: descriptors,
+        nameLookupsPerPage: nameLookups,
         wallMs: times.sort((a, b) => a - b)[Math.floor(samples / 2)],
         processCpuMs: cpu.sort((a, b) => a - b)[Math.floor(samples / 2)],
         peakRssKiB: process.resourceUsage().maxRSS,
