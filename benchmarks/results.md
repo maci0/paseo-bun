@@ -2003,3 +2003,12 @@ under a 1 GiB cap. In the small-frame control, one million complete
 32-byte payloads took 693.38 ms before and 698.56 ms after. These
 single-run decoder measurements include V8 deserialization and byte
 verification and exclude socket I/O.
+
+## Two-daemon browser fixture memory
+
+The fixture now uses mock providers on both daemons. Disabling
+unrelated provider discovery kept peak memory at 3.1 GiB for the three
+production-bundle fleet scenarios, all passing. The previous isolated
+retry reached the 5 GiB cap with the same Metro worker and Node heap
+settings. Five conversation and provider-usage scenarios also passed,
+bringing recorded browser coverage to 1,289 of 1,353.
