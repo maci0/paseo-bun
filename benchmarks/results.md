@@ -2419,3 +2419,30 @@ All 45 targeted unit tests passed. Production browser checks passed
 for collapse and expand controls, recursive folder collapse, and the
 workspace composer draft retry. The browser ledger now has 1,301
 passes, 50 failures, one skip, and 106,646 next-frame timings.
+
+## Recursive Changes folder collapse
+
+The Changes tree records each compressed folder's contiguous subtree
+range. Recursive collapse reads just that range and preserves
+previously collapsed paths. A subtree that is already fully collapsed
+skips the state update.
+
+For 2,000 subtree lookups in a fixture with 100,000 sibling folders,
+lookup time fell from 880.62 ms to 0.48 ms. Preparing the path list or
+index took 1.22 ms and 13.64 ms respectively. With one million folders,
+100 million small-subtree lookups took 11.70 s after 246 ms of index
+construction. That run peaked at 607 MiB under a 1 GiB cap. These
+numbers exclude updating the persisted collapsed-path list and rendering.
+
+```sh
+bun benchmarks/diff-folder-index.ts 100000 2000 --scan
+bun benchmarks/diff-folder-index.ts 100000 2000
+bun benchmarks/diff-folder-index.ts 1000000 100000000
+```
+
+All 17 diff-tree tests and the production recursive collapse and compact
+Jump to file checks passed.
+
+The metadata model picker retry passed after scoping the provider
+click to its tab. The browser ledger has 1,302 passes, 49 failures, one
+skip, and 106,681 next-frame timings.
