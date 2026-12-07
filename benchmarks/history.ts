@@ -1,7 +1,10 @@
 import type { AgentStreamEventPayload } from "@getpaseo/protocol/messages";
+import { stampTimelineTurnMetrics } from "../paseo/packages/app/src/timeline/turn-metrics.ts";
 import { hydrateStreamState } from "../paseo/packages/app/src/types/stream.ts";
 
 const variants = {
+  metrics: { tools: 1, reasoning: false, reply: "answer" },
+  "client-prompts": { tools: 1, reasoning: false, reply: "answer" },
   basic: { tools: 1, reasoning: false, reply: "answer" },
   reasoning: { tools: 1, reasoning: true, reply: "answer" },
   "tool-heavy": { tools: 8, reasoning: false, reply: "answer" },
@@ -23,7 +26,13 @@ for (const turns of turnCounts) {
       const turnId = `turn-${index}`;
       const timestamp = new Date(1700000000000 + index);
       const items: TimelineItem[] = [
-        { type: "user_message", messageId: `prompt-${index}`, text: "prompt" },
+        {
+          type: "user_message",
+          ...(variant === "client-prompts"
+            ? { clientMessageId: `prompt-${index}` }
+            : { messageId: `prompt-${index}` }),
+          text: "prompt",
+        },
       ];
       if (recipe.reasoning)
         items.push({ type: "reasoning", text: "Consider the current changes." });
@@ -42,14 +51,34 @@ for (const turns of turnCounts) {
         event: { type: "timeline", provider: "claude", turnId, item } as const,
         timestamp,
       }));
-    }).flat();
+    })
+      .flat()
+      .map((event, seq) => ({
+        ...event,
+        timelineCursor: { epoch: "benchmark", seq: seq + 1 },
+      }));
+    const metrics = events
+      .filter(({ event }) => event.item.type === "assistant_message")
+      .map(({ timelineCursor }) => ({
+        seqEnd: timelineCursor.seq,
+        turnMetrics: [{ label: "Model", value: "Claude" }],
+      }));
     const times: number[] = [];
     const cpu: number[] = [];
     for (let i = 0; i <= 9; i++) {
       const started = performance.now();
       const usage = process.cpuUsage();
-      const rows = hydrateStreamState(events, { source: "canonical" });
+      const hydrated = hydrateStreamState(events, { source: "canonical" });
+      const rows =
+        variant === "metrics" ? stampTimelineTurnMetrics(hydrated, "benchmark", metrics) : hydrated;
       if (rows.length !== events.length) throw new Error("Incomplete hydration");
+      if (
+        variant === "metrics" &&
+        rows.filter((row) => row.kind === "assistant_message" && row.turnMetrics?.length).length !==
+          turns
+      ) {
+        throw new Error("Incomplete turn metrics");
+      }
       if (i === 0) continue;
       times.push(performance.now() - started);
       const used = process.cpuUsage(usage);

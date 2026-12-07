@@ -25,7 +25,7 @@ work. The Git fixtures use temporary directories and the workloads require
 neither a running daemon nor a browser.
 
 The default 10,000-turn run includes plain history, reasoning rows, eight tools
-per turn, and long replies. To run just one case, pass a turn count and a variant.
+per turn, long replies, client-ID-only prompts, and page metrics. To run just one case, pass a turn count and a variant.
 
 ```sh
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/history.ts 10000 --variant=reasoning
