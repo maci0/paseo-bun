@@ -986,3 +986,13 @@ in the 61.27 ms run peaked at 145 MiB RSS, including fixture setup.
 Identical subtrees are deliberately shared in this fixture. Competing
 rename candidates and wider sets of distinct changed subtrees can still
 trigger Git's global comparison.
+
+With 32 identical-content rename pairs competing for sources and destinations,
+opening the selected rename among ten million unrelated modifications fell
+from 3.35 s to 30.11 ms. With 100 million unrelated modifications it took
+50.42 ms under the same 24 GiB limit. Each figure is a single sample on the
+shared-subtree fixture. The bounded scan passes the complete candidate set
+to Git, including files in added or removed directories. It falls back to a
+global comparison for type changes and when the scan or pathspec reaches
+its limit. A regression test compares Git's pairing for identical-content
+renames with the full comparison.

@@ -24,6 +24,11 @@ try {
     writeFileSync(`${root}/.gitattributes`, "*.txt diff text working-tree-encoding=UTF-8\n");
   }
   const renamed = process.argv.includes("--rename");
+  const pairFlag = process.argv.find((arg) => arg.startsWith("--rename-pairs="));
+  const renamePairs = renamed ? Number(pairFlag?.split("=")[1] ?? 1) : 0;
+  if (renamed && (!Number.isSafeInteger(renamePairs) || renamePairs < 1)) {
+    throw new Error("Expected a positive rename pair count");
+  }
   const withParent = renamed || process.argv.includes("--parent");
   const renameBlob = renamed
     ? git(["hash-object", "-w", "--stdin"], "unchanged rename source\n")
@@ -41,15 +46,20 @@ try {
       { length: groups },
       (_, index) => `040000 tree ${subtree}\tdir-${index}\n`,
     ).join("");
-    const extraFile = renameBlob ? `100644 blob ${renameBlob}\t${renamePath}\n` : "";
-    return git(["mktree"], directories + extraFile);
+    const extraFiles = renameBlob
+      ? Array.from(
+          { length: renamePairs },
+          (_, index) => `100644 blob ${renameBlob}\t${renamePath}-${index}.txt\n`,
+        ).join("")
+      : "";
+    return git(["mktree"], directories + extraFiles);
   }
   const parent = withParent
-    ? git(["commit-tree", makeTree("before\n", "old-name.txt"), "-m", "Parent"])
+    ? git(["commit-tree", makeTree("before\n", "old-name"), "-m", "Parent"])
     : null;
   const head = git([
     "commit-tree",
-    makeTree("example\n", "new-name.txt"),
+    makeTree("example\n", "new-name"),
     ...(parent ? ["-p", parent] : []),
     "-m",
     "Benchmark",
@@ -60,11 +70,14 @@ try {
         throw new Error("A commit file read should not start a watcher");
       },
     });
-    const path = renamed ? "new-name.txt" : `dir-${groups - 1}/file-${perGroup - 1}.txt`;
+    const path = renamed
+      ? `new-name-${renamePairs - 1}.txt`
+      : `dir-${groups - 1}/file-${perGroup - 1}.txt`;
     const started = performance.now();
     const file = await subscriptions.readCommitFile({ cwd: root, sha: head, path });
     if (
       file?.path !== path ||
+      (renamed && (file.isNew || file.isDeleted)) ||
       file.additions !== Number(!renamed) ||
       file.deletions !== Number(withParent && !renamed) ||
       file.hunks.length !== Number(!renamed)
@@ -72,7 +85,13 @@ try {
       throw new Error("Expected the requested commit patch");
     }
     console.log(
-      JSON.stringify({ count, withParent, renamed, fileWallMs: performance.now() - started }),
+      JSON.stringify({
+        count,
+        withParent,
+        renamed,
+        renamePairs,
+        fileWallMs: performance.now() - started,
+      }),
     );
   } else {
     const used = process.cpuUsage();
