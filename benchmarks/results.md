@@ -3018,3 +3018,16 @@ global stable sort.
 
 Run `bun benchmarks/history-page-rows.ts 1000000 --overlap --baseline` or
 `bun benchmarks/history-page-rows.ts 100000000 --overlap`.
+
+### Paseo Bun 0.20.1-bun.13 History page index allocation
+
+The page index now builds one segment array. It retains boundary rows only
+for overlapping groups and materializes rows only in those groups.
+Updating host labels also reuses the page index.
+
+For 100 million generated rows in 500,000 pages, median index time across
+three runs fell from 73.5 ms to 61.8 ms for ordered pages and from 71.5 ms to
+65.2 ms with one overlapping page pair. Both paths ran under the same
+512 MiB cap with swap disabled. The timings exclude query delivery and
+rendering. Another 10,000 generated page arrangements matched a global
+stable sort, including the order of tied rows.
