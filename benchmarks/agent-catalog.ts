@@ -79,6 +79,12 @@ async function reopen(directory: string) {
     if (promptTimes.get("0") !== "2026-01-01T00:00:00.000Z") {
       throw new Error("Missing workspace prompt time");
     }
+    const globalPromptStart = performance.now();
+    const globalPromptTimes = await storage.lastUserMessageAtByWorkspace();
+    const globalPromptLookupWallMs = performance.now() - globalPromptStart;
+    if (globalPromptTimes.size !== 1 || globalPromptTimes.get("0") !== promptTimes.get("0")) {
+      throw new Error("Unexpected global workspace prompt times");
+    }
     const workspaceQuerySamples = [];
     const expectedActive = mostlyArchived ? Math.min(count, 32) : Math.ceil(count / 4);
     for (let i = 0; i < 6; i++) {
@@ -107,6 +113,7 @@ async function reopen(directory: string) {
         recoveryWallMs,
         unassignedWallMs,
         promptLookupWallMs,
+        globalPromptLookupWallMs,
       }),
     );
   } finally {

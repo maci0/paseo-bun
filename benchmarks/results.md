@@ -851,3 +851,9 @@ reopen. A 32-row workspace lookup took 0.18 ms median on this cold store.
 This run preceded the addition of the workspace prompt-time index. The
 one-time index migration and full daemon startup are outside the timed
 catalog reopen.
+
+Reading the latest prompt for every workspace now seeks to each workspace's
+leading index entry. With one million conversations in one workspace, this
+read went from 3.17 s with catalog hydration to 0.034 ms. Global reads still
+scale with the number of workspaces returned, and can read additional
+entries when the newest prompts belong to excluded live agents.
