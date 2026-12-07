@@ -545,3 +545,10 @@ fixture ran in separate processes.
 The trial covers the completed, unmodified fixture. It does not yet measure
 index maintenance during appends or rewinds, or fallback for arbitrary
 transcripts and short queries.
+
+A small in-memory compatibility probe checked ASCII terms against projected
+rows with a Kelvin sign, embedded carriage return, NUL, Markdown formatting,
+entities, and malformed UTF-16. Candidate filtering followed by the existing
+matcher preserved its results for all ten queries. Filtering raw source rows
+before projection changed an assistant result because projection merged two
+adjacent rows. An index must key the same projected messages the scan searches.
