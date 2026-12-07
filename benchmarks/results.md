@@ -975,3 +975,14 @@ output, and reads line counts and patch content only for the selected pair.
 A 100 million-modification run hit the benchmark's 24 GiB memory cap while
 Git was computing global rename pairing. The single-file rename path still
 depends on Git's full comparison.
+
+The next revision checks whether the commit has only one possible rename
+pair by comparing distinct old and new subtree IDs. It skips identical
+comparisons and leaves the final pairing to Git. The one-million and
+ten-million change fixtures took 22.73 ms and 29.26 ms. Three runs at
+100 million changes took 42.44, 61.27, and 64.00 ms. The previous
+implementation hit 24 GiB before returning. The largest child process
+in the 61.27 ms run peaked at 145 MiB RSS, including fixture setup.
+Identical subtrees are deliberately shared in this fixture. Competing
+rename candidates and wider sets of distinct changed subtrees can still
+trigger Git's global comparison.
