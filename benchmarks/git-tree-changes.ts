@@ -1,0 +1,82 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { listComparison } from "../paseo/packages/server/src/server/diff/git.ts";
+import { DiffSubscriptions } from "../paseo/packages/server/src/server/diff/index.ts";
+
+const groups = Number(process.argv[2] ?? 1_000);
+const perGroup = Number(process.argv[3] ?? 10_000);
+if (![groups, perGroup].every((n) => Number.isSafeInteger(n) && n > 0)) {
+  throw new Error("Expected positive group and file counts");
+}
+const count = groups * perGroup;
+const fileOnly = process.argv.includes("--file-only");
+const root = mkdtempSync(`${tmpdir()}/paseo-git-tree-changes-`);
+try {
+  const git = (args: string[], input?: string) =>
+    execFileSync(
+      "git",
+      ["-c", "user.name=Benchmark", "-c", "user.email=bench@example.invalid", ...args],
+      { cwd: root, encoding: "utf8", input },
+    ).trim();
+  git(["init", "-q"]);
+  if (process.argv.includes("--attributes")) {
+    writeFileSync(`${root}/.gitattributes`, "*.txt diff text working-tree-encoding=UTF-8\n");
+  }
+  const blob = git(["hash-object", "-w", "--stdin"], "example\n");
+  const subtree = git(
+    ["mktree"],
+    Array.from({ length: perGroup }, (_, index) => `100644 blob ${blob}\tfile-${index}.txt\n`).join(
+      "",
+    ),
+  );
+  const headTree = git(
+    ["mktree"],
+    Array.from({ length: groups }, (_, index) => `040000 tree ${subtree}\tdir-${index}\n`).join(""),
+  );
+  const head = git(["commit-tree", headTree, "-m", "Benchmark"]);
+  if (fileOnly) {
+    const subscriptions = new DiffSubscriptions({
+      requestWorkingTreeWatch() {
+        throw new Error("A commit file read should not start a watcher");
+      },
+    });
+    const path = `dir-${groups - 1}/file-${perGroup - 1}.txt`;
+    const started = performance.now();
+    const file = await subscriptions.readCommitFile({ cwd: root, sha: head, path });
+    if (file?.path !== path || file.additions !== 1 || file.hunks.length !== 1) {
+      throw new Error("Expected the requested root-commit patch");
+    }
+    console.log(JSON.stringify({ count, fileWallMs: performance.now() - started }));
+  } else {
+    const used = process.cpuUsage();
+    const started = performance.now();
+    const comparison = await listComparison({
+      cwd: root,
+      base: { kind: "empty" },
+      head: { kind: "rev", rev: head },
+    });
+    try {
+      const listWallMs = performance.now() - started;
+      const consumed = process.cpuUsage(used);
+      if (comparison.files.length !== count) throw new Error(`Expected ${count} changes`);
+      const firstFile = comparison.files[0]!;
+      comparison.selectBodies(new Set([firstFile.entry.path]));
+      const body = await comparison.read(firstFile);
+      if (body.kind !== "ready") throw new Error("First patch was not readable");
+      console.log(
+        JSON.stringify({
+          count,
+          listWallMs,
+          listCpuMs: (consumed.user + consumed.system) / 1000,
+          totalWallMs: performance.now() - started,
+          peakRssKiB: process.resourceUsage().maxRSS,
+        }),
+      );
+    } finally {
+      await comparison.close();
+    }
+  }
+} finally {
+  rmSync(root, { recursive: true, force: true });
+}

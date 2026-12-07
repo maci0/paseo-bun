@@ -13,6 +13,9 @@ bun benchmarks/worktrees.ts
 bun benchmarks/worktree-discovery.ts 10000000
 bun benchmarks/workspace-pages.ts
 bun benchmarks/workspace-registry.ts 10000000
+bun benchmarks/workspace-registry.ts 10000000 --sqlite
+bun benchmarks/git-tree-changes.ts 1000 10000
+bun benchmarks/git-tree-changes.ts 1000 10000 --file-only
 bun benchmarks/sqlite-history.ts
 bun benchmarks/prompt-outline.ts
 bun benchmarks/history-search.ts
@@ -101,6 +104,17 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
 - Conversation pages isolates the sort used for the first 200 catalog
   results from unsorted candidates. Pass `--ordered` for the incremental path
   used by large catalog reads without a search query.
+- Workspace registry creates a legacy snapshot and measures loading it and
+  changing one title. With `--sqlite`, it measures the daemon's migration,
+  verifies the update after reopening the database, and times title updates,
+  archive, ancestor lookup, and label assignment. The ten-million-record
+  fixture needs several gigabytes of temporary disk space and memory.
+- Git tree changes creates a real commit with the requested number of
+  directories and paths per directory. It lists changes from the empty tree
+  and reads one patch through the production comparison code. It reuses tree
+  and blob objects and leaves the files in Git instead of checking them out.
+  Use `--file-only` to request one patch directly through the commit-file API.
+  Use `--attributes` to give every path three Git attributes.
 
 Each workload validates the result and reports median wall time and benchmark
 process CPU time from nine samples after one warm-up. Wall time includes Git

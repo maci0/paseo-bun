@@ -206,6 +206,15 @@ With 5,000 real tracked changes, alternating runs took 199–214 ms before
 streaming and 194–201 ms after. Both ran 11 Git commands, and both read one
 patch body after listing the changes.
 
+The real Git fixture changed 10,000,000 paths in a root commit and reused one
+blob and one subtree. The full list took 124.85 s wall and 42.96 s benchmark
+process CPU. Reading one highlighted patch then took 526 ms. Peak benchmark
+process RSS was 8.14 GiB, excluding Git subprocesses. The initial run hit
+Git metadata's 30-second limit. A separate commit-file request on the same
+size fixture took 31.94 ms after passing the requested root-commit path to Git.
+Each timing is one sample. The fixture creates Git objects without checking
+out the files.
+
 ## Large workspace registries
 
 The streamed registry loaded 10,000,000 workspace records in 39.17 s wall
@@ -219,5 +228,11 @@ At 100,000 records, the previous implementation loaded the fixture in
 174–196 ms and updated one record in 129–130 ms. The new small-file read
 path took 160 ms to load it and 123 ms to update one record in a separate
 run. Large reads no longer require the entire JSON source in a string.
-Single-record writes avoid cloning the workspace map but still rewrite
-the registry file.
+The legacy registry rewrites the file for a single-record update.
+
+Importing the ten-million-record snapshot into the daemon's SQLite registry
+took 103.19 s wall and 125.51 s process CPU. A single title update immediately
+after the import took 589 ms wall and 550 ms process CPU. Reopening the
+database and rebuilding the in-memory registry took 50.27 s wall and 57.21 s
+process CPU and recovered the updated title. Peak RSS was 16.28 GiB across
+fixture creation, import, update and reopen. These times are single samples.
