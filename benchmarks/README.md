@@ -31,6 +31,8 @@ bun benchmarks/git-metadata.ts
 bun benchmarks/subagents.ts
 bun benchmarks/subagents.ts 10000000 --activity
 bun benchmarks/conversations.ts
+bun benchmarks/agent-directory.ts 10000000
+bun benchmarks/agent-directory.ts 10000000 1
 bun benchmarks/conversation-pages.ts
 bun benchmarks/conversation-pages.ts 10000000 --ordered
 bun benchmarks/conversation-pages.ts 10000000 --bounded

@@ -437,3 +437,20 @@ took 1.88 s wall and 1.98 s Bun CPU. Bounded ranking took 1.49 s wall
 and 1.47 s Bun CPU. Peak RSS, including fixtures, went from 3.61 to
 1.64 GiB. This isolates the ranker and excludes agent filtering,
 placement checks, and daemon serialization.
+
+## Ten-million-conversation discovery
+
+The daemon directory fixture discovered ten million stored conversations,
+kept snapshot projection lazy, and checked that the selected candidate
+reused its snapshot. Each row compares separate processes. RSS includes
+fixture allocation. Workspace lookups are asynchronous stubs. This
+measures discovery and excludes ranking, storage I/O, and wire responses.
+
+| Workspace distribution | Wall before → after | Bun CPU before → after | Peak RSS before → after |
+| --- | ---: | ---: | ---: |
+| One workspace per conversation | 8.79 → 4.87 s | 14.67 → 7.08 s | 6.56 → 3.99 GiB |
+| Ten million in one workspace | 1.95 → 0.58 s | 4.93 → 1.67 s | 3.18 → 1.93 GiB |
+
+The distinct-workspace workload still made ten million lookups. Peak
+concurrent requests fell from ten million to 256. The shared-workspace
+workload made one lookup in both runs.
