@@ -12,6 +12,7 @@ bun benchmarks/workspace-pages.ts
 bun benchmarks/sqlite-history.ts
 bun benchmarks/prompt-outline.ts
 bun benchmarks/history-search.ts
+bun benchmarks/history-rewind.ts
 bun benchmarks/chat-find.ts
 bun benchmarks/changes.ts
 bun benchmarks/directory-churn.ts
@@ -37,6 +38,8 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
 - History search tests common, rare, absent, and deep-cursor matches in mixed
   transcripts. The first timer delay reports how long search defers other work
   on the event loop.
+- History rewind retires 90% of a mixed prompt and streamed-reply history. It
+  validates the retained row count and rejection of late events from retired turns.
 - Chat find measures first reveal and counts page requests against a synthetic
   million-hit response. The timing starts after the input debounce.
 - Changes lists changes and opens one diff body from repositories with 12, 120,
