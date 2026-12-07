@@ -2884,3 +2884,15 @@ for all eight scenarios that previously had trusted events but no frame
 sample. The cumulative ledger has 109,784 events and 109,216 next-frame
 samples across recordings from multiple revisions. It still lists 48 scenarios
 without trusted events, one fixme, and one skip.
+
+### Paseo Bun 0.20.1-bun.5 divider hover feedback
+
+Fine-pointer web dividers now paint the accent highlight via CSS, removing
+the 150 ms timer and React hover state update. The browser regression checks
+opacity inside the pointer-over handler, before a delayed update could run.
+Native fine-pointer handlers now set the highlight on entry without a timer.
+
+Five Chromium cases passed across four-pane resize, fine and coarse pointer
+tracking, and the Explorer divider. The Explorer test verified no pane
+renders or shared stylesheet mutations during the drag preview. The 150 ms
+figure is the removed delay, with no claim about physical frame presentation.
