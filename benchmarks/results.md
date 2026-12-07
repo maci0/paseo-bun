@@ -1,4 +1,33 @@
-# Paseo Bun 0.19.3 performance results
+# Paseo Bun performance results
+
+The benchmark results cover changes across the 0.19.3 and 0.20.0 release
+lines. Each before-and-after comparison uses its own fixture and baseline.
+The linked sections retain the workload sizes, sample counts, memory figures,
+browser timings, and cases where a change had little measurable effect.
+
+## Speedups at a glance
+
+| Workload | Before | After | Details |
+| --- | ---: | ---: | --- |
+| List 5,000 untracked files and open a patch | 1,720.3 ms | 362.8 ms | [Paired release comparison](#paired-release-comparison) |
+| Hydrate 5,000 turns with 15,000 rows | 1,547 ms | 45.6 ms | [History and workspace workloads](#history-and-workspace-workloads) |
+| Apply 200 updates across 10,000 retained tool groups | 24.1 ms | 0.19 ms | [History and workspace workloads](#history-and-workspace-workloads) |
+| Rewind 900,000 turns from SQLite | 9.28 s | 6.81 s | [Million-turn workloads](#million-turn-workloads) |
+| Delete 64 records with tied latest-prompt timestamps across a million conversations | 22.05 s | 17.96 ms | [Conversation catalogs and watcher bursts](#conversation-catalogs-subagent-fan-out-and-watcher-bursts) |
+| Navigate backward across ten million Chat Find matches | 469.27 ms | 286.15 ms | [Chat Find](#chat-find-with-ten-million-matching-messages) |
+| Derive descriptors after tab focus with 100,000 tabs | 17.67 ms | 0.00033 ms | [Tab descriptor reuse](#reusing-workspace-tab-descriptors-across-focus-changes) |
+| Save a changed layout among 10,000 workspaces | 90.81 ms | 8.45 ms | [Workspace layout persistence](#saving-one-changed-workspace-layout) |
+| Rank a 200-row midpoint page across 100 million conversations | 21.39 s | 13.73 s | [Conversation paging](#conversation-paging-at-100-million-records) |
+| List 32 active conversations in a workspace with one million records | 99.87 ms | 0.0032 ms | [Active workspace reads](#active-workspace-reads-with-deep-archives) |
+| Open a ten million-record catalog for startup reads | 33.16 s | 1.49 ms | [Indexed catalog startup](#active-workspace-reads-with-deep-archives) |
+| Read global prompt recency across one million conversations in one workspace | 3.17 s | 0.034 ms | [Indexed prompt recency](#active-workspace-reads-with-deep-archives) |
+
+## Detailed results by workload
+
+- **Agent history and chat** [Streamed writes and rewinds](#streamed-writes-and-latest-turn-rewinds) · [Ten-million-turn append](#ten-million-turn-append) · [SQLite history search](#ten-million-turn-sqlite-history-search) · [Batched timeline writes](#batched-timeline-writes) · [Concurrent search](#concurrent-searches-of-one-ten-million-turn-history)
+- **Conversation discovery** [Catalogs, subagents, and watcher bursts](#conversation-catalogs-subagent-fan-out-and-watcher-bursts) · [Ten-million-conversation discovery](#ten-million-conversation-discovery) · [100 million-record paging](#conversation-paging-at-100-million-records) · [Active workspace reads](#active-workspace-reads-with-deep-archives)
+- **Git and workspaces** [Worktree ownership](#worktree-ownership-lookup) · [Large change lists](#large-change-lists) · [Large workspace registries](#large-workspace-registries) · [Revision diffs and workspace pages](#revision-15-revision-diffs-and-workspace-pages) · [Worktree parsing](#ten-million-worktree-parser) · [Git metadata routing](#ten-million-worktree-git-metadata-routing)
+- **Desktop and browser** [Open-tab selection](#selecting-an-open-tab) · [Workspace layout persistence](#saving-one-changed-workspace-layout) · [Tab descriptors and browser timings](#reusing-workspace-tab-descriptors-across-focus-changes) · [Chat Find](#chat-find-with-ten-million-matching-messages)
 
 ## Paired release comparison
 
