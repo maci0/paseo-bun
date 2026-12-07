@@ -1101,3 +1101,18 @@ clicking. On an eight-workspace fixture, its 12 chat pointer samples took
 scripting time of 4.01 ms. These samples use Chromium and measure
 renderer tasks around the input dispatch. They do not measure time to
 present the frame in the desktop WebView.
+
+## Browser-wide input timing
+
+The first 33 completed scenarios of the production Chromium sweep recorded
+1,730 trusted events in 439 spec/event/target groups, including 38 click
+groups. The Playwright inventory lists 1,353 browser tests. The generated
+report compares recordings with that inventory and retains missing,
+failed, and empty cases.
+
+For example, seven Settings clicks in the ACP provider catalog scenarios
+had a median of 6.2 ms from event timestamp to capture and 65.1 ms to the
+next animation frame callback, with a maximum of 140 ms to the callback.
+This is a two-worker exploratory run. Events from a move and a click can
+share a frame, and the callback can precede paint. Repeat slow groups with
+isolated input and explicit outcome checks before attributing the cost.
