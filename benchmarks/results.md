@@ -2041,3 +2041,26 @@ mocked hover timer. The quota timeout test now targets the seeded
 account, allowing unrelated reports to appear in the same modal.
 Sixteen new scenarios passed, bringing recordings to 1,313 of 1,353.
 All three targeted draggable-list browser tests passed.
+
+## Indexed quota summary pins
+
+The sidebar uses indexed membership for source and window ID pairs, and
+default pin deduplication uses the same keys. Default pin discovery and
+matching now take linear time in the reports, windows, and pins examined.
+Visible reports still sort, and each visible window still needs formatting.
+
+Run the synthetic fixture with
+`bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/usage-pins.ts 10000`.
+Five timed runs after a warmup used two windows per source, one selected
+by default. The fixture verifies that every expected summary row appears.
+
+| Reports | Median before | Median after | Peak RSS after |
+| ---: | ---: | ---: | ---: |
+| 1,000 | 20.60 ms | 17.29 ms | 76 MiB |
+| 10,000 | 475.47 ms | 167.89 ms | 95 MiB |
+| 100,000 | — | 1,890.05 ms | 411 MiB |
+
+All 26 pin and preference tests passed. The eight restart and workspace
+setup browser scenarios also passed, bringing recorded coverage to
+1,321 of 1,353. The quota fixture measures data preparation and excludes
+browser paint.
