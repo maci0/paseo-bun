@@ -1685,3 +1685,22 @@ workspaces (4). The global workspace picker trigger became visible after
 60.6 ms to 5,480.1 ms across four opens. The sidebar run exceeded its soft
 memory threshold while staying below the hard cap, so the wall-clock
 tails need a repeat before attributing them to application code.
+
+The sidebar repeat kept the 5 GiB hard cap and disabled swap, with no soft
+memory threshold. The picker trigger appeared in 64.1–87.1 ms over four
+opens. Median renderer task time was 2.32 ms for workspace pointer entry,
+4.26 ms for chat pointer entry, and 68.16 ms for switching workspaces.
+The repeat and four more agent-profile scenarios passed, bringing
+combined recording coverage to 1,175 of 1,353 scenarios. The change in
+test memory settings and prior scenario order makes this a repeat
+measurement, without an isolated application speedup estimate.
+
+## Equivalent project selection
+
+Selecting the preferred equivalent project now finds the minimum in one
+pass using the same name, local ID, and view key ordering. The resolver
+allocates no intermediate candidate list. Across five samples with
+100,000 synthetic equivalent projects, median selection time fell from
+341.42 ms to 14.59 ms and both versions chose the same object. All 30
+targeted project-model and project-picker tests passed. This fixture
+isolates selection and excludes route rendering.

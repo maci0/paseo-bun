@@ -445,3 +445,8 @@ baseline copy of `highlighted-text-segments.ts` beside the production file.
 
 Run `bun benchmarks/agent-history-matching.ts 100000` to compare History
 metadata matching with query preparation per row and per request.
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/project-equivalence.ts 100000`
+to time selection among equivalent projects. Pass the prior
+`host-project-model.ts` as the second argument to compare the selected
+project by identity and report before-and-after timings.
