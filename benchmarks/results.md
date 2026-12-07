@@ -2113,3 +2113,26 @@ check passed in a development bundle after its production run failed
 to record renders. Coverage reached 1,337 of 1,353 browser scenarios.
 
 Both focused production browser checks passed for pin persistence and pushed quota updates.
+
+## Batching streamed quota reports
+
+The first streamed report publishes immediately. Later arrivals are grouped
+in a 16 ms window, and completion or failure flushes any pending reports.
+Cancellation discards pending work. Each batch merges against the latest
+query contents, preserving display order and newer concurrent refreshes.
+
+In a synthetic burst of 20,000 reports, list updates took 2.33 ms as one
+merge, down from 607.07 ms using individual immutable upserts. One
+million reports merged in 207.83 ms under a 1 GiB scope. These timings
+cover the list update only, with prebuilt reports and no rendering.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/usage-pins.ts 20000 --merge-baseline
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/usage-pins.ts 20000 --merge
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/usage-pins.ts 1000000 --merge
+```
+
+All 53 usage-model tests and both focused quota browser checks passed.
+Eight newly recorded workspace and worktree scenarios also passed,
+bringing coverage to 1,345 of 1,353. The first sweep reached the 5 GiB
+scope limit, and two smaller scopes completed its remaining cases.

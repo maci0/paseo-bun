@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { mergeStreamedReports, upsertReport } from "../paseo/packages/app/src/usage/model.ts";
 import { resolvePinnedUsage } from "../paseo/packages/app/src/usage/pinned.ts";
 import {
   DEFAULT_USAGE_PREFERENCES,
@@ -28,6 +29,19 @@ const reports = Array.from(
     },
   }),
 );
+
+if (mode === "--merge" || mode === "--merge-baseline") {
+  const start = performance.now();
+  const merged =
+    mode === "--merge"
+      ? mergeStreamedReports(undefined, reports)
+      : reports.reduce<UsageReportEntry[]>((current, report) => upsertReport(current, report), []);
+  const wallMs = performance.now() - start;
+  assert.equal(merged.length, reports.length);
+  assert(merged.every((entry, index) => entry === reports[index]));
+  console.log({ count, wallMs });
+  process.exit(0);
+}
 
 if (mode === "--lookup" || mode === "--lookup-baseline") {
   const lookups = Number(process.argv[4] ?? count * 2);
