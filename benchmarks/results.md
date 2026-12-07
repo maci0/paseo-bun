@@ -2583,3 +2583,18 @@ The shared-node fixture in `diff-tree-compression.ts 100000000` also measured
 100 folder toggles over 100 million resident file references in 1.56 ms.
 Each collapse hides one million rows. The timed portion excludes compression,
 folder totals, and painting.
+
+### Revision 105 initial Changes tree build
+
+The tree builder reuses the previous file's directory lookup and skips
+sorting sibling arrays already in order. With one million grouped,
+ascending paths, the median of three cold construction runs dropped from
+116 ms to 85 ms. With interleaved, descending paths, the corresponding
+median was 221 ms before and 222 ms after. Each process ran with a 3 GiB
+memory cap and swap disabled.
+
+One cold run with ten million distinct grouped paths took 2.27 seconds
+before and 1.87 seconds after, within a 4 GiB cap. Run
+`bun benchmarks/diff-order.ts 10000000 - --tree 1 --grouped` and pass a
+path to the previous diff-tree module in place of `-` for a baseline.
+Timings cover tree construction and exclude fixture creation and UI paint.

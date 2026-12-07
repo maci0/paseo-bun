@@ -4,12 +4,13 @@ import { buildDiffTree } from "../paseo/packages/app/src/git/diff-tree.ts";
 
 const count = Number(process.argv[2] ?? 100_000);
 assert(Number.isSafeInteger(count) && count > 0 && count % 100 === 0);
-const baseline = process.argv[3];
+const baseline = process.argv[3] === "-" ? undefined : process.argv[3];
 const treeOnly = process.argv[4] === "--tree";
 const rounds = Number(process.argv[5] ?? 1);
 assert(Number.isSafeInteger(rounds) && rounds > 0);
+const grouped = process.argv[6] === "--grouped";
 const files = Array.from({ length: count }, (_, index) => ({
-  path: `project-${String(index % 100).padStart(3, "0")}/src/${String(count - index).padStart(8, "0")}.ts`,
+  path: `project-${String(grouped ? Math.floor(index / (count / 100)) : index % 100).padStart(3, "0")}/src/${String(grouped ? index : count - index).padStart(8, "0")}.ts`,
   isNew: false,
   isDeleted: false,
   additions: 1,
