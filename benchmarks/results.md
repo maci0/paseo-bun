@@ -2747,3 +2747,21 @@ full-sort fallbacks stay synchronous.
 
 Run `bun benchmarks/conversation-recency.ts 1000000 1` and repeat with
 `--cooperative`. Use `100000000 1` for the batched stress run.
+
+### Revision 115 bounded conversation history search
+
+For large single-key searches, the daemon checks a bounded ranked prefix
+first. If that fills the page and next-page probe, the request skips the
+remaining candidates. Otherwise it scans the tail and only ranks matching
+rows, keeping at most twice the remaining page size in the rank buffer.
+Legacy invalid keys and multi-key sorts still use the existing full sort.
+
+On a million-row fixture with about one match per 10,003 rows, filtering
+and ranking dropped from 301 ms to 51 ms. A query matching every row went
+from 212 ms to 21 ms. For 100 million distinct generated rows in million-row
+batches, the sparse case dropped from 33.98 s to 4.13 s and returned the
+same global top 200. Runs were capped at 3 GiB with swap disabled. Timings
+exclude fixture generation, catalog discovery, global merge, and delivery.
+
+Run `bun benchmarks/conversation-search-page.ts 100000000` and repeat
+with `--baseline`. Use `1000000 --dense` to check the broad-query path.
