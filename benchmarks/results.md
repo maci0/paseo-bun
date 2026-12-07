@@ -691,3 +691,9 @@ another is waiting and abandonment of a scan with no remaining callers.
 On separate cold copies, the 16-caller burst fell from 90.40 to 62.86 s
 while learning the page filters. Its next warm burst fell from 1.46 s
 to 123 ms.
+
+In the warm run with 128 distinct missing queries, reusing the immutable
+SQLite page masks reduced median burst wall time from 12.03 s to 795 ms
+and CPU time from 13.61 s to 998 ms. The first timer delay fell from
+22.37 ms to 1.51 ms. The run checked all 128 responses and still performed
+128 independent searches.
