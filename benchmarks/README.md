@@ -414,6 +414,11 @@ a token required in the agent title. For this comparison, keep the
 baseline `workspace-search.ts` and `results.ts` from the same revision
 beside each other.
 
+For a shared matcher comparison, also copy the baseline protocol
+`text-match.ts` alongside those modules and point their matcher imports
+at that copy. Build the current protocol package before timing, since
+the current ranker imports its compiled matcher.
+
 Run `bun benchmarks/command-center-recent-workspaces.ts 1000000` to
 compare the old full sort with bounded selection. Add `--stream` at
 100 million rows to generate the fixture lazily and verify the same

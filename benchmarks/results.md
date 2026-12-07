@@ -1623,3 +1623,19 @@ At ten million agents the same benchmark fell from 3,553.23 ms to
 2,466.91 ms median and returned the same agent. That run used a 3 GiB
 hard cap with swap disabled. These are in-process ranking timings.
 All 67 targeted Command Center tests passed.
+
+## Shared subsequence matching
+
+When contiguous matching misses, the shared scorer jumps to the first
+possible character of a subsequence. After a partial match ends at
+whitespace, it jumps to the next possible start. Case folding, match
+offsets, and the restriction to a single word are unchanged. A
+differential check compared 671,671 complete scores, including Unicode
+whitespace and case folding, with identical results.
+
+Against revision 58, the one-million-agent split-query median fell from
+161.38 ms to 91.01 ms. The workspace-prefix control fell from 168.25 ms
+to 72.51 ms. Both returned the same agent.
+The 10-million-agent split-query median fell from 1,921.39 ms to
+939.08 ms under a 3 GiB hard cap with swap disabled. These timings
+cover ranking in Bun and exclude browser event handling and paint.
