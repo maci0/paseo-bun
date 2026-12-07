@@ -20,6 +20,7 @@ bun benchmarks/changes.ts
 bun benchmarks/directory-churn.ts
 bun benchmarks/git-metadata.ts
 bun benchmarks/subagents.ts
+bun benchmarks/subagents.ts 10000000 --activity
 bun benchmarks/conversations.ts
 bun benchmarks/conversation-pages.ts
 bun benchmarks/conversation-pages.ts 10000000 --ordered
@@ -73,7 +74,10 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
 - Git metadata routes up to 500 private index changes across 1,200 registered
   worktrees. It checks that only the affected worktrees receive a refresh.
 - Subagents lists up to 10,000 children, opens one descriptor by ID, and queues
-  timeline updates from up to 1,000 children of the same parent.
+  timeline updates from up to 1,000 children of the same parent. Pass
+  `--activity` to measure reads of 12 running children from a disk-backed
+  catalog of the requested size. It seeds descriptors in bulk without
+  running the provider or ingesting child transcripts.
 - Conversations reopens a disk catalog with 75% archived records, checks the
   active and total counts, and times direct lookup and one workspace read.
   Pass `1000000` for the million-conversation case. Setup and cleanup are

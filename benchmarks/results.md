@@ -156,3 +156,13 @@ For ten million candidates both modes used the same source. Peak process RSS
 at ten million was 4.06 GiB for the full sort and 3.61 GiB for incremental
 ranking, including synthetic fixture creation. The pager still materializes
 all candidates and does not measure storage or daemon response latency.
+
+### Sparse subagent activity
+
+Reading 12 running child descriptors from 100,000 persisted children took
+78.3 ms wall and 106 ms process CPU when it read and filtered the entire list.
+The indexed query took 0.034 ms wall and 0.038 ms process CPU. At 10,000,000
+persisted children under one parent it took 0.050 ms wall and 0.057 ms process
+CPU. Each result is the median of nine page reads after warm-up. The disk
+fixture seeds descriptors directly into SQLite, and timings exclude setup,
+provider activity, child transcripts, and wire serialization.
