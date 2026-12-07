@@ -15,7 +15,8 @@ import { SEARCH_SOURCE_PAGE_SIZE } from "../paseo/packages/server/src/server/age
 const fixture = process.argv[2];
 const pagesPerTransaction = Number(process.argv[3] ?? 1);
 const maintenance = process.argv[4] === "--maintenance";
-const splitRoles = process.argv[4] === "--page-role-index";
+const longGrams = process.argv[4] === "--page-long-index";
+const splitRoles = longGrams || process.argv[4] === "--page-role-index";
 const pageIndex = splitRoles || process.argv[4] === "--page-index";
 if (!fixture || !statSync(fixture).isFile()) {
   throw new Error("Expected a synthetic --search-fixture database path");
@@ -25,9 +26,12 @@ if (!Number.isSafeInteger(pagesPerTransaction) || pagesPerTransaction < 1) {
 }
 
 const alphabet = 36;
-const pairSpace = alphabet * alphabet;
-const bitmapBytes = Math.ceil((alphabet * pairSpace) / 8);
-function addTrigrams(text: string, visit: (trigram: number) => void) {
+const trigramSpace = alphabet ** 3;
+const bitmapBytes = longGrams ? 2048 : Math.ceil(trigramSpace / 8);
+const hashMask = bitmapBytes * 8 - 1;
+function forEachGram(text: string, width: 3 | 5, visit: (gram: number) => void) {
+  const prefixSpace = alphabet ** (width - 1);
+  const salt = width === 5 ? trigramSpace : 0;
   let rolling = 0;
   let length = 0;
   for (let i = 0; i < text.length; i++) {
@@ -38,9 +42,19 @@ function addTrigrams(text: string, visit: (trigram: number) => void) {
       length = 0;
       continue;
     }
-    rolling = (rolling % pairSpace) * alphabet + value;
-    if (++length >= 3) visit(rolling);
+    rolling = (rolling % prefixSpace) * alphabet + value;
+    if (++length >= width) visit(rolling + salt);
   }
+}
+
+function forEachBit(gram: number, visit: (bit: number) => void) {
+  if (!longGrams) {
+    visit(gram);
+    return;
+  }
+  const hash = Math.imul(gram ^ (gram >>> 16), 0x45d9f3b);
+  visit((hash ^ (hash >>> 16)) & hashMask);
+  visit((Math.imul(hash ^ (hash >>> 11), 0x27d4eb2d) >>> 12) & hashMask);
 }
 
 const temp = mkdtempSync(join(tmpdir(), "paseo-history-index-"));
@@ -90,16 +104,18 @@ try {
       if (page.endSeq <= progress) throw new Error("Index source did not advance");
       const bits = putPage ? new Uint8Array(bitmapBytes * (splitRoles ? 2 : 1)) : undefined;
       let offset = 0;
-      const mark = (trigram: number) => {
-        bits![offset + (trigram >> 3)]! |= 1 << (trigram & 7);
+      const markBit = (bit: number) => {
+        bits![offset + (bit >> 3)]! |= 1 << (bit & 7);
       };
+      const mark = (gram: number) => forEachBit(gram, markBit);
       for (const { seqEnd, item } of page.rows) {
         if (!fixtureText.test(item.text)) {
           throw new Error("Index trial supports the benchmark's plain ASCII text");
         }
         if (bits) {
           offset = splitRoles && item.type === "assistant_message" ? bitmapBytes : 0;
-          addTrigrams(item.text, mark);
+          forEachGram(item.text, 3, mark);
+          if (longGrams) forEachGram(item.text, 5, mark);
         } else put!.run(seqEnd, item.text);
       }
       if (bits) putPage!.run(page.endSeq, progress, bits);
@@ -121,6 +137,7 @@ try {
       maintenance,
       pageIndex,
       splitRoles,
+      longGrams,
       indexed,
       wallMs: seedWall,
       processCpuMs: (seededCpu.user + seededCpu.system) / 1000,
@@ -151,12 +168,18 @@ try {
     }
     if (selectPages) {
       const required = new Set<number>();
-      for (const term of terms) addTrigrams(term, (trigram) => required.add(trigram));
-      const trigrams = [...required];
+      for (const term of terms) {
+        forEachGram(term, longGrams && term.length >= 5 ? 5 : 3, (gram) =>
+          forEachBit(gram, (bit) => required.add(bit)),
+        );
+      }
+      const queryBits = [...required];
       let pages = 0;
       for (const page of selectPages.iterate(cursor)) {
         const matches = (offset: number) =>
-          trigrams.every((value) => (page.bits[offset + (value >> 3)]! & (1 << (value & 7))) !== 0);
+          queryBits.every(
+            (value) => (page.bits[offset + (value >> 3)]! & (1 << (value & 7))) !== 0,
+          );
         if (matches(0) || (splitRoles && matches(bitmapBytes))) {
           candidatePageReads++;
           yield backend.searchRows(scope, Math.max(cursor, page.after_seq), page.end_seq).rows;

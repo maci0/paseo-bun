@@ -99,6 +99,8 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   history matcher on every candidate page. Pass `--page-role-index` to keep
   separate bitmaps for prompts and replies, so terms in different roles do
   not admit the page on their own. The query result also records source pages read.
+  Pass `--page-long-index` to test compact per-role Bloom filters that use
+  five-character substrings for longer query terms and trigrams for shorter ones.
   The index trial handles the fixture's plain ASCII messages and query terms
   of at least three characters.
 - Prompt outline builds and serializes all prompt previews with the daemon
