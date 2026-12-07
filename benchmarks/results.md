@@ -1014,3 +1014,9 @@ implementation also skips identity probes used for subscription reuse when
 opening a one-shot commit patch. Single-file latency in the updated
 implementation was 64.04 ms. These are single samples, and each individual
 file still needs a patch read.
+
+Combining rename metadata and the patch in one Git command cut the same
+16-file benchmark from 1.03 s to 89.38 ms, with an 84.80 ms repeat. One
+edited rename took 61.08 ms. Every run checks all requested paths and
+hunk counts. Large or unrecognized combined output falls back to separate
+metadata and patch reads, and the patch byte limit still applies.
