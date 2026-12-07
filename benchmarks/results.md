@@ -1237,3 +1237,20 @@ wall time of 14.25 ms and median renderer task time of 11.37 ms. One click
 through to the visible New Workspace form took 193.81 ms in automation wall
 time. These are post-change samples, and automation wall time includes the
 Playwright visibility checks.
+
+## Opening New Workspace with its project picker closed
+
+The closed picker leaves its option list and lookup table empty and subscribes
+only to the selected project's icon. It builds the options on first open and
+reuses them on subsequent opens while the project list is unchanged.
+
+With 100,000 synthetic projects, the closed-picker mount in a Node/Vitest
+profile fell from 75.55 ms to 5.26 ms median. Nine samples per version
+alternated after two warmups and verified the initial project and option
+count. This profile measures the hook mount, excluding rendering the complete
+form and waiting for icon requests. The open picker still prepares all
+eligible options and icon targets.
+
+The targeted Chromium run passed five scenarios. Its single New Workspace
+sample took 176.94 ms from click through the visibility check on the
+eight-workspace fixture. That sample does not establish an end-to-end speedup.

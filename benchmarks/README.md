@@ -331,3 +331,7 @@ Set `TZ` to exercise other local calendar boundaries.
 
 Run `PASEO_BENCH_TAB_CREATE=1 bun benchmarks/workspace-tab-focus.ts 100000 1000000`
 to benchmark inserting a draft into dense workspace panes.
+
+Run the closed project picker benchmark from `paseo/packages/app` with
+`PASEO_BENCH_PROJECT_PICKER=1 ../../node_modules/.bin/vitest run src/screens/new-workspace/project-picker.test.tsx`.
+It verifies the selected project and counts options with 100,000 projects.
