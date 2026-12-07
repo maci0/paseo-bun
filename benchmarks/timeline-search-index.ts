@@ -9,14 +9,15 @@ import {
   timelineSchema,
 } from "../paseo/packages/server/src/server/agent/timeline/internal/sqlite-backend.ts";
 import { searchTimeline } from "../paseo/packages/server/src/server/agent/chat-search/index.ts";
-import {
-  SEARCH_SOURCE_PAGE_SIZE,
-  type TimelineSearchPage,
-} from "../paseo/packages/server/src/server/agent/timeline-projection.ts";
+import { SEARCH_SOURCE_PAGE_SIZE } from "../paseo/packages/server/src/server/agent/timeline-projection.ts";
 
 const fixture = process.argv[2];
+const pagesPerTransaction = Number(process.argv[3] ?? 1);
 if (!fixture || !statSync(fixture).isFile()) {
   throw new Error("Expected a synthetic --search-fixture database path");
+}
+if (!Number.isSafeInteger(pagesPerTransaction) || pagesPerTransaction < 1) {
+  throw new Error("Expected a positive page count per transaction");
 }
 
 const temp = mkdtempSync(join(tmpdir(), "paseo-history-index-"));
@@ -51,23 +52,23 @@ try {
   const fixtureText = variedText
     ? /^(?:prompt [0-9]+|first second(?: [0-9a-f]{8}){4})$/
     : /^(?:prompt [0-9]+|first second)$/;
-  const insertPage = index.transaction((rows: TimelineSearchPage["rows"]) => {
-    for (const { seqEnd, item } of rows) {
-      if (!fixtureText.test(item.text)) {
-        throw new Error("Index trial supports the benchmark's plain ASCII text");
-      }
-      put.run(seqEnd, item.text);
-    }
-  });
   let progress = 0;
   let indexed = 0;
-  while (progress < head.seq) {
-    const page = backend.searchRows(scope, progress, head.seq);
-    if (page.endSeq <= progress) throw new Error("Index source did not advance");
-    insertPage(page.rows);
-    indexed += page.rows.length;
-    progress = page.endSeq;
-  }
+  const insertPages = index.transaction(() => {
+    for (let n = 0; n < pagesPerTransaction && progress < head.seq; n++) {
+      const page = backend.searchRows(scope, progress, head.seq);
+      if (page.endSeq <= progress) throw new Error("Index source did not advance");
+      for (const { seqEnd, item } of page.rows) {
+        if (!fixtureText.test(item.text)) {
+          throw new Error("Index trial supports the benchmark's plain ASCII text");
+        }
+        put.run(seqEnd, item.text);
+      }
+      indexed += page.rows.length;
+      progress = page.endSeq;
+    }
+  });
+  while (progress < head.seq) insertPages();
   if (indexed !== head.size) throw new Error("Incomplete index");
   index.exec("PRAGMA wal_checkpoint(TRUNCATE)");
   const seedWall = performance.now() - seedStart;
@@ -77,6 +78,7 @@ try {
       kind: "build",
       turns,
       variedText,
+      pagesPerTransaction,
       indexed,
       wallMs: seedWall,
       processCpuMs: (seededCpu.user + seededCpu.system) / 1000,

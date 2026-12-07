@@ -85,6 +85,8 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   history matcher. Seed a new fixture with `--varied-text` to add unique
   deterministic suffixes to assistant replies and stress index size.
   Pass the same option when reopening that fixture with the scan benchmark.
+  Pass a page count as the second argument to test larger index transactions.
+  The default commits each page separately.
   The index trial handles the fixture's plain ASCII messages and query terms
   of at least three characters.
 - Prompt outline builds and serializes all prompt previews with the daemon
