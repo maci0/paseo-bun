@@ -697,3 +697,14 @@ SQLite page masks reduced median burst wall time from 12.03 s to 795 ms
 and CPU time from 13.61 s to 998 ms. The first timer delay fell from
 22.37 ms to 1.51 ms. The run checked all 128 responses and still performed
 128 independent searches.
+
+## Selecting an open tab
+
+| Tabs in one pane | Normalize before focusing | Reuse normalized layout |
+| ---: | ---: | ---: |
+| 1,000 | 0.149 ms | 0.003 ms |
+| 10,000 | 1.742 ms | 0.016 ms |
+| 100,000 | 27.738 ms | 0.189 ms |
+
+These Bun medians isolate the layout focus operation and verify each selected
+tab. The timing excludes browser rendering, focus history, and persistence.

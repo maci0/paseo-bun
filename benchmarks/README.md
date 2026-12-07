@@ -9,6 +9,7 @@ machine, and sample sizes when comparing two source pins.
 
 ```sh
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/history.ts
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-tab-focus.ts
 bun benchmarks/worktrees.ts
 bun benchmarks/worktree-discovery.ts 10000000
 bun benchmarks/workspace-pages.ts
@@ -247,7 +248,9 @@ CI=1 E2E_WORKERS=1 E2E_METRO_PRODUCTION=1 \
 ```
 
 Set `PASEO_SIDEBAR_INTERACTION_STATUS_GROUPING=1` to profile the status
-grouping. Chrome DevTools can open the CPU profile from the Playwright output.
+grouping. Set `PASEO_SIDEBAR_INTERACTION_CACHED_LAYOUTS=1000` to load saved
+layouts for 1,000 additional workspaces. Chrome DevTools can open the CPU
+profile from the Playwright output.
 
 | Interaction | Status grouping median / max | Project grouping median / max |
 | --- | ---: | ---: |
