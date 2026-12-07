@@ -2838,4 +2838,8 @@ with swap disabled. The timer excludes fixture generation and worktree creation.
 This fixture has no configured remotes. Automatic default-branch selection
 still enumerates refs.
 
-Run `bun benchmarks/worktree-branch-name.ts 100000000 --named-base`.
+At one million refs, the named lookup took 8.1 ms. The original listing and
+ref-name extraction took 2.21 s and truncated before reaching the target.
+
+Run `bun benchmarks/worktree-branch-name.ts 100000000 --named-base` or
+`bun benchmarks/worktree-branch-name.ts 1000000 --named-base --baseline`.
