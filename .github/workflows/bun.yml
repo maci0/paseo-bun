@@ -2,9 +2,9 @@ name: Bun native AOT package
 
 on:
   push:
-    branches: [distribution]
+    branches: [main]
   pull_request:
-    branches: [distribution]
+    branches: [main]
   workflow_dispatch:
     inputs:
       runners:

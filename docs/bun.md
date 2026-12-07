@@ -130,13 +130,13 @@ source recipe and the submodule use the same commit.
 
 ## Publishing a distribution release
 
-Publish and verify the source pin on `distribution` first. In the distribution
+Publish and verify the source pin on `main` first. In the distribution
 checkout, choose a new tag that matches the archive version, such as
 `bun-aot-v0.19.3`. Create a draft and build its assets from the tagged commit.
 
 ```sh
 release_tag=bun-aot-v0.19.3
-git fetch origin distribution
+git fetch origin main
 git tag "$release_tag" FETCH_HEAD
 git push origin "refs/tags/$release_tag"
 gh release create "$release_tag" --draft --verify-tag --title "Paseo Bun 0.19.3"
