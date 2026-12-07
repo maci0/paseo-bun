@@ -1134,3 +1134,22 @@ These were single before and after runs. Renderer task time includes
 browser work and does not measure when the desktop presents the frame.
 The targeted browser run passed 14 scenarios, including Explorer,
 terminal close after rename, and agent tab rename.
+
+## History navigation and page projection
+
+History pages now project directly into UI rows, without building the
+pending-permission index used by the live agent directory. The batch
+sets the host label during that projection. The screen reuses unchanged
+rows and skips sorting the first page a second time.
+
+In a local Node/Vitest microbenchmark with 40 mock hosts returning 200
+entries each, median batch projection fell from 9.75 ms to 5.20 ms.
+There were 20 alternating samples per version after five warmups. Each
+sample checked the returned count and cross-host ordering.
+
+The production Chromium profile now waits for a known History row after
+the click. With eight workspaces and eight chats, the first opening took
+65.74 ms in renderer tasks and 65.61 ms in automation wall time. Three
+cached openings had medians of 53.84 ms and 53.68 ms, respectively.
+These are post-change UI measurements. The projection microbenchmark
+does not establish a browser navigation speedup.
