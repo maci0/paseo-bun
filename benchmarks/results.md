@@ -1326,3 +1326,35 @@ next-frame p95 at this checkpoint.
 Each group needs an isolated repeat with a visible outcome assertion.
 Results include samples from failed scenarios and can reflect contention
 during the sweep.
+
+## New Workspace click to visible controls
+
+A production Chromium profile with eight workspaces and eight chats observed
+the project picker trigger on the first animation frame where it was visible.
+The first click took 97.7 ms and three repeat clicks took 76.5, 60.0, and
+68.3 ms. Renderer scripting for the first click took 109.3 ms across the
+longer automation measurement interval. These samples preceded the picker
+changes below and were collected while the full suite was running.
+
+The closed existing-worktree picker now skips building its option list.
+Opening it builds a path lookup once, so rendering a row no longer scans
+all worktrees. The closed ref picker also skips filtering its branch or
+pull request list. The screen still prepares the selected ref and supporting
+catalog data. The changes remove specific passes over those catalogs.
+
+A targeted single-worker production Chromium rerun passed all 62 scenarios
+in the New Workspace entry, creation idempotency, and file editing specs.
+The click-to-next-frame p95s were 278.3 ms for the global New Workspace
+button (8 samples), 175.7 ms for the Agent menu item (9 samples), and
+47.8 ms for the file row (15 samples). The broad run continued on a separate
+worker, and the three groups vary by scenario and starting state.
+
+## Streaming 100 million worktree records
+
+The production porcelain parser retained all 100 million synthetic entries
+and verified the first path and last branch. Streaming input took 57.41 s
+wall, 121.31 s Bun CPU, and 40.02 GiB peak RSS. The command ran in a
+48 GiB memory-limited scope without swap while the browser suite was active.
+The measurement includes generating and encoding the input. It excludes
+Git, filesystem discovery, RPC, and client rendering. Streaming currently
+bounds input buffering while the complete parsed list stays in memory.

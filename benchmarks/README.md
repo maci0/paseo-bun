@@ -345,3 +345,8 @@ Run `bun benchmarks/combobox-search.ts 1000000` to measure search while
 refining a query. An optional second argument takes a baseline
 `combobox-options.ts` next to the current module for an ordered-results
 comparison.
+
+The sidebar interaction profile also reports `globalNewWorkspaceVisibleMs`.
+It measures from the native click event timestamp to the first animation-frame
+check where the project picker trigger is visible, with one first open and
+three repeat opens.
