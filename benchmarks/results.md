@@ -1877,3 +1877,16 @@ measurements exclude external provider access and rendering.
 All 30 targeted server checks and four capped Chromium onboarding
 scenarios passed. Combined recordings now cover 1,231 of 1,353
 browser scenarios.
+
+## Project suggestion directory checks
+
+Project suggestions share an in-flight directory check when multiple
+session directories resolve to the same repository root. When no usable
+root remains, the daemon skips the project registry read. In nine
+samples of 500 directories resolving to a shared root, median time fell
+from 5.09 ms to 4.55 ms and the suggestion was identical. The benchmark
+uses real filesystem checks and a stub checkout reader. All four
+targeted server tests passed.
+
+Six more capped Chromium onboarding scenarios passed. The combined
+inventory has recordings for 1,237 of 1,353 scenarios.

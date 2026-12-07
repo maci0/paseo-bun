@@ -493,3 +493,10 @@ to run a previous implementation. Put that module beside
 Add `--mixed-import-providers` to the import-list workload to put most
 active records on another provider. It includes a switched session
 whose previous handle belongs to the requested provider.
+
+Run `bun benchmarks/project-suggestion-roots.ts 500` to resolve 500
+session directories into a shared repository root. Pass an absolute
+path to a baseline copy of `project-suggestions.ts` as the second
+argument. Keep that copy alongside its original module so relative
+imports resolve. The fixture uses real directory checks and a stub
+checkout reader.
