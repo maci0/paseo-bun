@@ -1952,3 +1952,23 @@ Eight more browser scenarios passed and six recorded frame timings.
 The Welcome-screen module inventory ran with Metro's development
 bundle to obtain module names. The combined inventory has recordings
 for 1,268 of 1,353 scenarios.
+
+## Terminal output coalescing deadline
+
+Trailing PTY output waits for the remainder of the current coalescing
+window. A 100-million-byte fixture with output arriving four
+milliseconds after each leading flush scheduled a one-millisecond
+delay per pair, down from five milliseconds. Both implementations
+delivered one million frames and every input byte. The fixture uses
+a deterministic clock and measures the scheduled delay.
+
+The browser probes count JSON terminal input as well as binary frames
+and check the retained suffix after rendering 50,000 numbered lines.
+The concurrent terminal and agent load scenario opens both panes and
+waits for the agent timeline subscription before producing load.
+The large-payload fixture uses an assistant image because live tool
+details have a smaller wire budget. Its passing run observed a
+246,103-byte agent message and all 600 terminal inputs. The rebuilt
+daemon passed the 50,000-line throughput and keystroke tests at
+141 ms and 15.3 ms p95 respectively. Across the targeted server
+suites, 111 tests passed and one was skipped.

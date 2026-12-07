@@ -392,6 +392,10 @@ to persist the recent turn after 100 million logical history items.
 An optional baseline path points to a copy of the old replica cache
 `index.ts` beside the production module.
 
+Run `bun benchmarks/terminal-coalescer.ts 500000` to exercise the
+100-million-byte timed coalescing fixture. Pass an optional path to an
+older `terminal-output-coalescer.ts` to compare scheduled delays.
+
 To recover an interrupted sweep, pass `--test-list` after the inventory
 argument. It emits only unrecorded or interrupted scenarios in Playwright
 test-list format.
