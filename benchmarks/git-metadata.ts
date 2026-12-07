@@ -37,7 +37,7 @@ const counts = process.argv
   .filter((arg) => arg !== "--main" && arg !== "--local-ref")
   .map(Number);
 const { createOwnerIndex } = GitObservationPaths as typeof GitObservationPaths & {
-  createOwnerIndex?: () => { set(key: string, paths: GitObservationPaths): void };
+  createOwnerIndex?: () => { add(key: string, paths: GitObservationPaths): void };
 };
 for (const count of counts.length ? counts : [120, 1_200]) {
   if (!Number.isSafeInteger(count) || count < 1)
@@ -73,7 +73,7 @@ for (const count of counts.length ? counts : [120, 1_200]) {
       gitDirPaths,
     });
     if (isMain) mainGitDirOwners.add(key);
-    else gitDirOwners?.set(key, gitDirPaths);
+    else gitDirOwners?.add(key, gitDirPaths);
     if (isMain || (!mainCheckout && !localRef && i < 500))
       events.push({ path: `${gitDir}/index`, type: "update" });
   }
