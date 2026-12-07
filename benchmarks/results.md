@@ -1438,3 +1438,19 @@ measurement request, successful retry after a transient failure, and the
 published latency sample after the probe completes. This stresses request
 coalescing for one controller using a mock, with no remote round trips or
 UI rendering.
+
+## Desktop combobox search focus on open
+
+Desktop combobox search now takes focus in the opening React commit, with
+scroll prevention. The explicit autofocus previously ran from a 50 ms
+timer. The shared overlay could focus the input earlier when it was the
+first focusable element, so removing the timer does not imply a 50 ms
+end-to-end speedup for every picker.
+
+Chromium verifies the active element immediately after opening, before
+waiting for a frame or timer. The combobox browser and option suites passed
+all 25 tests.
+
+Five production Chromium scenarios also passed, exercising project-search
+shortcuts, typing and selecting branches by keyboard, returning focus to
+the composer, and dismissing Settings dropdowns with Escape.
