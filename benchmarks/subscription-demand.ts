@@ -6,6 +6,7 @@ const checks = Number(process.argv[3] ?? 20_000);
 assert(Number.isSafeInteger(count) && count > 0);
 assert(Number.isSafeInteger(checks) && checks > 0 && checks % 2 === 0);
 const baseline = process.argv[4];
+const listIds = process.argv[5] === "--ids";
 const Delivery = baseline
   ? ((await import(baseline)).SessionDelivery as typeof SessionDelivery)
   : SessionDelivery;
@@ -21,7 +22,12 @@ await delivery.request(source, { type: "ping", requestId: "register" }, async ()
 const start = performance.now();
 let matches = 0;
 for (let check = 0; check < checks; check++) {
-  if (delivery.hasDemand(check % 2 === 0 ? "workspaces" : "agents")) matches++;
+  const family = check % 2 === 0 ? "workspaces" : "agents";
+  if (
+    listIds ? delivery.subscriptionIds(source, family).length === 1 : delivery.hasDemand(family)
+  ) {
+    matches++;
+  }
 }
 const wallMs = performance.now() - start;
 assert.equal(matches, checks / 2);

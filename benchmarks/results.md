@@ -2340,3 +2340,27 @@ bun benchmarks/subscription-demand.ts 1000000 100000000
 All 55 owned-subscription tests passed, including live daemon tests.
 The production workspace composer spacing retry passed. The browser
 ledger now has 1,299 passes, 52 failures, and one skip.
+
+## Subscription family membership lookups
+
+Each session source indexes its subscriptions by family. Listing IDs
+reads only the requested family, and bulk release reads each source's
+matching family bucket. Pending cleanup stays available to teardown
+while inactive owners drop out of ID results. Detecting whether any
+legacy source is active also uses a count.
+
+With 10,000 distinct subscriptions and 20,000 alternating lookups for
+a one-member family and a missing family, ID lookup fell from 946.92 ms
+to 0.89 ms. With one million subscriptions, 100 million lookups took
+1.93 s. The complete run peaked at 2.6 GiB in a 4 GiB scope. Lookup
+timing excludes registration, teardown, and network delivery.
+
+```sh
+bun benchmarks/subscription-demand.ts 10000 20000 '' --ids
+bun benchmarks/subscription-demand.ts 1000000 100000000 '' --ids
+```
+
+The production live-workspace-pin retry passed. The browser ledger now
+has 1,300 passes, 51 failures, one skip, and 106,613 next-frame timings.
+
+All 56 owned-subscription tests passed, including the daemon suite.
