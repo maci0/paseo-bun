@@ -26,6 +26,7 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.
   per assistant reply. Default sizes also read full transcripts. Larger fixtures
   use a temporary database on disk and keep reads paginated. Reconnect replay
   walks up to 2,000 missed turns in 40-row pages and validates every cursor.
+  The outline case measures the indexed SQLite read and serialization of the latest prompt page.
 - Prompt outline builds and serializes all prompt previews with the daemon
   builder. It reports the response size and whether it fits the wire limit.
 - Changes lists changes and opens one diff body from repositories with 12, 120,

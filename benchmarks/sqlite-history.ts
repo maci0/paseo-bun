@@ -7,6 +7,10 @@ import {
   SqliteTimelineBackend,
   timelineSchema,
 } from "../paseo/packages/server/src/server/agent/timeline/internal/sqlite-backend.ts";
+import {
+  buildTimelinePromptIndex,
+  TIMELINE_PROMPT_PAGE_SIZE,
+} from "../paseo/packages/server/src/server/agent/timeline-prompt-index.ts";
 import type { TimelineEntry } from "../paseo/packages/server/src/server/agent/timeline/index.ts";
 
 const timestamp = "2026-01-01T00:00:00.000Z";
@@ -101,6 +105,49 @@ for (const turns of counts.length ? counts : [100, 1_000, 10_000]) {
         }),
       );
     }
+
+    const outlineTimes: number[] = [];
+    const outlineCpu: number[] = [];
+    let outlineBytes = 0;
+    const outlineLimit = Math.min(TIMELINE_PROMPT_PAGE_SIZE, turns);
+    for (let run = 0; run <= 9; run++) {
+      const used = process.cpuUsage();
+      const started = performance.now();
+      const rows = backend.promptRows(scope, {
+        direction: "before",
+        limit: TIMELINE_PROMPT_PAGE_SIZE + 1,
+      });
+      const more = rows.length > TIMELINE_PROMPT_PAGE_SIZE;
+      if (more) rows.shift();
+      const index = buildTimelinePromptIndex("benchmark", rows);
+      outlineBytes = Buffer.byteLength(
+        JSON.stringify({
+          type: "agent.timeline.list_prompts.response",
+          payload: { requestId: "benchmark", agentId: scope.agentId, ...index, more, error: null },
+        }),
+      );
+      const elapsed = performance.now() - started;
+      const consumed = process.cpuUsage(used);
+      if (
+        index.prompts.length !== outlineLimit ||
+        index.prompts.at(-1)?.seq !== (turns - 1) * 3 + 1
+      ) {
+        throw new Error("Incomplete prompt outline page");
+      }
+      if (run === 0) continue;
+      outlineTimes.push(elapsed);
+      outlineCpu.push((consumed.user + consumed.system) / 1000);
+    }
+    console.log(
+      JSON.stringify({
+        direction: "outline",
+        turns,
+        rows: outlineLimit,
+        bytes: outlineBytes,
+        wallMs: outlineTimes.sort((a, b) => a - b)[4],
+        processCpuMs: outlineCpu.sort((a, b) => a - b)[4],
+      }),
+    );
 
     const pageLimit = 40;
     const replayTurns = Math.min(turns, 2_000);
