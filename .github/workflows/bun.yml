@@ -107,7 +107,7 @@ jobs:
         run: |
           shopt -s nullglob
           gh release upload "$RELEASE_TAG" dist/*-aot.tar.gz dist/*-aot.tar.gz.sha256 \
-            paseo/dist/*.AppImage dist/*.AppImage.sha256 --repo "$GITHUB_REPOSITORY" --clobber
+            dist/*.AppImage dist/*.AppImage.sha256 --repo "$GITHUB_REPOSITORY" --clobber
       - uses: actions/cache/save@v4
         if: always() && steps.cargo-cache.outputs.cache-hit != 'true'
         with:

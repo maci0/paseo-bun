@@ -21,7 +21,7 @@ pkgbase = paseo-bun
 	conflicts = paseo-bun-bin
 	options = !strip
 	options = !debug
-	source = paseo-bun-source::git+https://github.com/maci0/paseo.git#commit=e4605f039d80353032fc200f360164dfe68c2b8c
+	source = paseo-bun-source::git+https://github.com/maci0/paseo.git#commit=8ebc2b59005afe508b6be31555e99c4d6963aff4
 	sha256sums = SKIP
 
 pkgname = paseo-bun
