@@ -534,6 +534,14 @@ Median queries took 1.82 ms for the common first page, 0.037 ms for a miss,
 Each query used three measured samples after warm-up. For the same preserved
 fixture, the paged production scan took 41.40 s for a missing query.
 
+On the separate 500,000-turn fixture with unique deterministic assistant reply
+suffixes, building the index took 59.35 s wall and 10.17 s Bun CPU and used
+106.38 MiB. Median indexed queries took 2.26 ms for the common first page,
+0.033 ms for a miss, 4.15 ms for the rare final-turn hit, and 0.81 ms from
+the deep cursor. The paged scan took 1.58 s for a miss and 1.70 s for the
+final-turn hit on the same fixture. This varied fixture and the repeating
+fixture ran in separate processes.
+
 The trial covers the completed, unmodified fixture. It does not yet measure
 index maintenance during appends or rewinds, or fallback for arbitrary
 transcripts and short queries.
