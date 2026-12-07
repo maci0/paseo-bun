@@ -15,7 +15,8 @@ import { SEARCH_SOURCE_PAGE_SIZE } from "../paseo/packages/server/src/server/age
 const fixture = process.argv[2];
 const pagesPerTransaction = Number(process.argv[3] ?? 1);
 const maintenance = process.argv[4] === "--maintenance";
-const pageIndex = process.argv[4] === "--page-index";
+const splitRoles = process.argv[4] === "--page-role-index";
+const pageIndex = splitRoles || process.argv[4] === "--page-index";
 if (!fixture || !statSync(fixture).isFile()) {
   throw new Error("Expected a synthetic --search-fixture database path");
 }
@@ -25,6 +26,7 @@ if (!Number.isSafeInteger(pagesPerTransaction) || pagesPerTransaction < 1) {
 
 const alphabet = 36;
 const pairSpace = alphabet * alphabet;
+const bitmapBytes = Math.ceil((alphabet * pairSpace) / 8);
 function addTrigrams(text: string, visit: (trigram: number) => void) {
   let rolling = 0;
   let length = 0;
@@ -86,16 +88,19 @@ try {
     for (let n = 0; n < pagesPerTransaction && progress < head.seq; n++) {
       const page = backend.searchRows(scope, progress, head.seq);
       if (page.endSeq <= progress) throw new Error("Index source did not advance");
-      const bits = putPage ? new Uint8Array(Math.ceil((alphabet * pairSpace) / 8)) : undefined;
+      const bits = putPage ? new Uint8Array(bitmapBytes * (splitRoles ? 2 : 1)) : undefined;
+      let offset = 0;
       const mark = (trigram: number) => {
-        bits![trigram >> 3]! |= 1 << (trigram & 7);
+        bits![offset + (trigram >> 3)]! |= 1 << (trigram & 7);
       };
       for (const { seqEnd, item } of page.rows) {
         if (!fixtureText.test(item.text)) {
           throw new Error("Index trial supports the benchmark's plain ASCII text");
         }
-        if (bits) addTrigrams(item.text, mark);
-        else put!.run(seqEnd, item.text);
+        if (bits) {
+          offset = splitRoles && item.type === "assistant_message" ? bitmapBytes : 0;
+          addTrigrams(item.text, mark);
+        } else put!.run(seqEnd, item.text);
       }
       if (bits) putPage!.run(page.endSeq, progress, bits);
       indexed += page.rows.length;
@@ -115,6 +120,7 @@ try {
       pagesPerTransaction,
       maintenance,
       pageIndex,
+      splitRoles,
       indexed,
       wallMs: seedWall,
       processCpuMs: (seededCpu.user + seededCpu.system) / 1000,
@@ -137,6 +143,7 @@ try {
         [number]
       >("SELECT * FROM page_bits WHERE end_seq > ? ORDER BY end_seq")
     : undefined;
+  let candidatePageReads = 0;
   async function* candidates(query: string, cursor: number) {
     const terms = query.split(" ");
     if (terms.some((term) => !/^[a-z0-9]{3,}$/.test(term))) {
@@ -148,7 +155,10 @@ try {
       const trigrams = [...required];
       let pages = 0;
       for (const page of selectPages.iterate(cursor)) {
-        if (trigrams.every((value) => (page.bits[value >> 3]! & (1 << (value & 7))) !== 0)) {
+        const matches = (offset: number) =>
+          trigrams.every((value) => (page.bits[offset + (value >> 3)]! & (1 << (value & 7))) !== 0);
+        if (matches(0) || (splitRoles && matches(bitmapBytes))) {
+          candidatePageReads++;
           yield backend.searchRows(scope, Math.max(cursor, page.after_seq), page.end_seq).rows;
         }
         if (++pages % 64 === 0) await setImmediate();
@@ -158,6 +168,7 @@ try {
     const expression = terms.map((term) => `"${term}"`).join(" AND ");
     let window: number[] = [];
     function readWindow(ids: number[]) {
+      candidatePageReads++;
       const selected = new Set(ids);
       return backend
         .searchRows(scope, ids[0]! - 1, ids[ids.length - 1]!)
@@ -187,6 +198,7 @@ try {
     const times: number[] = [];
     for (let sample = 0; sample <= 3; sample++) {
       const start = performance.now();
+      candidatePageReads = 0;
       const result = await searchTimeline({ query, batches: candidates(query, cursor) });
       const elapsed = performance.now() - start;
       const expectedNext = kind === "common" && turns > 200 ? 600 : null;
@@ -201,7 +213,9 @@ try {
       }
       if (sample > 0) times.push(elapsed);
     }
-    console.log(JSON.stringify({ kind, turns, wallMs: times.sort((a, b) => a - b)[1] }));
+    console.log(
+      JSON.stringify({ kind, turns, candidatePageReads, wallMs: times.sort((a, b) => a - b)[1] }),
+    );
   }
   if (maintenance) {
     const replace = index.prepare("INSERT OR REPLACE INTO candidates(rowid, text) VALUES (?, ?)");
