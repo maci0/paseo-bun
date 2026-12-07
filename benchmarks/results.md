@@ -1961,6 +1961,9 @@ milliseconds after each leading flush scheduled a one-millisecond
 delay per pair, down from five milliseconds. Both implementations
 delivered one million frames and every input byte. The fixture uses
 a deterministic clock and measures the scheduled delay.
+Both implementations emitted 100 million frames totaling 10 billion
+bytes under a 512 MiB cap. The scheduled delay stayed at five
+milliseconds before and one millisecond after.
 
 The browser probes count JSON terminal input as well as binary frames
 and check the retained suffix after rendering 50,000 numbered lines.
@@ -1972,3 +1975,5 @@ details have a smaller wire budget. Its passing run observed a
 daemon passed the 50,000-line throughput and keystroke tests at
 141 ms and 15.3 ms p95 respectively. Across the targeted server
 suites, 111 tests passed and one was skipped.
+Five additional terminal-profile and conversation scenarios passed,
+bringing recorded browser coverage to 1,276 of 1,353.
