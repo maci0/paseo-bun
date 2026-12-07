@@ -2064,3 +2064,26 @@ All 26 pin and preference tests passed. The eight restart and workspace
 setup browser scenarios also passed, bringing recorded coverage to
 1,321 of 1,353. The quota fixture measures data preparation and excludes
 browser paint.
+
+## Reusing the pin index across Usage cards
+
+Each Usage display builds its pin index on the first lookup and reuses it
+across cards until its report or preference input changes. Previously each
+card window recomputed the default selection and scanned it.
+
+In a fixture with 1,000 reports and 2,000 window lookups, half hits and
+half misses, the previous path took 187.11 ms and the indexed path took
+0.94 ms including index construction. A separate run served 100 million
+lookups against 10,000 reports in 5.28 s. The systemd scope peaked at
+41.3 MiB for that run. These are lookup timings without rendering.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/usage-pins.ts 1000 --lookup-baseline 2000
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/usage-pins.ts 1000 --lookup 2000
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/usage-pins.ts 10000 --lookup 100000000
+```
+
+All 38 targeted unit tests passed. The browser pin persistence test
+passed, and eight newly recorded workspace scenarios passed, bringing
+coverage to 1,329 of 1,353. The first browser scope hit its 5 GiB cap.
+The remaining tests passed in a fresh scope with one Metro worker.
