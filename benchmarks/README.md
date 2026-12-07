@@ -401,6 +401,11 @@ Run `bun benchmarks/terminal-coalescer.ts 500000` to exercise the
 older `terminal-output-coalescer.ts` to compare scheduled delays.
 Pass `50000000` to exercise 100 million emitted frames.
 
+Run `node --experimental-strip-types benchmarks/terminal-worker-frames.ts 1000000 100`
+to decode 100 million payload bytes in 16 KiB socket fragments. Pass
+`100000000 1` for one 100-million-byte payload. An optional final
+argument points to a baseline `terminal-worker-frames.ts`.
+
 To recover an interrupted sweep, pass `--test-list` after the inventory
 argument. It emits only unrecorded or interrupted scenarios in Playwright
 test-list format.

@@ -1992,3 +1992,14 @@ Five turn-collapse scenarios passed, bringing browser recordings to
 including 11 timeline rows. The isolated two-daemon subagent scenario
 reached its 5 GiB limit with one Metro worker and a 768 MiB Node
 old-generation heap limit.
+
+## Fragmented terminal worker frames
+
+The worker socket decoder grows partial payload storage as bytes arrive
+and reads complete frames directly from the input chunk. Decoding
+100 one-million-byte payloads in 16 KiB fragments fell from 251.68 ms
+to 33.52 ms. A single 100-million-byte payload decoded in 27.00 ms
+under a 1 GiB cap. In the small-frame control, one million complete
+32-byte payloads took 693.38 ms before and 698.56 ms after. These
+single-run decoder measurements include V8 deserialization and byte
+verification and exclude socket I/O.
