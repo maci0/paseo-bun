@@ -6404,3 +6404,24 @@ while that variant remains unsubmitted.
 bun benchmarks/directory-suggestions.ts 100000 /absolute/path/to/baseline.ts --workspace
 bun benchmarks/directory-suggestions.ts 1000000 /absolute/path/to/baseline.ts
 ```
+
+## Expanding a folder among millions of sibling folders
+
+For a small set of expanded paths in name order, the row index looks up each
+path by binary search. A miss can use the existing folder index, including
+when legacy paths differ from the entry's name sort key.
+
+Expanding the final folder among one million generated siblings read 22
+entries, down from 1,000,001. In that Bun run, index construction fell from
+437.03 ms to 0.41 ms. The 100-million-folder logical fixture generated rows
+on demand and read 28 entries to expand the final folder. The upstream branch
+with its row cache prewarmed took 248.33 ms before and 1.99 ms after in a
+separate one-million-folder fixture. All runs checked the expected child row.
+These measurements cover the Explorer row index. They exclude fetching files
+and rendering a frame.
+
+```sh
+PASEO_BENCH_FILE_EXPLORER_BASELINE=/absolute/path/to/baseline.ts \
+  bun benchmarks/file-explorer-expansion.ts 1000000 --logical-folder-expansion
+bun benchmarks/file-explorer-expansion.ts 100000000 --logical-folder-expansion
+```

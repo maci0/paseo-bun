@@ -12,6 +12,56 @@ const count = Number(process.argv[2] ?? 1_000_000);
 const sortOption = process.argv[3] === "modified" ? "modified" : "name";
 assert(Number.isSafeInteger(count) && count > 1);
 const previous = process.env.PASEO_BENCH_FILE_EXPLORER_BASELINE;
+if (process.argv.includes("--logical-folder-expansion")) {
+  const baseline = previous ? (await import(previous)).indexExplorerTree : undefined;
+  const width = String(count - 1).length;
+  const folderName = (index: number) => `folder-${String(index).padStart(width, "0")}`;
+  const target = folderName(count - 1);
+  for (const indexTree of baseline ? [baseline, indexExplorerTree] : [indexExplorerTree]) {
+    let reads = 0;
+    const entries = new Proxy([], {
+      get(array, key, receiver) {
+        if (key === "length") return count;
+        if (typeof key !== "string" || !/^\d+$/.test(key)) return Reflect.get(array, key, receiver);
+        reads++;
+        const name = folderName(Number(key));
+        return { name, path: name, kind: "directory", size: 0, modifiedAt: "" };
+      },
+    }) as ExplorerDirectory["entries"];
+    const sort = { by: "name", locale: new Intl.Collator().resolvedOptions().locale } as const;
+    const directories = new Map<string, ExplorerDirectory>([
+      [".", { path: ".", entries, hasHiddenEntries: false, sort }],
+      [
+        target,
+        {
+          path: target,
+          entries: [
+            { name: "child", path: `${target}/child`, kind: "file", size: 0, modifiedAt: "" },
+          ],
+          hasHiddenEntries: false,
+          sort,
+        },
+      ],
+    ]);
+    const input = { directories, sortOption: "name", showHiddenFiles: true } as const;
+    if (process.argv.includes("--warm-folder-rows")) {
+      indexTree({ ...input, expandedPaths: new Set(["."]) });
+      reads = 0;
+    }
+    const started = performance.now();
+    const rows = indexTree({ ...input, expandedPaths: new Set([".", target]) });
+    const elapsedMs = performance.now() - started;
+    const expansionReads = reads;
+    assert.equal(rows.length, count + 1);
+    assert.equal(rows.at(count).entry.path, `${target}/child`);
+    if (indexTree !== baseline) assert(expansionReads < 40);
+    console.log(
+      JSON.stringify({ count, baseline: indexTree === baseline, expansionReads, elapsedMs }),
+    );
+  }
+  process.exit(0);
+}
+
 if (process.argv.includes("--logical-visible")) {
   let reads = 0;
   const width = String(count - 1).length;

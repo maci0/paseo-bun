@@ -1,7 +1,7 @@
 # Paseo Bun performance improvements
 
 This table indexes the performance work recorded in [the benchmark results](benchmarks/results.md)
-through 0.20.2-bun.63. Each row uses the baseline and workload in its source
+through 0.20.2-bun.64. Each row uses the baseline and workload in its source
 section. Browser, storage, and synthetic measurements cover different scopes.
 “Baseline only” marks a diagnostic checkpoint and “No paired timing” marks a
 measurement without a comparable before sample. Successful scale checks,
@@ -141,6 +141,9 @@ explicitly and include regressions alongside improvements.
 | Index 100 million logical sorted visible file rows | No paired timing | 0.178 ms · zero entry reads | — | [Benchmark](benchmarks/results.md#skipping-visibility-scans-for-explorer-listings-without-hidden-entries) | — |
 | Find the last visible path in a name-sorted Explorer with four million files | 161.02 ms · median | 3.99 µs · median | ~40,376× | [Benchmark](benchmarks/results.md#finding-files-in-name-ordered-explorer-listings) | [#12541](https://github.com/getpaseo/paseo/pull/12541) |
 | Find the last visible path among 100 million logical name-sorted rows | No paired timing | 55 reads | — | [Benchmark](benchmarks/results.md#finding-files-in-name-ordered-explorer-listings) | [#12541](https://github.com/getpaseo/paseo/pull/12541) |
+| Expand one folder among one million logical siblings · Bun entry reads | 1,000,001 | 22 | ~45,455× fewer | [Benchmark](benchmarks/results.md#expanding-a-folder-among-millions-of-sibling-folders) | [#12541](https://github.com/getpaseo/paseo/pull/12541) |
+| Expand one folder among one million logical siblings · Upstream warm row index | 248.33 ms | 1.99 ms | 124.62× | [Benchmark](benchmarks/results.md#expanding-a-folder-among-millions-of-sibling-folders) | [#12541](https://github.com/getpaseo/paseo/pull/12541) |
+| Expand one folder among 100 million logical siblings | No paired timing | 28 reads | — | [Benchmark](benchmarks/results.md#expanding-a-folder-among-millions-of-sibling-folders) | [#12541](https://github.com/getpaseo/paseo/pull/12541) |
 | Return the first 200 entries from a directory with 100,000 real files · Serialized JSON | 11,277,867 bytes | 22,726 bytes | 496.25× smaller | [Benchmark](benchmarks/results.md#paging-large-directory-responses) | — |
 | Return the first 200 entries from a directory with 100,000 real files · Service time | 415.95 ms | 394.09 ms | 1.06× | [Benchmark](benchmarks/results.md#paging-large-directory-responses) | — |
 | Select the first 200 entries from 100 million generated candidates | No paired timing | 4.36 s · 86 MiB peak RSS | — | [Benchmark](benchmarks/results.md#paging-large-directory-responses) | — |
