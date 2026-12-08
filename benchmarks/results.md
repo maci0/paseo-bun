@@ -3560,3 +3560,28 @@ the requested set and seeding the catalog are outside the lookup timer.
 ```sh
 bun benchmarks/agent-catalog.ts 100000 --mostly-archived --sparse-workspace-request=10000000
 ```
+
+For multiple matches the lookup still follows requested order. It now skips
+result assembly and map deletion for each miss. With two matching workspaces
+near the end of the same request and 100,000 catalog records, five samples
+per run measured these medians.
+
+| Requested workspace IDs | Before | After |
+| ---: | ---: | ---: |
+| 1,000,000 | 14.52 ms | 6.74 ms |
+| 10,000,000 | 134.01 ms | 52.60 ms |
+
+```sh
+bun benchmarks/agent-catalog.ts 100000 --mostly-archived \
+  --sparse-workspace-request=10000000 --sparse-second-match
+```
+
+A combined ten-million-record fixture and ten-million-ID single-match
+request also completed under a 2 GiB cgroup limit. Seeding and closing the
+database took 128.46 s. After reopen, the median lookup returned 32 active
+records in 0.163 ms, excluding creation of the requested ID set.
+
+```sh
+bun benchmarks/agent-catalog.ts 10000000 --mostly-archived \
+  --sparse-workspace-request=10000000
+```

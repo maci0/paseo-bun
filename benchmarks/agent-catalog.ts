@@ -61,11 +61,15 @@ const sparseWorkspaceArg = process.argv.find(
 const sparseWorkspaceCount = sparseWorkspaceArg
   ? Number(sparseWorkspaceArg.split("=")[1] ?? 1_000_000)
   : 0;
+const sparseSecondMatch = process.argv.includes("--sparse-second-match");
 if (
   sparseWorkspaceArg &&
   (!Number.isSafeInteger(sparseWorkspaceCount) || sparseWorkspaceCount < 1)
 ) {
   throw new Error("Expected a positive sparse workspace request size");
+}
+if (sparseSecondMatch && sparseWorkspaceCount < 2) {
+  throw new Error("A second match requires at least two requested workspaces");
 }
 const logger = pino({ level: "silent" });
 const open = (directory: string, beforeHistoryIndex = false) =>
@@ -365,13 +369,23 @@ async function reopen(directory: string) {
       const requested = new Set<string>();
       for (let i = 1; i < sparseWorkspaceCount; i++) requested.add(String(i));
       requested.add("0");
+      const secondWorkspace = String(sparseWorkspaceCount - 1);
+      if (sparseSecondMatch) {
+        const record = await storage.get(fixtureId(0));
+        if (!record) throw new Error("Missing record for the second matching workspace");
+        catalog.upsert({ ...record, id: "sparse-second-agent", workspaceId: secondWorkspace });
+      }
       const samples: number[] = [];
       for (let sample = 0; sample < 5; sample++) {
         const lookupStarted = performance.now();
         const records = await storage.listByWorkspaces(requested);
         samples.push(performance.now() - lookupStarted);
-        if (records.length !== expectedActive)
+        if (
+          records.length !== expectedActive + Number(sparseSecondMatch) ||
+          records[0]?.workspaceId !== (sparseSecondMatch ? secondWorkspace : "0")
+        ) {
           throw new Error("Unexpected sparse workspace results");
+        }
       }
       sparseWorkspaceLookupWallMs = samples.sort((a, b) => a - b)[2];
     }
@@ -408,6 +422,7 @@ async function reopen(directory: string) {
         providerLookupWallMs,
         executionLookupWallMs,
         sparseWorkspaceCount: sparseWorkspaceCount || undefined,
+        sparseSecondMatch: sparseSecondMatch || undefined,
         sparseWorkspaceLookupWallMs,
       }),
     );
@@ -440,6 +455,7 @@ if (process.argv[3] === "--reopen" && process.argv[4]) {
         ...(providerHandles ? ["--provider-handles"] : []),
         ...(executionLookup ? ["--execution-lookup"] : []),
         ...(sparseWorkspaceArg ? [sparseWorkspaceArg] : []),
+        ...(sparseSecondMatch ? ["--sparse-second-match"] : []),
         ...(historyMigration ? ["--history-migration"] : []),
         ...(scanHistoryTies ? ["--scan-history-ties"] : []),
         ...(historyTies ? ["--history-ties"] : []),
