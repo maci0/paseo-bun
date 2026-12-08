@@ -4800,3 +4800,16 @@ reproduction the first resize after restore grew the saved JSON from
 write was 2,754,661 characters. A separate Chromium storage check accepted
 the smaller values and rejected the 6,728,053-character value with
 `QuotaExceededError`, leaving the previous snapshot in place.
+
+The streaming split restore benchmark completed 100 million iterations in
+320.80 seconds, with a 44.8 MiB peak across the capped transient unit.
+This exercised the same eight-pane fixture repeatedly, verifying focus
+in every iteration.
+
+The revised resize check passed at 128 workspaces, 256 chats, and 4,096 saved
+layouts and reproduced the missing persisted width at 10,000. In the
+successful run, New Workspace became visible in 118–130 ms. Across the three
+repeated-launch Chromium CPU profiles, React DOM's
+`propagateParentContextChanges` was the largest source-mapped JavaScript
+self-time sample at 45.2 ms total. This identifies a renderer investigation
+target without attributing the entire launcher delay to context propagation.
