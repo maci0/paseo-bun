@@ -3362,3 +3362,13 @@ Run `e2e/browser/sidebar-header-hover.spec.ts` on the production web export
 with `PASEO_UI_ACTION_TIMING=1`. The regression test logs the mutation count
 before asserting zero, so the earlier build reports its count and fails that
 assertion.
+
+In a separate production Chromium profile with 200 seeded Git workspaces and
+eight chats, the action recorder captured 480 events with frame callbacks.
+The first History open reached the search field at 487.7 ms and the seeded
+row at 579.8 ms. Across three cached opens the medians were 164.1 ms to the
+field and 164.4 ms to the row. The global New Workspace picker appeared at
+250.8 ms on the first open and at a median of 152.7 ms across three repeats.
+These are click-to-DOM timings under load. This run used one browser worker
+under a 5 GiB cap and establishes a new 200-workspace reference, with no
+matched baseline for this workload.
