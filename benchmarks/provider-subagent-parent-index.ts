@@ -1,10 +1,6 @@
 import assert from "node:assert/strict";
 import type { ProviderSubagentDescriptorPayload } from "@getpaseo/protocol/messages";
-import {
-  getProviderSubagentDescriptor,
-  updateProviderDescriptor,
-  ProviderDescriptors,
-} from "../paseo/packages/app/src/subagents/provider-index.ts";
+import { ProviderChildIndex } from "../paseo/packages/app/src/subagents/provider-index.ts";
 
 const count = Number(process.argv[2] ?? 1_000_000);
 const update = process.argv.includes("--update");
@@ -16,27 +12,36 @@ const prefix = "host\0selected\0";
 const otherPrefix = "host\0other\0";
 const selected = `${prefix}child`;
 if (process.argv.includes("--many-parents")) {
+  const refresh = process.argv.includes("--refresh");
   const selectedBucket = new Map([[selected, descriptor]]);
-  let directory = new ProviderDescriptors().withBucket(prefix, selectedBucket);
+  let directory = new ProviderChildIndex<ProviderSubagentDescriptorPayload>().withBucket(
+    prefix,
+    selectedBucket,
+  );
   const baseline = new Map<string, ReadonlyMap<string, ProviderSubagentDescriptorPayload>>([
-    [prefix, selectedBucket],
+    [refresh ? selected : prefix, selectedBucket],
   ]);
   for (let index = 1; index < count; index++) {
     const parent = `host\0parent-${index}\0`;
-    baseline.set(parent, selectedBucket);
+    baseline.set(refresh ? `${parent}child` : parent, selectedBucket);
     directory = directory.withBucket(parent, selectedBucket);
   }
   const nextBucket = new Map([[selected, updated]]);
   for (let iteration = 0; iteration < 10; iteration++) {
     for (const indexed of [iteration % 2 === 0, iteration % 2 !== 0]) {
       const start = performance.now();
-      const next = indexed
-        ? updateProviderDescriptor(directory, prefix, selected, updated)
-        : new Map(baseline).set(prefix, nextBucket);
+      const next = refresh
+        ? indexed
+          ? directory.withBucket(prefix, new Map())
+          : new Map([...baseline].filter(([key]) => !key.startsWith(prefix)))
+        : indexed
+          ? directory.withItem(selected, updated)
+          : new Map(baseline).set(prefix, nextBucket);
       const elapsedMs = performance.now() - start;
-      assert.equal(next.get(prefix)?.get(selected), updated);
+      assert.equal(next.get(prefix)?.get(selected), refresh ? undefined : updated);
       assert.equal(directory.get(prefix), selectedBucket);
-      assert.equal(next.get(`host\0parent-${count - 1}\0`), selectedBucket);
+      const other = `host\0parent-${count - 1}\0`;
+      assert.equal(next.get(refresh && !indexed ? `${other}child` : other), selectedBucket);
       console.log(JSON.stringify({ count, indexed, elapsedMs }));
     }
   }
@@ -58,7 +63,7 @@ if (!logical) {
     unrelated.set(`${otherPrefix}${index}`, descriptor);
 }
 const selectedBucket = new Map([[selected, descriptor]]);
-const grouped = new ProviderDescriptors()
+const grouped = new ProviderChildIndex<ProviderSubagentDescriptorPayload>()
   .withBucket(otherPrefix, unrelated)
   .withBucket(prefix, selectedBucket);
 const flat = logical ? undefined : new Map(unrelated).set(selected, descriptor);
@@ -68,10 +73,10 @@ for (const indexed of logical
   const start = performance.now();
   if (update) {
     if (indexed) {
-      const next = updateProviderDescriptor(grouped, prefix, selected, updated);
+      const next = grouped.withItem(selected, updated);
       const elapsedMs = performance.now() - start;
-      assert.equal(getProviderSubagentDescriptor(next, selected), updated);
-      assert.equal(getProviderSubagentDescriptor(grouped, selected), descriptor);
+      assert.equal(next.getItem(selected), updated);
+      assert.equal(grouped.getItem(selected), descriptor);
       assert.equal(next.get(otherPrefix), unrelated);
       console.log(JSON.stringify({ count, indexed, logical, update, elapsedMs }));
     } else {

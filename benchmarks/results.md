@@ -7222,3 +7222,13 @@ both indexes and setup. The test checks that the previous snapshot and an
 unrelated bucket still point to their original values. Each update copies
 one shard and the affected child bucket. Rendering and separate timeline
 storage are outside the measurement.
+
+## Pruning provider timelines by parent
+
+Run `bun benchmarks/provider-subagent-parent-index.ts 1000000 --many-parents --refresh`.
+The fixture compares filtering and copying a flat map of one million child
+keys with removing one parent bucket from a sharded index. Median latency
+over ten runs per path was 214.74 ms versus 0.0098 ms. Peak memory was 1.3 GiB
+under a 1.8 GiB cap with swap disabled, including both indexes and setup.
+The fixture shares bucket contents across parents. The measurement covers
+timeline index updates and excludes timeline payload processing and rendering.
