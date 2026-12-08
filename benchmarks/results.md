@@ -4320,3 +4320,24 @@ child and stayed below 1.8 GiB in a 3 GiB transient unit. Results exclude
 browser startup and painting. An additional experiment that also replaced
 entry enumeration with a key lookup loop took 1,295 ms at one million
 tabs against 1,222 ms for its baseline and was dropped.
+
+### Persisting sidebar width with an unchanged layout catalog
+
+Write validation now reuses a previously validated layout catalog when the
+write only modifies metadata. The metadata itself is still validated and
+the existing JSON envelope is still serialized. The workload uses eight
+tabs per workspace and changes one sidebar width on each write.
+
+| Layouts | Baseline median | Catalog validation cached |
+| ---: | ---: | ---: |
+| 1,000 | 0.460 ms | 0.237 ms |
+| 10,000 | 8.818 ms | 4.221 ms |
+| 100,000 | 144.437 ms | 83.957 ms |
+
+Medians are from 20 measured writes per build after four warmups. The
+timings include validation and encoding. They exclude browser storage I/O.
+The run stayed within a 3 GiB transient unit with a 2.6 GiB peak. A
+separate 100,000-layout control changed a focused tab each time and
+measured 159.95 ms before and 159.30 ms after. Caching complete individual
+JSON entries alone regressed at 100,000 layouts, so that experiment was
+dropped.

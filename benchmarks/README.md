@@ -7,6 +7,11 @@ and installing, patching, and building its dependencies. The [build guide](../do
 has the setup commands. Run one workload at a time and use the same Bun version,
 machine, and sample sizes when comparing two source pins.
 
+For the layout persistence benchmark, set `PASEO_BENCH_LAYOUT_METADATA_ONLY=1`
+to update sidebar widths while retaining the workspace layouts.
+`PASEO_BENCH_LAYOUT_PERSISTENCE_COMPARE` accepts an absolute path to a
+second `workspace-layout-storage.ts` for an A/B comparison.
+
 ```sh
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/history.ts
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-tab-focus.ts

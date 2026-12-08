@@ -5,6 +5,15 @@ import {
   WorkspaceLayoutPersistedStateSchema,
 } from "../paseo/packages/app/src/stores/workspace-layout-storage.ts";
 
+const comparisonPath = process.env.PASEO_BENCH_LAYOUT_PERSISTENCE_COMPARE;
+const comparison:
+  | {
+      createWorkspaceLayoutSerializer: typeof createWorkspaceLayoutSerializer;
+      createWorkspaceLayoutWriteSchema: typeof createWorkspaceLayoutWriteSchema;
+    }
+  | undefined = comparisonPath ? await import(comparisonPath) : undefined;
+const metadataOnly = process.env.PASEO_BENCH_LAYOUT_METADATA_ONLY === "1";
+
 const counts = process.argv.length > 2 ? process.argv.slice(2).map(Number) : [1_000, 10_000];
 for (const count of counts) {
   assert(Number.isSafeInteger(count) && count > 0);
@@ -24,15 +33,22 @@ for (const count of counts) {
       return [String(index), { root: { kind: "pane", pane }, focusedPaneId: "main" }];
     }),
   );
-  for (const [mode, schema] of [
-    ["strict", WorkspaceLayoutPersistedStateSchema],
-    ["cached validation", createWorkspaceLayoutWriteSchema()],
-    ["cached validation and encoding", createWorkspaceLayoutWriteSchema()],
-  ] as const) {
+  for (const [mode, schema] of comparison
+    ? ([
+        ["cached validation and encoding", createWorkspaceLayoutWriteSchema()],
+        ["comparison", comparison.createWorkspaceLayoutWriteSchema()],
+      ] as const)
+    : ([
+        ["strict", WorkspaceLayoutPersistedStateSchema],
+        ["cached validation", createWorkspaceLayoutWriteSchema()],
+        ["cached validation and encoding", createWorkspaceLayoutWriteSchema()],
+      ] as const)) {
     const serialize =
-      mode === "cached validation and encoding"
-        ? createWorkspaceLayoutSerializer()
-        : JSON.stringify;
+      mode === "comparison" && comparison
+        ? comparison.createWorkspaceLayoutSerializer()
+        : mode === "cached validation and encoding"
+          ? createWorkspaceLayoutSerializer()
+          : JSON.stringify;
     const samples: number[] = [];
     for (let index = 0; index < 24; index++) {
       const original = layouts["0"];
@@ -41,13 +57,19 @@ for (const count of counts) {
         ...original,
         root: { ...original.root, pane: { ...original.root.pane, focusedTabId } },
       };
-      const next = { layoutByWorkspace: { ...layouts, "0": updated } };
+      const next = metadataOnly
+        ? { layoutByWorkspace: layouts, explorerSidebarWidthByWorkspace: { "0": index } }
+        : { layoutByWorkspace: { ...layouts, "0": updated } };
       const start = performance.now();
       const json = serialize({ state: schema.parse(next), version: 2 });
       samples.push(performance.now() - start);
+      const parsed = JSON.parse(json).state;
+      if (metadataOnly) {
+        assert.equal(parsed.explorerSidebarWidthByWorkspace["0"], index);
+      }
       assert.equal(
-        JSON.parse(json).state.layoutByWorkspace["0"].root.pane.focusedTabId,
-        focusedTabId,
+        parsed.layoutByWorkspace["0"].root.pane.focusedTabId,
+        metadataOnly ? "agent_0" : focusedTabId,
       );
     }
     const sorted = samples.slice(4).sort((a, b) => a - b);
