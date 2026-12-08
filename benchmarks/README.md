@@ -500,6 +500,12 @@ a baseline, pass `--baseline=/absolute/path/to/baseline/agent-history-search.ts`
 and point that copy's matcher import at the same compiled protocol module.
 Use `--single-sample` for a paired large run.
 
+Run `bun benchmarks/history-search-batches.ts 100000000 /absolute/path/to/baseline/directory-page.ts`
+to measure search collection with state retained between batches. Rewrite
+the baseline module's relative imports to point at the current server
+modules. Optional arguments after the baseline select batch size and the
+number of recurring placements, respectively.
+
 Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/project-equivalence.ts 100000`
 to time selection among equivalent projects. Pass the prior
 `host-project-model.ts` as the second argument to compare the selected

@@ -3303,3 +3303,26 @@ search without a paired baseline. Search still scans candidate batches and
 its end-to-end cost grows with the number of candidates.
 
 Run `bun benchmarks/agent-history-matching.ts 100000000 --baseline=/absolute/path/to/baseline/agent-history-search.ts --clustered --single-sample --query='stripe bulling'`.
+
+### Reusing History search state across batches
+
+A History collector prepares one matcher per request and retains bounded
+placement and title state between archive batches and between the ranked
+prefix and the remaining candidates.
+
+One capped run over 100 million generated candidates took 54.50 s before
+and 38.79 s after. The fixture reuses 256 placements in 2,048-row batches
+and places its only match in the final batch. Both variants return the same
+single result. In a one-million-row control with 2,048 placements, above
+the matcher cache capacity, three pairs varied in both directions with
+medians of 844 and 873 ms. The timer covers collection and ranking with
+synthetic placements. It excludes SQLite reads, transport, and rendering.
+The runs used a 512 MiB cap with swap disabled.
+
+Seven Chromium History scenarios on the production web export passed and
+recorded 229 trusted events with first-frame callbacks across 94 action
+groups. Click to the restored History row took 6.0 ms at 1440 px and 4.4 ms
+at 390 px in that run. These measurements end at DOM insertion.
+
+Run `bun benchmarks/history-search-batches.ts 100000000 /absolute/path/to/baseline/directory-page.ts`.
+Give the baseline copy absolute imports to the current server modules.
