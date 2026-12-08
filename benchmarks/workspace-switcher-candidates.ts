@@ -53,3 +53,14 @@ for (const reuse of [false, true, true, false]) {
   assert.deepEqual(result, mru);
   console.log(JSON.stringify({ count, reuse, elapsedMs }));
 }
+
+const backfillInput = { mru: [], currentWorkspace: expected[1]! };
+const expectedBackfill = [expected[1]!, expected[0]!, ...expected.slice(2)];
+assert.deepEqual(selectWorkspaceSwitcherCandidates(backfillInput, index), expectedBackfill);
+for (let run = 0; run < 5; run++) {
+  const start = performance.now();
+  const result = selectWorkspaceSwitcherCandidates(backfillInput, index);
+  const elapsedMs = performance.now() - start;
+  assert.deepEqual(result, expectedBackfill);
+  console.log(JSON.stringify({ count, warmBackfill: true, elapsedMs }));
+}

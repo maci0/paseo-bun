@@ -7008,3 +7008,10 @@ ratio describes the selection microbenchmark. It excludes the host
 snapshot check and browser rendering. A changed workspace or project
 map rebuilds the index. A request that still needs activity backfill can
 scan the eligible candidates.
+
+A second warm case fills four slots from activity after anchoring one active
+workspace. With the same million-candidate index, the median of five runs
+fell from 22.04 ms to 0.0021 ms (about 10,500×). Both variants were warmed
+once and verified the same order. The revised path saves the best 32
+candidates on the first backfill, then excludes already selected visits
+from that prefix. This measures selection after the first backfill.
