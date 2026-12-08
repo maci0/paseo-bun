@@ -3326,3 +3326,20 @@ at 390 px in that run. These measurements end at DOM insertion.
 
 Run `bun benchmarks/history-search-batches.ts 100000000 /absolute/path/to/baseline/directory-page.ts`.
 Give the baseline copy absolute imports to the current server modules.
+
+### Status, project, and label filters
+
+Agent directory and subscription filtering now checks the existing status
+and project lists directly, without building temporary sets for each row.
+Label filtering reads own enumerable keys without building entry tuples.
+Blank project keys remain ignored, and matching keys retain their original
+whitespace and case.
+
+One warmed pair over 100 million mixed filter checks on Linux x64 took
+4.19 s before and 1.29 s after on Bun. The fixture includes label hits and
+misses, status misses, and single, multiple, and blank project keys. It
+checks each fixture decision and the total match count. The run used a
+512 MiB cap with swap disabled and excludes storage, transport, and rendering.
+
+Run `bun benchmarks/agent-structural-filter.ts 100000000 /absolute/path/to/baseline/agent-updates-service.ts`.
+Point the baseline copy's runtime import at the current agent projections module.

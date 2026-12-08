@@ -506,6 +506,10 @@ the baseline module's relative imports to point at the current server
 modules. Optional arguments after the baseline select batch size and the
 number of recurring placements, respectively.
 
+Run `bun benchmarks/agent-structural-filter.ts 100000000 /absolute/path/to/baseline/agent-updates-service.ts`
+to compare status, project, and label filter decisions. Point the baseline
+copy's runtime import at the current agent projections module.
+
 Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/project-equivalence.ts 100000`
 to time selection among equivalent projects. Pass the prior
 `host-project-model.ts` as the second argument to compare the selected
