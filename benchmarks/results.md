@@ -6862,3 +6862,22 @@ or deferred workspaces can still require checking rows within that project.
 
 The indexed-only run at ten million active workspaces reported a 0.006482 ms
 median across 31 checks. The benchmark's on-disk fixture was 5.91 GB.
+
+## Checking a project full of background workspaces
+
+Run `bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --background-project`.
+The same SQLite project contains one million active background workspaces.
+The previous project index finds those rows and then inspects each record's
+background flag. The new partial index excludes those rows. The test checks
+that changing records to foreground makes the project visible again.
+
+In the first run, the median check fell from 395.84 ms to 0.006823 ms.
+Creating the additional index took 455.53 ms, measured separately from
+building the previous indexes. In a separate run, changing 10,000 records
+from background to foreground took 33.57 ms before and 45.40 ms after
+(43.33 ms after reopening). This batch incurs the additional index writes.
+
+At ten million background workspaces, the median fell from 6,701.51 ms to
+0.013866 ms across three checks per variant. Reopening the indexed fixture
+yielded a 0.010901 ms median. Building the additional index on the 5.91 GB
+fixture took 7,840.18 ms once.

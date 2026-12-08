@@ -16,6 +16,7 @@ import { workspaceRegistrySchema } from "../paseo/packages/server/src/server/wor
 const count = Number(process.argv[2] ?? 1_000_000);
 const hydrate = process.argv.includes("--hydrate");
 const active = process.argv.includes("--active");
+const backgroundProject = process.argv.includes("--background-project");
 const emptyProject = process.argv.includes("--empty-project");
 const indexedOnly = process.argv.includes("--indexed-only");
 const projectPage = process.argv.includes("--project-page");
@@ -26,10 +27,15 @@ const compareProjection =
   compareProjectionWrites ||
   process.argv.includes("--compare-projection-index");
 const project =
-  emptyProject || projectPage || compareProjection || process.argv.includes("--project");
+  backgroundProject ||
+  emptyProject ||
+  projectPage ||
+  compareProjection ||
+  process.argv.includes("--project");
 const batch = process.argv.includes("--batch");
 const warm = process.argv.includes("--warm");
-const activeStride = project && process.argv.includes("--single-project") ? 1 : 100_000;
+const activeStride =
+  project && (backgroundProject || process.argv.includes("--single-project")) ? 1 : 100_000;
 assert(Number.isSafeInteger(count) && count > 1);
 const reusedFixture = process.env.PASEO_BENCH_REGISTRY_FIXTURE;
 assert(!reusedFixture || compareProjection, "Only the projection experiment can resume a fixture");
@@ -58,6 +64,7 @@ const template = createPersistedWorkspaceRecord({
   cwd: "/workspace",
   kind: "directory",
   displayName: "Workspace",
+  background: backgroundProject,
   createdAt: timestamp,
   updatedAt: timestamp,
   archivedAt: timestamp,
@@ -128,6 +135,59 @@ try {
       }),
     );
   }
+  if (backgroundProject) {
+    for (const visibleIndex of [false, true, true]) {
+      const migrationStarted = performance.now();
+      database = open(visibleIndex ? workspaceRegistrySchema.migrations.length : 3);
+      const migrationMs = performance.now() - migrationStarted;
+      const registry = new FileBackedWorkspaceRegistry(join(home, "workspaces.json"), logger, {
+        database,
+      });
+      const before = performance.now();
+      assert.equal(await registry.hasVisibleWorkspaceForProject("project-0"), false);
+      const firstMs = performance.now() - before;
+      const timings = [];
+      const sampleCount = count >= 10_000_000 ? 3 : 11;
+      for (let sample = 0; sample < sampleCount; sample++) {
+        const started = performance.now();
+        assert.equal(await registry.hasVisibleWorkspaceForProject("project-0"), false);
+        timings.push(performance.now() - started);
+      }
+      timings.sort((a, b) => a - b);
+      const changedRows = Math.min(count, 10_000);
+      const updateStarted = performance.now();
+      assert.equal(
+        database.write(
+          (sql) =>
+            sql.run(
+              "UPDATE workspace_registry_records SET record = json_set(record, '$.background', json('false')) WHERE position <= ?",
+              changedRows,
+            ).changes,
+        ),
+        changedRows,
+      );
+      const foregroundUpdateMs = performance.now() - updateStarted;
+      assert.equal(await registry.hasVisibleWorkspaceForProject("project-0"), true);
+      database.write((sql) =>
+        sql.run(
+          "UPDATE workspace_registry_records SET record = json_set(record, '$.background', json('true')) WHERE position <= ?",
+          changedRows,
+        ),
+      );
+      console.log(
+        JSON.stringify({
+          count,
+          visibleIndex,
+          firstMs,
+          medianMs: timings[Math.floor(sampleCount / 2)],
+          migrationMs,
+          changedRows,
+          foregroundUpdateMs,
+        }),
+      );
+      database.close();
+    }
+  }
   if (emptyProject) {
     const migrationStarted = performance.now();
     database = open();
@@ -164,7 +224,7 @@ try {
       }),
     );
   }
-  if (project && !emptyProject) {
+  if (project && !emptyProject && !backgroundProject) {
     const migrationStarted = performance.now();
     database = open();
     const indexBuildMs = performance.now() - migrationStarted;

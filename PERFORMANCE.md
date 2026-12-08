@@ -645,3 +645,4 @@ explicitly and include regressions alongside improvements.
 | Operation | Before | After | Speedup | Reproduction | Change |
 | --- | ---: | ---: | ---: | --- | --- |
 | Check whether the archived workspace's project is empty · 1,000,000 active SQLite records | 4,188.53 ms | 0.009879 ms | ~424,000× | [Benchmark](benchmarks/results.md#checking-whether-an-archived-workspace-left-its-project-empty) | [Fork commit](https://github.com/maci0/paseo/commit/b172a930f) |
+| Check a project containing only background workspaces · 10,000,000 active SQLite records | 6,701.51 ms | 0.013866 ms | ~483,000× | [Benchmark](benchmarks/results.md#checking-a-project-full-of-background-workspaces) | [Fork commit](https://github.com/maci0/paseo/commit/97d832097) |
