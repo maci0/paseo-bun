@@ -5527,3 +5527,21 @@ construction still process the matching workspace records.
 bun benchmarks/workspace-rank-latency.ts 10000000
 bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page --single-project --second-page
 ```
+
+### Sparse terminal inventories on broad workspace pages
+
+When a workspace scope is larger than the whole terminal inventory,
+the daemon scans the inventory once and checks workspace membership.
+Smaller scopes use the existing terminal ownership index. A known empty
+inventory returns immediately.
+
+With four synthetic terminal sessions and a million requested workspace
+IDs, the production contribution selector went from one million indexed
+lookups to one inventory read. Its median time fell from 77.88 ms to
+0.003447 ms over 11 runs. The fixture checks that both paths return
+the same four contributions. It measures inventory selection without
+starting PTYs or building workspace descriptors.
+
+```sh
+bun benchmarks/workspace-terminal-scope.ts 1000000
+```
