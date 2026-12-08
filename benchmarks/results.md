@@ -7071,3 +7071,13 @@ The disabled path consumed zero entries from a separate logical
 the scope has been resolved. The mounted hook resolves host scope when
 the registry or displayed rows change. No input-to-paint measurement
 was taken for this change.
+
+## Resolving host badge profiles by ID
+
+Run `bun benchmarks/host-badge-scope.ts 1000000`. Two alternating
+samples per variant selected the same five profiles from a million
+in-memory profiles. Mean scope selection went from 4.7445 to 0.0257 ms
+(about 185×). The index is rebuilt when the host registry changes.
+Measurements exclude registry writes and index construction. The
+`100000000 --logical` run verified exactly five index reads using a
+generated lookup fixture without allocating the full registry.
