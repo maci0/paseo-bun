@@ -4253,3 +4253,27 @@ the selection a frame to paint before measuring and revealing an offscreen
 tab, so the action sample excludes some deferred scroll work. The populated
 scenario and two existing overflow tests passed, including wheel panning,
 keyboard wrapping, and revealing a newly opened tab after a resize.
+
+### Batched chat tab presentations
+
+Tab presentation slots can report every restored tab in one React commit.
+The experimental build combined those reports and copied its presentation
+map once per batch rather than once for each changed tab.
+
+| Synthetic entries reported together | Copy per report | Copy per batch |
+| ---: | ---: | ---: |
+| 256 | 0.562 ms | 0.013 ms |
+| 2,048 | 6.252 ms | 0.090 ms |
+| 8,192 | 123.803 ms | 0.186 ms |
+
+These are medians from five timed samples of the map update algorithms in
+Bun. The baseline copies a growing map and the candidate performs one
+batch update. Actual tab restore also includes React, DOM layout, and
+browser startup.
+
+In Chromium both builds restored all 256 chats with 64 backend workspaces
+and 2,000 cached layouts. The baseline reloads took 1,208, 1,013, and 1,173
+ms through observing the selected tab. The batched reloads took 2,265,
+2,059, and 1,099 ms. Both builds passed the populated interaction scenario
+and the two overflow tests. Keep the batch experiment out of the release
+pending an explanation for the slower restore measurements.

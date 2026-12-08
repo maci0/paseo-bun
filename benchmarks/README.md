@@ -284,6 +284,15 @@ the active workspace through the isolated daemon. Set `PASEO_SIDEBAR_INTERACTION
 layouts for 1,000 additional workspaces. Chrome DevTools can open the CPU
 profile from the Playwright output.
 
+With cached layouts enabled, `cachedLayoutRestoreMs` records three browser
+reloads through observing the selected chat tab. Each sample includes page
+startup, hydration, and Playwright polling. `restoredChatTabs` reports how
+many chat tabs are mounted after those reloads.
+
+Run `bun benchmarks/tab-presentation-batches.ts` to isolate the cost of
+copying the tab presentation map during restore. This uses synthetic map
+entries and excludes rendering and browser startup.
+
 Set `PASEO_SIDEBAR_INTERACTION_PROFILE_ACTION=workspace-switch` to capture
 one CPU profile per workspace switch. The value can be any action name in
 `byAction`. This option replaces whole-run CPU profiling for that run.
