@@ -4046,3 +4046,19 @@ layouts passed with the change. Repeat launcher click-to-visible median
 was 180.10 ms in this run versus 140.20 ms in the earlier baseline, with
 three repeat samples per run. These runs show no browser speedup from the
 isolated filter improvement.
+
+### Deferring closed workspace pickers
+
+Three click-to-visible profiles per production bundle used 24 Git workspaces
+and 1,000 saved layouts. With source maps, the baseline profiles attributed
+10.92 ms of aggregate inclusive sampled time to the combobox component.
+After deferring four pickers until first open, that component did not appear
+in the launcher-open samples. The pickers remain mounted after first use
+so existing close and focus effects still run.
+
+The first launcher click took 142.70 ms in the baseline run and 85.00 ms in
+the candidate run. The repeat median moved from 82.90 ms to 81.20 ms, and
+the repeat maximum rose from 86.70 ms to 103.20 ms. One first-open sample
+per build is insufficient to establish a repeatable improvement. Five
+functional Chromium checks passed for project setup, default selection,
+existing worktrees, and keyboard selection and dismissal.
