@@ -4006,3 +4006,27 @@ checks covering draft close confirmation, side-by-side split resize and close,
 stacked splits, keyboard tab navigation, and middle-click close with terminal
 focus. The one-worker run used a disposable daemon and a static bundle server.
 It took 18.9 seconds with a 3.5 GiB peak. These were functional checks.
+
+### Production sidebar profile with saved layouts
+
+Chromium ran the project-grouped sidebar scenario against the production web
+export of fork commit `a76159381`. The isolated daemon held 100 Git workspaces,
+and the browser held eight chats in the active workspace and 1,000 saved
+layouts. The recorder captured 481 trusted events with next-frame callbacks
+in 151 event-and-target groups.
+
+| Interaction | Samples | Renderer task median | Maximum |
+| --- | ---: | ---: | ---: |
+| Workspace row pointer entry | 12 | 4.71 ms | 15.28 ms |
+| Chat tab pointer entry | 12 | 5.08 ms | 7.25 ms |
+| Chat close button pointer entry | 12 | 2.18 ms | 3.24 ms |
+| Workspace menu open | 4 | 22.34 ms | 45.91 ms |
+| Chat switch | 4 | 70.44 ms | 84.97 ms |
+| Workspace switch | 4 | 91.66 ms | 112.89 ms |
+| Cached history open | 3 | 103.19 ms | 114.74 ms |
+| Repeat global workspace launcher open | 3 | 150.24 ms | 156.78 ms |
+
+Workspace seeding took 45.89 seconds. The test passed and peaked at 2.3 GiB.
+Renderer task time includes background activity during the sample. The
+workspace launcher became visible 116.40 to 151.40 ms after the click. This
+run provides a baseline for the production bundle without an A/B comparison.
