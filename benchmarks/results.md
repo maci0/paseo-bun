@@ -5453,3 +5453,25 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-st
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-store-merge.ts 1000000
 unlink "$baseline"
 ```
+
+### Unchanged workspace snapshots in the app store
+
+Replacing a store snapshot with the same ordered descriptors retains
+the existing map without constructing a temporary copy. If a
+descriptor or its position differs, the store copies the matching
+prefix and appends the remaining entries in incoming order. Unchanged
+descriptors keep their references.
+
+A replacement map holding the same one million descriptor references
+took 305.37 ms before and 21.37 ms after (14.29× median of 11 trials).
+The fixture times the production store call, with snapshot construction,
+network activity and rendering outside the timer. The store still
+checks each entry in an equal full snapshot.
+
+```sh
+baseline=$(mktemp "$PWD/paseo/packages/app/src/stores/.workspace-store-baseline.XXXXXX.ts")
+git -C paseo show 419e3ee95:packages/app/src/stores/session-store.ts > "$baseline"
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-store-merge.ts 1000000 --snapshot "$baseline"
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-store-merge.ts 1000000 --snapshot
+unlink "$baseline"
+```

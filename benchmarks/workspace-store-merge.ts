@@ -4,7 +4,10 @@ import { pathToFileURL } from "node:url";
 import type * as SessionStore from "../paseo/packages/app/src/stores/session-store.ts";
 
 const count = Number(process.argv[2] ?? 1_000_000);
-const source = process.argv[3] ?? "paseo/packages/app/src/stores/session-store.ts";
+const args = process.argv.slice(3);
+const snapshot = args.includes("--snapshot");
+const source =
+  args.find((arg) => arg !== "--snapshot") ?? "paseo/packages/app/src/stores/session-store.ts";
 assert(Number.isSafeInteger(count) && count > 0);
 const module: typeof SessionStore = await import(pathToFileURL(resolve(source)).href);
 const { useSessionStore } = module;
@@ -37,13 +40,17 @@ for (let i = 0; i < count; i++) {
 store.setWorkspaces(serverId, workspaces);
 const baseline = useSessionStore.getState().sessions[serverId]!.workspaces;
 const incoming = { ...workspaces.get("0")!, scripts: [] };
+const fullSnapshot = snapshot ? new Map(baseline) : undefined;
 const samples: number[] = [];
 for (let trial = 0; trial < 11; trial++) {
   const start = performance.now();
-  store.mergeWorkspaces(serverId, [incoming]);
+  if (fullSnapshot) store.setWorkspaces(serverId, fullSnapshot);
+  else store.mergeWorkspaces(serverId, [incoming]);
   samples.push(performance.now() - start);
   assert.strictEqual(useSessionStore.getState().sessions[serverId]!.workspaces, baseline);
 }
 samples.sort((left, right) => left - right);
-console.log(JSON.stringify({ count, medianMs: samples[5], rssBytes: process.memoryUsage.rss() }));
+console.log(
+  JSON.stringify({ count, snapshot, medianMs: samples[5], rssBytes: process.memoryUsage.rss() }),
+);
 store.clearSession(serverId);

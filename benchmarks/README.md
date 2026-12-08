@@ -822,4 +822,5 @@ Time a content-equal descriptor merge in the production app store.
 
 ```sh
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-store-merge.ts 1000000
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-store-merge.ts 1000000 --snapshot
 ```
