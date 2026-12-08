@@ -262,6 +262,9 @@ explicitly and include regressions alongside improvements.
 | Parse and deduplicate a large NUL-delimited change list | 4.87–5.35 s · 2.83–2.95 GiB RSS | 0.84–0.94 s · 1.59–1.62 GiB RSS | 5.18×–6.37× elapsed range | [Benchmark](benchmarks/results.md#large-change-lists) | — |
 | Bound pending metadata reads for 5,000 untracked files and one patch | 445–494 ms | 407–452 ms | 0.98×–1.21× elapsed range | [Benchmark](benchmarks/results.md#large-change-lists) | — |
 | Stream porcelain from 1,200 real worktrees | 37.3 ms all · 40.3 ms managed | 39.4 ms all · 43.6 ms managed | 0.95× | [Benchmark](benchmarks/results.md#streaming-worktree-discovery) | — |
+| Cold SQLite workspace ID lookup · 1 million disk-backed records | 4,189.39 ms with hydration | 0.417 ms indexed · next revision | 10,049× | [Benchmark](benchmarks/results.md#cold-sqlite-workspace-lookups) | — |
+| Cold SQLite exact workspace path lookup · 1 million disk-backed records | 4,257.47 ms with hydration | 0.381 ms indexed · next revision | 11,180× | [Benchmark](benchmarks/results.md#cold-sqlite-workspace-lookups) | — |
+| Cold SQLite workspace lookups · 10 million disk-backed records | No paired timing | 0.388 ms by ID · 0.368 ms by path · next revision | — | [Benchmark](benchmarks/results.md#cold-sqlite-workspace-lookups) | — |
 | Read a 100,000-record legacy workspace registry | 174–196 ms | 160 ms | 1.09×–1.23× elapsed range | [Benchmark](benchmarks/results.md#large-workspace-registries) | — |
 | Update one title in a ten-million-record workspace registry | 10.20 s, JSON rewrite | 0.033 ms median on reopened SQLite registry | 309,090.91× | [Benchmark](benchmarks/results.md#large-workspace-registries) | — |
 | List one million root-commit paths and open one patch | 12.44 s | 10.82 s | 1.15× | [Benchmark](benchmarks/results.md#revision-15-revision-diffs-and-workspace-pages) | — |

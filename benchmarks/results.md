@@ -5179,3 +5179,31 @@ copied label references per sample. The candidate made neither copy.
 Five alternating samples gave 880.55 ms baseline median and 0.07472 ms
 candidate median. The combined unit peaked at 193.7 MiB. Fixture hydration,
 the store's React subscribers, and network traffic are outside the timer.
+
+### Cold SQLite workspace lookups
+
+When the SQLite migration marker is present and the registry cache has
+never started loading, lookups by workspace ID and exact canonical path
+read only matching persisted rows. A lookup that encounters an in-flight
+load waits for it. Legacy registries still migrate through the existing
+path and bulk requests still use the registry cache. Restart recovery can
+use this path before the workspace registry bootstrap runs.
+
+The isolated Bun fixture seeds real rows in bounded SQLite transactions
+using the production table and indexes. It opens the database and creates
+a new registry for each lookup. The comparison with `--hydrate` includes
+materializing the registry as the old lookup did. Each number below is a
+single sample. Database seeding and the open call are outside the timer.
+
+| Rows | Lookup | With hydration | Indexed cold lookup |
+| ---: | --- | ---: | ---: |
+| 1,000,000 | Workspace ID | 4,189.39 ms | 0.417 ms |
+| 1,000,000 | Exact workspace path | 4,257.47 ms | 0.381 ms |
+| 10,000,000 | Workspace ID | — | 0.388 ms |
+| 10,000,000 | Exact workspace path | — | 0.368 ms |
+
+The 10-million-row database occupied 5.77 GB. The indexed run reported
+56.2 MiB process RSS after each lookup. The combined comparison unit hit
+its 3 GiB memory accounting cap without an OOM. That peak includes
+database seeding, filesystem pages, and both hydrated runs. The fixture
+does not measure full daemon startup or bulk active workspace listing.

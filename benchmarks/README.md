@@ -747,3 +747,16 @@ Run `bun benchmarks/workspace-label-replica-catchup.ts /absolute/path/to/baselin
 with the pre-change replica from a checkout with dependencies. The default
 fixture applies 500 empty responses to a 100,000-label catalog per sample.
 Pass the label, response and sample counts to change the workload.
+
+### Cold SQLite workspace lookups
+
+Use separate invocations to compare the old eager hydration with indexed
+lookups. This seeds real database rows into a temporary on-disk database.
+The 10-million-row fixture uses about 5.77 GB before temporary SQLite
+files. The script removes its own fixture on completion.
+
+```sh
+bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --hydrate
+bun benchmarks/workspace-registry-cold-lookups.ts 1000000
+bun benchmarks/workspace-registry-cold-lookups.ts 10000000
+```
