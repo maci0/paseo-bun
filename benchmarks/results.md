@@ -3177,6 +3177,14 @@ and rendering.
 
 Run `bun benchmarks/agent-catalog.ts 100000000 --mostly-archived --archived-page --history-ties`.
 
+The harness now checks every returned ID in indexed archive pages, including
+the lookahead row. At one million SQLite records, both the first and midpoint
+pages returned all 201 IDs in order and read 256 rows each. With tied timestamps
+and fixed-width decimal IDs (`--decimal-history-ties`), the pages took 6.18 and
+1.80 ms. With distinct timestamps (`--history-index`), they took 6.84 and 1.98 ms.
+Each run used a 1 GiB cgroup with swap disabled. These timings exclude seeding,
+transport, and rendering.
+
 ### Paseo Bun 0.20.1-bun.22 fuzzy History scoring
 
 The shared fuzzy matcher limits edit-distance work to the permitted band,

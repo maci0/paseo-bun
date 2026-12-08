@@ -326,6 +326,14 @@ async function reopen(directory: string) {
       ) {
         throw new Error("Missing archived workspace-name match");
       }
+      if (archivedPage && historyIndex && !searchBaseline) {
+        for (const [offset, { agent }] of result.entries()) {
+          const expected = fixtureId(historyTies ? offset : count - 1 - offset);
+          if (agent.id !== expected) {
+            throw new Error(`First page row ${offset}: expected ${expected}, got ${agent.id}`);
+          }
+        }
+      }
       let deepPageMs: number | undefined;
       let deepPageRowsRead: number | undefined;
       if (fillsPage && historyIndex && !searchBaseline && count > 402) {
@@ -343,11 +351,14 @@ async function reopen(directory: string) {
         });
         deepPageMs = performance.now() - deepStarted;
         deepPageRowsRead = indexedRows + unrankedRows - firstPageRowsRead;
-        if (
-          deep.length !== options.limit + 1 ||
-          deep[0]?.agent.id !== fixtureId(historyTies ? middle + 1 : middle - 1)
-        ) {
+        if (deep.length !== options.limit + 1) {
           throw new Error("Unexpected indexed cursor results");
+        }
+        for (const [offset, { agent }] of deep.entries()) {
+          const expected = fixtureId(middle + (historyTies ? offset + 1 : -offset - 1));
+          if (agent.id !== expected) {
+            throw new Error(`Midpoint page row ${offset}: expected ${expected}, got ${agent.id}`);
+          }
         }
       }
       if (
