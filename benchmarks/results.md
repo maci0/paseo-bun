@@ -4405,3 +4405,28 @@ test passed. The latter also passed on an upstream-main build and exercised
 the Reveal in Files action. These are single runs with four drags per build.
 An intermediate change that also modified compact tabs yielded higher total
 drag task time and was dropped.
+
+### Explorer resize scroll correction
+
+During a web pointer resize, the handle now checks for horizontal window
+scroll when a scroll event occurs, at pointer down, and at cleanup. A
+pointer move can update the resize preview without first reading the
+window scroll position.
+
+| Median of four 12-step drags | Before | After |
+| --- | ---: | ---: |
+| Renderer task time | 339.99 ms | 286.43 ms |
+| Script time | 173.77 ms | 150.32 ms |
+| Style recalculation | 71.89 ms | 65.76 ms |
+| Automation wall time | 458.83 ms | 391.49 ms |
+
+The production Chromium run restored 256 backend chats across a 64-workspace
+fixture with 2,000 cached layouts. All four widths still persisted.
+Source-mapped samples at the scroll reset fell from 256.79 ms to 226.86 ms
+across the four drags. These are single runs per build and exclude the
+deferred persistence write.
+
+A separate Chromium component test forces the document to scroll 80 pixels
+during a drag with the pointer held still. It failed on upstream main with
+the document still at 80 pixels and passed with the event-driven correction.
+The test also checks that the resize commits the expected width.
