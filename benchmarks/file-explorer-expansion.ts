@@ -62,6 +62,52 @@ if (process.argv.includes("--logical-folder-expansion")) {
   process.exit(0);
 }
 
+if (process.argv.includes("--logical-scoped-reveal")) {
+  const baseline = previous ? (await import(previous)).indexExplorerTree : undefined;
+  for (const indexTree of baseline ? [baseline, indexExplorerTree] : [indexExplorerTree]) {
+    const entry = (path: string, kind: "directory" | "file") => ({
+      name: path.slice(path.lastIndexOf("/") + 1),
+      path,
+      kind,
+      size: 0,
+      modifiedAt: "",
+    });
+    let reads = 0;
+    const entries = new Proxy([], {
+      get(array, key, receiver) {
+        if (key === "length") return count;
+        if (typeof key !== "string" || !/^\d+$/.test(key)) return Reflect.get(array, key, receiver);
+        reads++;
+        return entry(`large/file-${key}`, "file");
+      },
+    }) as ExplorerDirectory["entries"];
+    const sort = { by: "size" } as const;
+    const directories = new Map<string, ExplorerDirectory>([
+      [
+        ".",
+        { path: ".", entries: [entry("large", "directory"), entry("target", "directory")], sort },
+      ],
+      ["large", { path: "large", entries, hasHiddenEntries: false, sort }],
+      ["target", { path: "target", entries: [entry("target/file", "file")], sort }],
+    ]);
+    const rows = indexTree({
+      directories,
+      expandedPaths: new Set([".", "large", "target"]),
+      sortOption: "size",
+      showHiddenFiles: true,
+    });
+    const started = performance.now();
+    reads = 0;
+    assert.equal(rows.indexOfPath("target/file"), count + 2);
+    const elapsedMs = performance.now() - started;
+    if (indexTree !== baseline) assert.equal(reads, 0);
+    console.log(
+      JSON.stringify({ count, baseline: indexTree === baseline, unrelatedReads: reads, elapsedMs }),
+    );
+  }
+  process.exit(0);
+}
+
 if (process.argv.includes("--logical-visible")) {
   let reads = 0;
   const width = String(count - 1).length;

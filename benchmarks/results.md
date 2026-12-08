@@ -6445,3 +6445,22 @@ PASEO_BENCH_FILE_EXPLORER_BASELINE=/absolute/path/to/baseline.ts \
   bun benchmarks/file-explorer-expansion.ts 1000000 modified --switch-modified --baseline-only
 bun benchmarks/file-explorer-expansion.ts 1000000 modified --switch-modified
 ```
+
+## Revealing a file without scanning unrelated Explorer folders
+
+The row lookup starts with the indexed range for the target's parent folder.
+Name-sorted ranges retain binary search. Size- and modified-sorted ranges
+search within the parent first. A miss keeps the fallback for legacy paths.
+
+With a target after an unrelated million-row directory, the Bun size-sorted
+fixture went from 1,000,000 unrelated entry reads to zero. A 100-million-row
+logical fixture also read zero unrelated entries. The upstream branch took
+14.38 ms before and 0.25 ms after in a separate one-million-row lookup. These
+benchmarks verify the flattened target row and exclude finding or loading the
+file on the daemon and drawing its selection.
+
+```sh
+PASEO_BENCH_FILE_EXPLORER_BASELINE=/absolute/path/to/baseline.ts \
+  bun benchmarks/file-explorer-expansion.ts 1000000 --logical-scoped-reveal
+bun benchmarks/file-explorer-expansion.ts 100000000 --logical-scoped-reveal
+```
