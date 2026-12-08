@@ -5687,6 +5687,14 @@ and used 17,533 additional pages (68.49 MiB), 19% fewer pages than the
 first covering-index experiment on the same fixture. The timing ranges
 are paired within each run.
 
+At 100 million rows, building the experimental covering index through
+the runtime connection exceeded the 2 GiB memory cap after seeding
+completed. The harness now builds that index through the migration
+connection, which spills SQLite sort data to disk. Set
+`PASEO_BENCH_REGISTRY_FIXTURE` to a benchmark fixture directory left after
+an interrupted run to retry on its existing records. The experiment
+modifies the fixture schema and keeps a reused fixture on disk.
+
 ### Scoped workspace ID set allocation
 
 A Bun microbenchmark collected one million unique workspace IDs into a
@@ -5759,11 +5767,3 @@ resolves to the same root. Uncached resolution took 1,370.10 ms, while
 reusing roots within the snapshot took 1.34 ms (about 1,025×). A
 one-million-agent cached-only run took 426.01 ms. These timings isolate
 ancestry resolution and exclude building the input snapshot and index.
-
-At 100 million rows, building the experimental covering index through
-the runtime connection exceeded the 2 GiB memory cap after seeding
-completed. The harness now builds that index through the migration
-connection, which spills SQLite sort data to disk. Set
-`PASEO_BENCH_REGISTRY_FIXTURE` to a benchmark fixture directory left after
-an interrupted run to retry on its existing records. The experiment
-modifies the fixture schema and keeps a reused fixture on disk.
