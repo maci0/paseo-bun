@@ -6185,3 +6185,14 @@ still reads the full directory for this request.
 PASEO_BENCH_FILE_EXPLORER_BASELINE=/absolute/path/to/baseline.ts \\
   bun benchmarks/file-explorer-expansion.ts 4000000 name --server-sorted
 ```
+
+The filesystem harness also compared the old two-sort path with the requested
+name order over 100,000 actual empty files. In one paired Bun run, directory
+enumeration and ordering took 455.56 ms with the old path and 443.27 ms with
+the requested order. The longest sampled callback gap went from 12.64 ms to
+4.29 ms. The benchmark checked all returned names were in order and excludes
+WebSocket transfer and rendering.
+
+```sh
+bun benchmarks/file-explorer-directory-listing.ts 100000 --compare-name-order
+```

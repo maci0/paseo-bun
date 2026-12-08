@@ -9,6 +9,7 @@ const count = Number(process.argv[2] ?? 100_000);
 assert(Number.isSafeInteger(count) && count > 0);
 const baseline = process.env.PASEO_BENCH_DIRECTORY_LISTING_BASELINE;
 const compareProbe = process.argv.includes("--compare-probe");
+const compareNameOrder = process.argv.includes("--compare-name-order");
 const guard = new DaemonStateGuard({ paseoHome: tmpdir(), canAccessDaemonState: () => true });
 const compareGuard = process.argv.includes("--compare-guard");
 const variants: [string, typeof listDirectoryEntries][] = compareGuard
@@ -43,6 +44,23 @@ const variants: [string, typeof listDirectoryEntries][] = compareGuard
     : [["candidate", listDirectoryEntries]];
 if (compareProbe) {
   variants.push(["probe", ({ root }) => listDirectoryEntries({ root, probeOnly: true })]);
+}
+if (compareNameOrder) {
+  variants.splice(
+    0,
+    variants.length,
+    [
+      "default-order-then-name",
+      async ({ root }) => {
+        const directory = await listDirectoryEntries({ root });
+        return {
+          ...directory,
+          entries: directory.entries.toSorted((left, right) => left.name.localeCompare(right.name)),
+        };
+      },
+    ],
+    ["requested-name-order", ({ root }) => listDirectoryEntries({ root, sort: { by: "name" } })],
+  );
 }
 const root = await mkdtemp(join(tmpdir(), "paseo-list-directory-"));
 try {
@@ -81,9 +99,11 @@ try {
         const previousEntry = result.entries[index - 1]!;
         const current = result.entries[index]!;
         assert(
-          previousEntry.modifiedAt > current.modifiedAt ||
-            (previousEntry.modifiedAt === current.modifiedAt &&
-              previousEntry.name.localeCompare(current.name) <= 0),
+          compareNameOrder
+            ? previousEntry.name.localeCompare(current.name) <= 0
+            : previousEntry.modifiedAt > current.modifiedAt ||
+                (previousEntry.modifiedAt === current.modifiedAt &&
+                  previousEntry.name.localeCompare(current.name) <= 0),
         );
       }
       console.log(
