@@ -49,6 +49,23 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: paseo/package-lock.json
+      - name: Verify the distribution version
+        working-directory: .
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          version="$(node -p 'require("./paseo/packages/desktop-bun/package.json").version')"
+          upstream="$(sed -n 's/^pkgver=//p' PKGBUILD)"
+          revision="$(sed -n 's/^pkgrel=//p' PKGBUILD)"
+          expected="$upstream-bun.$revision"
+          if [[ "$version" != "$expected" ]]; then
+            echo "Desktop version $version does not match the distribution version $expected" >&2
+            exit 1
+          fi
+          if [[ -n "$RELEASE_TAG" && "$RELEASE_TAG" != "bun-aot-v$version" ]]; then
+            echo "Release $RELEASE_TAG does not match desktop version $version" >&2
+            exit 1
+          fi
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: canary

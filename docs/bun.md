@@ -141,7 +141,8 @@ source recipe and the submodule use the same commit.
 ## Publishing a distribution release
 
 Publish and verify the source pin on `main` first. In the distribution
-checkout, choose a new tag that matches the archive version, such as
+checkout, choose a new tag that matches the desktop package version and Arch
+package revision, such as
 `bun-aot-v0.20.0-bun.4`. Create a draft and build its assets from the tagged commit.
 
 ```sh
