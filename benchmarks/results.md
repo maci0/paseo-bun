@@ -3797,3 +3797,22 @@ so the wall-clock result varies with system activity.
 ```sh
 bun benchmarks/agent-catalog.ts 100000 --mostly-archived --catalog-upserts
 ```
+
+## New-tab launcher focus
+
+The browser profile recorded 14.78 ms of sampled self time in the launcher's
+native focus call across four workspace switches. The launcher now selects its
+first row directly, skips focusing a row that already has focus, and uses the
+active row directly for Enter. Unrelated keys never scan rows. Arrow keys
+still enumerate the current rows to preserve wrapping and keyboard order.
+
+A synthetic Chromium fixture measured the selector and row lookup only.
+Each figure is the median of five batches of 200 lookups. The direct first-row
+lookup took less than 0.1 ms per batch at 10,000 and 100,000 rows. The full
+query and array copy took 16.9 ms and 558.4 ms, respectively. With 100,000
+rows, the Enter target lookup dropped from 534.9 ms to below 0.1 ms per
+batch. Focus, rendering, and catalog setup are outside these timers.
+
+```sh
+bun benchmarks/new-tab-focus.ts
+```
