@@ -3449,3 +3449,11 @@ with unchanged data.
 cd paseo
 PASEO_BENCH_HOST_CATALOG=1 npm -w @getpaseo/app test -- src/stores/session-store-hooks/selectors.test.ts
 ```
+
+Two source-mapped Chromium runs with 200 workspaces measured New Workspace
+dialog visibility. The first open took 334.9 ms in the baseline run and
+176.3 ms in the candidate. The median of three reopens was 258.2 ms in the
+baseline and 166.3 ms in the candidate. Workspace switching, which does not
+use the shared picker selector, also varied between the runs (167.8 ms vs
+117.3 ms median renderer task time). Treat the dialog timings as observations
+from two runs. The paired selector benchmark isolates the cache's effect.
