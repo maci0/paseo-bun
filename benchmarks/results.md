@@ -4779,3 +4779,15 @@ The Bun hydration candidate reached the explorer resize step at
 cap. The unit peaked at 2.8 GiB and exited after the harness timed out
 waiting for the explorer width to persist. This run used an Electron-target
 web export in Chromium and did not finish collecting action timings.
+
+### Reusing normalized split groups on restore
+
+`bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-split-restore.ts 10000 9`
+runs the real restore function on a reusable depth-three fixture with seven
+split groups, eight panes, and parked focus. Each sample verifies that
+every restore places focus in the first pane. On the upstream base, the
+median over nine Vitest samples for the same workload fell from 53.65 to
+41.44 ms. Under Bun, one million restores took 3.96 s in a transient unit
+capped at 512 MiB. These runs measure repeated restores, without storing a
+million distinct layouts or running a browser. The patch was submitted as
+[getpaseo/paseo#12510](https://github.com/getpaseo/paseo/pull/12510).
