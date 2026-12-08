@@ -3751,3 +3751,20 @@ cancellation after the first fetched batch. Both catalog sizes read exactly
 bun benchmarks/agent-catalog.ts 10000000 --mostly-archived --archived-search \
   --scan-untitled --abort-archived-search
 ```
+
+When a placement lookup finishes after cancellation, the SQLite preflight now
+stops before reading that workspace's candidate positions. It also stops
+preflight if a catalog write has invalidated the plan.
+
+In a one-million-record catalog spread over 64 workspaces, the fixture
+canceled the search as its first matching placement resolved. Each run
+resolved one placement and read zero conversation records. The old path
+still read 4,097 workspace positions after cancellation and returned after
+0.743 ms. The updated path read zero positions and returned after 0.267 ms.
+These are single runs with an artificial 1 ms delay per placement lookup.
+Compare fork commits `afcfbce23` and `9f65f11aa` with the same harness.
+
+```sh
+bun benchmarks/agent-catalog.ts 1000000 --mostly-archived --archived-search \
+  --abort-archive-preflight
+```

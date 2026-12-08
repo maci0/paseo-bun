@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import pino from "../paseo/node_modules/pino/pino.js";
 import {
@@ -59,7 +60,15 @@ if (denseArchivedSearch && (!archivedSearch || archivedPage || archivedPlacement
 }
 const searchBaseline = process.argv.includes("--search-baseline");
 const scanUntitled = process.argv.includes("--scan-untitled");
-const abortArchivedSearch = process.argv.includes("--abort-archived-search");
+const abortArchivePreflight = process.argv.includes("--abort-archive-preflight");
+const abortArchivedSearch =
+  process.argv.includes("--abort-archived-search") || abortArchivePreflight;
+if (
+  abortArchivePreflight &&
+  (!archivedSearch || scanUntitled || searchBaseline || archivedPlacementSearch)
+) {
+  throw new Error("Preflight cancellation requires indexed archived search");
+}
 const archivedListing = process.argv.includes("--archived-listing");
 const importList = process.argv.includes("--import-list");
 const mixedImportProviders = process.argv.includes("--mixed-import-providers");
@@ -106,7 +115,12 @@ function* fixture(): Iterable<StoredAgentRecord> {
       id: fixtureId(i),
       provider,
       cwd: "/fixture",
-      workspaceId: archivedPlacementSearch && i === count - 1 ? "matching-workspace" : "0",
+      workspaceId:
+        archivedPlacementSearch && i === count - 1
+          ? "matching-workspace"
+          : abortArchivePreflight
+            ? String(i % 64)
+            : "0",
       createdAt: timestamp,
       updatedAt:
         historyIndex && !historyTies
@@ -154,7 +168,7 @@ async function reopen(directory: string) {
         const read = catalog[method].bind(catalog);
         catalog[method] = (...args) => {
           const rows = read(...args);
-          if (cancellation && rows.length > 0 && unrankedRows === 0) {
+          if (cancellation && !abortArchivePreflight && rows.length > 0 && unrankedRows === 0) {
             setImmediate(() => {
               abortAt = performance.now();
               cancellation.abort();
@@ -203,9 +217,31 @@ async function reopen(directory: string) {
         sort,
         signal: cancellation?.signal,
       };
+      let placementReads = 0;
+      let workspacePositionsRead = 0;
+      if (abortArchivePreflight) {
+        const readPositions = catalog.searchWorkspacePositions.bind(catalog);
+        catalog.searchWorkspacePositions = (...args) => {
+          const positions = readPositions(...args);
+          workspacePositionsRead += positions.length;
+          return positions;
+        };
+      }
       const indexedSearch =
         options.search && !scanUntitled
-          ? { query: options.search, getPlacement: options.getPlacement }
+          ? {
+              query: options.search,
+              getPlacement: abortArchivePreflight
+                ? async () => {
+                    await delay(1);
+                    if (++placementReads === 1) {
+                      abortAt = performance.now();
+                      cancellation!.abort();
+                    }
+                    return matchingPlacement;
+                  }
+                : options.getPlacement,
+            }
           : undefined;
       const fillsPage = archivedPage || denseArchivedSearch;
       const started = performance.now();
@@ -239,6 +275,8 @@ async function reopen(directory: string) {
               count,
               cancelled: true,
               rowsRead: indexedRows + unrankedRows,
+              placementReads: abortArchivePreflight ? placementReads : undefined,
+              workspacePositionsRead: abortArchivePreflight ? workspacePositionsRead : undefined,
               beforeAbortMs: abortAt - started,
               afterAbortMs: performance.now() - abortAt,
             }),
@@ -565,6 +603,7 @@ if (process.argv[3] === "--reopen" && process.argv[4]) {
         ...(searchBaseline ? ["--search-baseline"] : []),
         ...(scanUntitled ? ["--scan-untitled"] : []),
         ...(abortArchivedSearch ? ["--abort-archived-search"] : []),
+        ...(abortArchivePreflight ? ["--abort-archive-preflight"] : []),
         ...(archivedListing ? ["--archived-listing"] : []),
         ...(importList ? ["--import-list"] : []),
         ...(mixedImportProviders ? ["--mixed-import-providers"] : []),
