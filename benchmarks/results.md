@@ -5124,3 +5124,18 @@ request took 1.77 ms and 1.85 ms respectively, including index construction
 in the candidate. The combined unit peaked at 184.5 MiB. Both runs assert
 the target color and the original workspace timestamp. The benchmark stubs
 marker removal and fails on any catalog or transaction write.
+
+### Existing-label assignment writes
+
+Assigning or removing an existing label now skips the unchanged catalog
+file write. The prepared and committed transaction markers retain their
+current format and the workspace record still persists through the registry.
+
+Five Bun comparisons toggled one existing label 100 times against a
+10,000-definition catalog, using temporary files and real atomic file
+writes. The baseline rewrote the catalog 100 times per sample and the
+candidate wrote it zero times. Median elapsed time was 453.90 ms and
+352.39 ms, a 1.29× ratio. Elapsed time varied from 363.48 to 591.95 ms
+before and 264.49 to 525.37 ms after. The candidate was slower in two
+pairs. The combined test unit peaked at 224.1 MiB. The benchmark excludes
+client rendering and normal daemon load.

@@ -727,3 +727,12 @@ dependencies available. The harness creates a temporary registry. It times
 bun benchmarks/workspace-label-assignment-noop.ts \
   /absolute/path/to/baseline/packages/server/src/server/workspace-labels/index.ts 10000 10000
 ```
+
+Pass `toggle` after an even request count to benchmark changes to an
+existing label with real workspace and transaction writes. Compare against
+the fork source at `54b96479a` for the catalog-write change.
+
+```sh
+bun benchmarks/workspace-label-assignment-noop.ts \
+  /absolute/path/to/baseline/packages/server/src/server/workspace-labels/index.ts 10000 100 toggle
+```

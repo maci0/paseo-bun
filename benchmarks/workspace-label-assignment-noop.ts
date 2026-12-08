@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { writeJsonFileAtomic } from "../paseo/packages/server/src/server/atomic-file";
 import { createWorkspaceLabelService } from "../paseo/packages/server/src/server/workspace-labels";
 import {
   createPersistedWorkspaceRecord,
@@ -10,7 +11,8 @@ import {
 } from "../paseo/packages/server/src/server/workspace-registry";
 import pino from "../paseo/node_modules/pino/pino.js";
 
-const [baselinePath, countArg = "10000", requestsArg = "10000"] = process.argv.slice(2);
+const [baselinePath, countArg = "10000", requestsArg = "10000", mode = "noop"] =
+  process.argv.slice(2);
 const count = Number(countArg);
 const requests = Number(requestsArg);
 assert(
@@ -18,6 +20,8 @@ assert(
   "Pass the baseline workspace-labels/index.ts from a checkout with dependencies",
 );
 assert([count, requests].every((value) => Number.isSafeInteger(value) && value > 0));
+assert(mode === "noop" || (mode === "toggle" && requests % 2 === 0));
+const toggles = mode === "toggle";
 
 const { createWorkspaceLabelService: baseline } = (await import(
   pathToFileURL(baselinePath).href
@@ -60,12 +64,18 @@ try {
     ["baseline", baseline],
     ["candidate", createWorkspaceLabelService],
   ] as const) {
+    let catalogWrites = 0;
     const service = create({
       paseoHome: home,
       workspaceRegistry: registry,
-      writeCatalog: unexpectedWrite,
-      writeTransaction: unexpectedWrite,
-      removeTransaction: async () => {},
+      writeCatalog: toggles
+        ? async (filePath, definitions) => {
+            catalogWrites++;
+            await writeJsonFileAtomic(filePath, definitions);
+          }
+        : unexpectedWrite,
+      writeTransaction: toggles ? undefined : unexpectedWrite,
+      removeTransaction: toggles ? undefined : async () => {},
     });
     await service.initialize();
     const coldStart = performance.now();
@@ -73,14 +83,17 @@ try {
     const firstLookupMs = performance.now() - coldStart;
     const started = performance.now();
     for (let index = 0; index < requests; index++) {
-      const result = await service.setAssignment(assignment);
+      const assigned = !toggles || index % 2 !== 0;
+      const result = await service.setAssignment({ ...assignment, assigned });
       assert.equal(result.label.color, "red");
-      assert.equal(result.workspaceLabels[0], `Label ${count - 1}`);
+      assert.deepEqual(result.workspaceLabels, assigned ? [`Label ${count - 1}`] : []);
     }
     const elapsedMs = performance.now() - started;
-    console.log(JSON.stringify({ version, count, requests, firstLookupMs, elapsedMs }));
+    console.log(
+      JSON.stringify({ version, mode, count, requests, firstLookupMs, elapsedMs, catalogWrites }),
+    );
   }
-  assert.equal((await registry.get(assignment.workspaceId))?.updatedAt, timestamp);
+  if (!toggles) assert.equal((await registry.get(assignment.workspaceId))?.updatedAt, timestamp);
 } finally {
   await rm(home, { recursive: true, force: true });
 }
