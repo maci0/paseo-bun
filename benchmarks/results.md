@@ -4813,3 +4813,16 @@ repeated-launch Chromium CPU profiles, React DOM's
 `propagateParentContextChanges` was the largest source-mapped JavaScript
 self-time sample at 45.2 ms total. This identifies a renderer investigation
 target without attributing the entire launcher delay to context propagation.
+
+### Browser layout storage overflow
+
+The browser now stores a layout snapshot in IndexedDB when a localStorage
+write exceeds quota. The previous local snapshot stays readable until the
+database write commits. The production Chromium suite passed at 128 Git
+workspaces, 256 chats, and 10,000 saved layouts, retaining all 10,000 layouts
+and persisting four explorer widths of 380, 350, 380, and 320 px. The test
+unit peaked at 2.4 GiB under its 3 GiB cap. Three reload-to-selected-tab
+samples were 1,550, 1,567, and 1,218 ms. New Workspace became visible in
+136–160 ms. The adapter still saves a full snapshot, so these results verify
+durability past the localStorage limit without establishing load-independent
+persistence latency. See [upstream PR #12512](https://github.com/getpaseo/paseo/pull/12512).
