@@ -704,3 +704,15 @@ settled toggles over 50,000 generated labels.
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-label-picker-pending.ts \
   /absolute/path/to/baseline/packages/app/src/workspace-labels/internal/workflow-model.ts 50000 1000
 ```
+
+### Workspace label cursor catch-up
+
+Run both versions of the production label sequence over 1,000 catch-ups
+against 100,000 generated labels. The harness models the catalog store's
+snapshot copy and checks that each response contains the expected delta.
+
+```sh
+baseline=$(mktemp -d)/sequence.ts
+git -C paseo show c6cf7bf81216667dd18305e8fb352956151fbbf5:packages/server/src/server/workspace-labels/internal/sequence.ts > "$baseline"
+bun benchmarks/workspace-label-catchup.ts "$baseline" 100000 1000
+```

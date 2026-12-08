@@ -5091,3 +5091,18 @@ the timed mutations. A single measured run took 11,752.27 ms before and
 1.016 ms after. The combined unit peaked at 145.9 MiB. The timers exclude
 the initial rows computation, network and rendering. The harness asserts
 the pending transitions and row-array counts.
+
+### Workspace label cursor catch-up
+
+The server loads a label snapshot only when the caller's cursor needs a
+full response. A retained cursor uses the journal for list and subscription
+catch-up. Snapshot responses still copy the catalog, once in the catalog
+store.
+
+The isolated Bun fixture builds a 100,000-label catalog, publishes one
+upsert and catches up 1,000 times from the cursor immediately before that
+upsert. The baseline copies 100 million label definitions and takes
+1,988.60 ms in the measured run. The candidate copies zero catalog labels
+and takes 0.909 ms. Each catch-up returns the one upsert. The combined
+capped unit peaked at 93.1 MiB. The test excludes network, durable storage
+and initial snapshot construction.

@@ -1,7 +1,7 @@
 # Paseo Bun performance improvements
 
 This table indexes the performance work recorded in [the benchmark results](benchmarks/results.md)
-through 0.20.2-bun.28. Each row uses the baseline and workload in its source
+through 0.20.2-bun.29. Each row uses the baseline and workload in its source
 section. Browser, storage, and synthetic measurements cover different scopes.
 “Baseline only” marks a diagnostic checkpoint and “No paired timing” marks a
 measurement without a comparable before sample. Successful scale checks,
@@ -327,7 +327,8 @@ explicitly and include regressions alongside improvements.
 | Improvement or workload | Before | After | Speedup | Details | Upstream PR |
 | --- | --- | --- | --- | --- | --- |
 | Open desktop Settings to visible Language control | 75.94 ms median automation wall | 63.22 ms | 1.2× | [Benchmark](benchmarks/results.md#opening-desktop-settings) | — |
-| Publish pending picker states for 1,000 toggles over 50,000 generated labels | 11,752.27 ms · 2,000 row-array rebuilds | 1.016 ms · zero row-array rebuilds · next revision | 11,567× model time | [Benchmark](benchmarks/results.md#pending-workspace-label-picker-mutations) | [#12527](https://github.com/getpaseo/paseo/pull/12527) |
+| Catch up one workspace label update 1,000 times with a 100,000-label catalog | 1,988.60 ms · 100 million definitions copied | 0.909 ms · zero catalog copies | 2,188× | [Benchmark](benchmarks/results.md#workspace-label-cursor-catch-up) | [#12528](https://github.com/getpaseo/paseo/pull/12528) |
+| Publish pending picker states for 1,000 toggles over 50,000 generated labels | 11,752.27 ms · 2,000 row-array rebuilds | 1.016 ms · zero row-array rebuilds | 11,567× model time | [Benchmark](benchmarks/results.md#pending-workspace-label-picker-mutations) | [#12527](https://github.com/getpaseo/paseo/pull/12527) |
 | Resolve assigned labels for 10,000 generated sidebar rows against 10,000 host labels | 25,715.33 ms median | 1.576 ms warm median · 1.784 ms first indexed lookup | 16,314× warm | [Benchmark](benchmarks/results.md#sidebar-label-definitions-by-host-catalog) | [#12526](https://github.com/getpaseo/paseo/pull/12526) |
 | Summarize 100 million generated workspace-service visits, Bun | 474.09 ms median | 304.94 ms median | 1.55× | [Benchmark](benchmarks/results.md#workspace-service-summaries-during-row-interactions) | [#12524](https://github.com/getpaseo/paseo/pull/12524) |
 | Probe style cleanup on 50,000 DOM elements, Chromium · 200 checks | 19.25 ms median | 33.10 ms with class collection · discarded | 0.58× | [Benchmark](benchmarks/results.md#workspace-menu-style-cleanup-profile) | — |
