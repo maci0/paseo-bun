@@ -4710,3 +4710,10 @@ generated agents, the initial scan took 13.42 s and peaked at 68.3 MiB
 under a 512 MiB cap with swap disabled. The next 1,000 usage updates took
 0.54 ms total in the selector and read no catalog rows. These runs exclude
 creation of the in-memory agent map, transport, and browser rendering.
+
+The candidate production web bundle passed four Chromium tests using
+the upstream test harness and isolated daemon. The tests covered archive
+and retry for managed subagents, detaching a child into a workspace tab,
+and panning and revealing overflowing tabs. The harness served the
+candidate bundle at a dedicated port. The app unit suites also passed all
+221 tests covering agent visibility and layout reconciliation.
