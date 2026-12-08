@@ -4886,3 +4886,10 @@ measured 3.17, 5.15, and 8.71 seconds. The combined candidate later hit the
 same 3 GiB cap and did not finish the full interaction suite. Presentation
 batching alone also hit the cap at 256 workspaces and 512 chats. The file
 link, file panel picker, and mock-agent rename browser scenarios passed.
+
+The combined candidate passed the full Chromium suite with 128 workspaces,
+256 chats, and 10,000 saved layouts at a 2.8 GiB unit peak. Its reload
+samples were 1.06, 0.92, and 0.93 seconds. New Workspace became visible
+after 109–140 ms. The earlier overflow build measured reloads at 1.55,
+1.57, and 1.22 seconds on that workload. These are separate runs with
+several intervening changes, including the shared label observer.
