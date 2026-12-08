@@ -4502,3 +4502,21 @@ The adaptive variants kept the first yield and checked cancellation each
 batch. The two timing budgets both raised measured p95 timer lateness.
 The existing 8,192-row yield cadence remains in the build. Each table
 entry is a single scan, under host load that varied between pairs.
+
+### Cursor position and insertion order at 100 million conversations
+
+The lazy fixture now supports near-newest, midpoint, and near-oldest
+cursors. It also accepts oldest-first input, where newer candidates keep
+displacing rows in the retained prefix. All scans checked every returned ID.
+
+Checking the page boundary before the cursor lowered the near-newest
+sample from 7.03 s to 6.69 s. Midpoint and near-oldest samples were slower
+and overlapped other runs, so they do not establish a regression size.
+A separate numeric-range shortcut was slower in both sequential pairs:
+10.59 to 11.64 s at the midpoint and 9.21 to 10.61 s near the oldest end.
+The existing ranker remains in the build.
+
+The oldest-first cooperative scan took 6.74 s, peaked at 49.1 MiB in a
+512 MiB transient unit, and recorded 0.65 ms p95 and 2.43 ms maximum
+lateness on the 5 ms timer. It used one CPU and excludes storage,
+network, and UI rendering.

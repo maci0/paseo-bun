@@ -7,6 +7,7 @@ const bounded = process.argv.includes("--bounded");
 const cursorMode = process.argv.includes("--cursor");
 const legacyCursor = process.argv.includes("--legacy-cursor");
 const lazy = process.argv.includes("--lazy");
+const ascending = process.argv.includes("--ascending");
 const cooperative = process.argv.includes("--cooperative");
 const once = process.argv.includes("--once");
 const prefix = process.argv.includes("--prefix") || cursorMode || legacyCursor;
@@ -18,10 +19,13 @@ if (lazy && (count <= 804 || count > 2 ** 31 || legacyCursor || (!prefix && !bou
 if (cooperative && (!lazy || !prefix))
   throw new Error("Cooperative timing requires a lazy prefix or cursor");
 
+if (ascending && !lazy) throw new Error("Oldest-first fixtures require --lazy");
+
 type ConversationRow = { id: string; updatedAt: string | number };
 
 const base = Date.parse("2026-01-01T00:00:00.000Z");
 function rowAt(index: number): ConversationRow {
+  if (ascending) return { id: String(index), updatedAt: base + index };
   // A deterministic permutation avoids giving the ranking an already ordered page.
   const id = index ^ (index >>> 1);
   const timestamp = base + (Math.imul(id, 2654435761) >>> 0);
@@ -61,17 +65,25 @@ const sort = pager.normalizeSort(undefined);
 const wall: number[] = [];
 const cpu: number[] = [];
 const tickLateness: number[] = [];
+const cursorOffset = Number(
+  process.argv.find((arg) => arg.startsWith("--cursor-offset="))?.split("=")[1] ?? 2 ** 31,
+);
+assert(Number.isSafeInteger(cursorOffset) && cursorOffset >= 0 && cursorOffset < 2 ** 32);
 const cursorRow =
   cursorMode || legacyCursor
-    ? { id: "", updatedAt: new Date(base + 2 ** 31).toISOString() }
+    ? { id: "", updatedAt: new Date(base + cursorOffset).toISOString() }
     : undefined;
 const cursor = cursorRow && pager.decode(pager.encode(cursorRow, sort), sort);
 let newest: ConversationRow | undefined;
 const expectedIds: string[] = [];
-if (lazy) {
+if (ascending) {
+  const newestIndex = cursor ? Math.min(count - 1, cursorOffset) : count - 1;
+  assert(newestIndex >= 200, "The cursor must leave at least 201 eligible rows");
+  for (let index = newestIndex; index > newestIndex - 201; index--) expectedIds.push(String(index));
+} else if (lazy) {
   // Invert the fixture permutation to verify the exact page without a second full scan.
   for (
-    let value = cursor ? 2 ** 31 : 2 ** 32 - 1;
+    let value = cursor ? cursorOffset : 2 ** 32 - 1;
     value >= 0 && expectedIds.length < 201;
     value--
   ) {
@@ -147,8 +159,10 @@ console.log(
     bounded,
     prefix,
     cursorMode,
+    cursorOffset: cursor ? cursorOffset : undefined,
     legacyCursor,
     lazy,
+    ascending,
     cooperative,
     tickSamples: tickLateness.length,
     tickLatenessP95Ms: tickLateness[Math.ceil(tickLateness.length * 0.95) - 1],
