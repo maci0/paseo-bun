@@ -4118,3 +4118,19 @@ every record but uses one pass and keeps no copy of the catalog. Peak process
 memory for the two 1M lookups fell from 78.5 MiB to 22.8 MiB. The 100M run
 peaked at 24 MiB. Indexed path lookups and registry loading were outside this
 benchmark.
+
+### Streaming workspace label counts and rewrites
+
+`bun benchmarks/workspace-label-scan.ts 1000000` runs the label service's
+count and delete planners over a generated stream of unlabeled workspace
+records and one archived workspace tagged Blocked and Other. The count
+and deletion both return one, and the deletion stage retains the Other label.
+
+| Operation | Before, 1M entries | After, 1M entries | After, 100M entries |
+| --- | ---: | ---: | ---: |
+| Count affected workspaces | 35.55 ms | 11.10 ms | 170.06 ms |
+| Stage label deletion | 35.93 ms | 6.95 ms | 146.02 ms |
+
+Peak process memory fell from 72.8 MiB to 26.2 MiB at 1M entries and was
+26 MiB at 100M. Both planners still scan every record. The fixture isolates
+the scan and excludes catalog locking, durable writes, and broadcasts.
