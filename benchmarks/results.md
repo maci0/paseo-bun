@@ -6425,3 +6425,23 @@ PASEO_BENCH_FILE_EXPLORER_BASELINE=/absolute/path/to/baseline.ts \
   bun benchmarks/file-explorer-expansion.ts 1000000 --logical-folder-expansion
 bun benchmarks/file-explorer-expansion.ts 100000000 --logical-folder-expansion
 ```
+
+## Switching an Explorer listing to modified-time order
+
+The Explorer sorts canonical UTC timestamps from daemon listings directly.
+Extended years and offset timestamps still use the date parser. The sort
+keeps directory ordering and equal timestamps stable and leaves the loaded
+listing intact.
+
+Across three paired runs in fresh Bun processes, switching a name-ordered
+listing with one million generated files to modified order took a median of
+554.14 ms before and 355.65 ms after (1.56×). Median process peak RSS was
+374.4 MiB before and 363.0 MiB after. Both variants used the same fixture and
+validated the first and last files. Times cover local row index construction
+and exclude input, network, and rendering.
+
+```sh
+PASEO_BENCH_FILE_EXPLORER_BASELINE=/absolute/path/to/baseline.ts \
+  bun benchmarks/file-explorer-expansion.ts 1000000 modified --switch-modified --baseline-only
+bun benchmarks/file-explorer-expansion.ts 1000000 modified --switch-modified
+```

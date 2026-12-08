@@ -1,7 +1,7 @@
 # Paseo Bun performance improvements
 
 This table indexes the performance work recorded in [the benchmark results](benchmarks/results.md)
-through 0.20.2-bun.64. Each row uses the baseline and workload in its source
+through 0.20.2-bun.65. Each row uses the baseline and workload in its source
 section. Browser, storage, and synthetic measurements cover different scopes.
 “Baseline only” marks a diagnostic checkpoint and “No paired timing” marks a
 measurement without a comparable before sample. Successful scale checks,
@@ -152,6 +152,8 @@ explicitly and include regressions alongside improvements.
 | Enumerate and order a real 100,000-file directory | 455.56 ms | 443.27 ms | 1.03× | [Benchmark](benchmarks/results.md#reusing-the-daemons-requested-explorer-sort-order) | — |
 | Longest callback gap during enumeration and ordering of 100,000 real files | 12.64 ms | 4.29 ms | 2.94× | [Benchmark](benchmarks/results.md#reusing-the-daemons-requested-explorer-sort-order) | — |
 | First file Explorer tree build sorted by modified time · One million files | 8,154.64 ms | 957.62 ms | 8.52× | [Benchmark](benchmarks/results.md#expanding-a-folder-beside-a-large-file-listing) | [#12541](https://github.com/getpaseo/paseo/pull/12541) |
+| Switch one million daemon-ordered Explorer files to modified order · Bun median | 554.14 ms | 355.65 ms | 1.56× | [Benchmark](benchmarks/results.md#switching-an-explorer-listing-to-modified-time-order) | — |
+| Switch one million daemon-ordered Explorer files to modified order · Median peak RSS | 374.4 MiB | 363.0 MiB | 3.1% lower | [Benchmark](benchmarks/results.md#switching-an-explorer-listing-to-modified-time-order) | — |
 | First name-sorted Explorer tree build · One million files · Filtered listing | 1,423–1,555 ms | 1,297–1,355 ms | 1.12× mean | [Benchmark](benchmarks/results.md#avoiding-a-second-copy-of-visible-explorer-entries) | — |
 | Update the file filter 10,000 times while retaining 100 displayed matches | 111.52–116.19 ms | 0.33–0.46 ms | 289× mean | [Benchmark](benchmarks/results.md#reusing-file-filter-matches-while-typing) | — |
 | Prepare reveal lookup after a million-row Explorer list update with no pending reveal | 9.06 ms | <0.01 ms | Full scan removed | [Benchmark](benchmarks/results.md#file-explorer-reveal-lookup-on-demand) | [#12541](https://github.com/getpaseo/paseo/pull/12541) |

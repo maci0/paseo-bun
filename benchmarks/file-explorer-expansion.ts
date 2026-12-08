@@ -264,8 +264,10 @@ type BuildRows = (input: Parameters<typeof indexExplorerTree>[0]) => {
   indexOfPath?(path: string): number;
 };
 const serverVisible = process.argv.includes("--server-visible");
-const serverSorted = serverVisible || process.argv.includes("--server-sorted");
-assert(!serverSorted || sortOption === "name", "--server-sorted uses the name order fixture");
+const switchModified = process.argv.includes("--switch-modified");
+const serverSorted = serverVisible || switchModified || process.argv.includes("--server-sorted");
+assert(!serverVisible || sortOption === "name", "--server-visible uses the name order fixture");
+assert(!switchModified || sortOption === "modified");
 const sortedDirectories = serverSorted
   ? new Map(directories).set(".", {
       path: ".",
@@ -312,6 +314,10 @@ for (const [variant, flatten] of variants) {
     assert.equal(rows.length, count + (expanded ? 2 : 1));
     assert.equal(rows.at(0)?.entry, directory);
     if (expanded) assert.equal(rows.at(1)?.entry.path, "src/child");
+    if (switchModified) {
+      assert.equal(rows.at(expanded ? 2 : 1)?.entry.path, `file-${count - 1}`);
+      assert.equal(rows.at(rows.length - 1)?.entry.path, "file-0");
+    }
     if (variant === "candidate" && reference) assert.equal(rows.at(0), reference);
     reference = rows.at(0);
     if (measureLookup && rows.indexOfPath) {
