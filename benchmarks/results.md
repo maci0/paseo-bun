@@ -4204,9 +4204,32 @@ The larger chat scenario used 128 chats and 64 Git workspaces created
 through the daemon, alongside 2,000 single-tab cached layouts. It passed
 in 50.5 seconds and recorded 472 trusted events across 166 groups.
 Renderer task medians were 2.74 ms for workspace hover, 7.87 ms for chat
-hover, 89.55 ms for chat switching, and 233.31 ms for cached History open.
+hover, 89.55 ms for chat switching, and 233.31 ms while waiting for the
+specific older row tracked by the cached History scenario.
 The first launcher took 588.30 ms from click to visible, and repeat opens
 took 59.70 to 65.10 ms. This run peaked at 2.4 GiB. The first attempt hit
 Chromium's localStorage quota because the harness cloned the 128-tab
 layout into every cached workspace. Cached layouts now use a separate
 single-tab fixture.
+
+### Web History render window
+
+The History benchmark now measures the first row on open. The older
+scenario waited for a seeded chat that could be below the viewport.
+Mount counts are sampled separately after the list's initial render batches.
+
+One Chromium run per build used 128 chats, 64 workspaces served by an
+isolated daemon, and 2,000 cached layouts.
+
+| Metric | Before | After |
+| --- | ---: | ---: |
+| Mounted History rows on all four opens | 128 | 46 |
+| First row on cold open | 48.60 ms | 51.40 ms |
+| First row on cached open, median of three | 25.50 ms | 32.20 ms |
+| Renderer task time on cached open, median of three | 49.13 ms | 41.81 ms |
+
+The smaller web window reduced mounted rows by 64%. In this sample the
+renderer spent less time on tasks during cached open, and the first row
+appeared later. Seven Chromium tests covered History search, including
+two-host results and the mobile-width layout. A separate run with the same
+workload scrolled to an older chat and verified it entered the viewport.
