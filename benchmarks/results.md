@@ -4383,3 +4383,25 @@ drags. Inclusive samples attributed 335.46 ms to
 `workspace-desktop-tabs-row.tsx`, 226.66 ms to `resize-handle.tsx`, and
 192.67 ms to `use-file-tab-menu.tsx`. Inclusive timings can overlap.
 The scenario passed in the profiled run as well.
+
+### Mounting file actions from desktop file-tab menus
+
+Desktop tab chips now build file actions inside the file-menu entry.
+The baseline ran the file-action hooks even while rendering agent tabs.
+In source-mapped Chromium runs with 256 backend chats, 64 workspaces,
+and 2,000 cached layouts, the four Explorer drags gave these medians.
+
+| Metric | Before | After |
+| --- | ---: | ---: |
+| Renderer task time | 372.41 ms | 339.99 ms |
+| Script time | 240.25 ms | 173.77 ms |
+| Style recalculation | 63.68 ms | 71.89 ms |
+| Automation wall time | 473.92 ms | 458.83 ms |
+
+The baseline attributed 192.67 ms of inclusive drag samples to
+`use-file-tab-menu.tsx`. The same file had no samples in the desktop-only
+candidate. The populated scenario and the focused file-tab context menu
+test passed. The latter also passed on an upstream-main build and exercised
+the Reveal in Files action. These are single runs with four drags per build.
+An intermediate change that also modified compact tabs yielded higher total
+drag task time and was dropped.
