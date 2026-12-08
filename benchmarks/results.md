@@ -6800,3 +6800,20 @@ upgrade path until the next save.
 In a separate optimized-only run at ten million workspaces, the catalog was
 available in 242.70 ms. The first lookup took 18.10 ms and the first edit
 committed in 27.90 ms. The isolated benchmark peaked at 2.2 GiB.
+
+## Fetching panel path groups on workspace access
+
+Run `bun benchmarks/panel-browser-storage.ts 10000000 --restore-parts-only`.
+Startup reads the small IndexedDB manifest and settings. Opening a workspace
+fetches its group. An edit writes the changed group and references untouched
+groups already in IndexedDB.
+
+At ten million saved workspaces, catalog availability was 2.50–2.60 ms in
+two Chromium runs, compared with the previous 242.70 ms run that fetched
+every encoded fragment. The first lookup took 26.20–26.40 ms. The first edit
+committed in 44.80–53.60 ms. The round-trip run verified the edited workspace
+and unrelated workspaces from a fresh adapter. Its isolated benchmark unit
+peaked at 1.8 GiB, including initial fixture generation and storage.
+
+The first lookup still decodes one group synchronously. The browser reads
+the full set of paths only for snapshots without the hashed group index.

@@ -199,8 +199,10 @@ export async function measureParts(
     const restoreMs = performance.now() - restoreStarted;
     const workspaceKey = `workspace:${workspaces - 1}`;
     const firstLookupStarted = performance.now();
+    await restoredCatalog.load?.(workspaceKey);
     const firstPaths = restoredCatalog.get(workspaceKey);
     const firstLookupMs = performance.now() - firstLookupStarted;
+    await restoredCatalog.load?.("workspace:0");
     if (
       !restored ||
       restored.state.sidebarWidth !== 324 ||
@@ -218,6 +220,20 @@ export async function measureParts(
       },
     });
     const firstEditMs = performance.now() - firstEditStarted;
+    const reopened = await openStorage().getItem(key);
+    const edited = reopened?.state.expandedPathsByWorkspace;
+    const reopenedCatalog =
+      edited instanceof PanelPathCatalog ? edited : PanelPathCatalog.fromRecord(edited);
+    await reopenedCatalog.load?.(workspaceKey);
+    await reopenedCatalog.load?.("workspace:0");
+    await reopenedCatalog.load?.("workspace:1");
+    if (
+      reopenedCatalog.get(workspaceKey)?.[1] !== "after-restore" ||
+      reopenedCatalog.get("workspace:0")?.[1] !== "src" ||
+      (workspaces > 2 && reopenedCatalog.get("workspace:1")?.[1] !== "src")
+    ) {
+      throw new Error("Editing a loaded group changed an unrelated saved group");
+    }
     return {
       workspaces,
       incremental,
