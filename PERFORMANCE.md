@@ -1,7 +1,7 @@
 # Paseo Bun performance improvements
 
 This table indexes the performance work recorded in [the benchmark results](benchmarks/results.md)
-through 0.20.2-bun.35. Each row uses the baseline and workload in its source
+through 0.20.2-bun.36. Each row uses the baseline and workload in its source
 section. Browser, storage, and synthetic measurements cover different scopes.
 “Baseline only” marks a diagnostic checkpoint and “No paired timing” marks a
 measurement without a comparable before sample. Successful scale checks,
@@ -276,10 +276,10 @@ explicitly and include regressions alongside improvements.
 | Fetch a project-filtered first page of ten workspaces from one million active SQLite rows | 6,322.17 ms · full active list | 5.713 ms · indexed | 1,107× | [Benchmark](benchmarks/results.md#project-filtered-workspace-pages) | — |
 | Fetch a project-filtered first page of 100 workspaces from ten million active SQLite rows | No paired timing | 38.77 ms · indexed | — | [Benchmark](benchmarks/results.md#project-filtered-workspace-pages) | — |
 | Fetch a project-filtered first page of 200 workspaces from 100 million active SQLite rows | No paired timing | 117.24 ms · indexed | — | [Benchmark](benchmarks/results.md#project-filtered-workspace-pages) | — |
-| Request last-user-message timestamps for a 200-row page in a million-workspace project | 1,000,000 workspace IDs | 200 workspace IDs · next revision | 5,000× fewer IDs | [Benchmark](benchmarks/results.md#prompt-timestamp-hydration-for-dense-workspace-pages) | — |
-| Rank a second workspace page over ten million synthetic candidates | 549.34 ms · median | 267.20 ms · median, next revision | 2.06× | [Benchmark](benchmarks/results.md#cooperative-ranking-for-workspace-cursor-pages) | — |
-| Service a queued callback during ranking over ten million synthetic candidates | 584.22 ms · median | 0.376 ms · median, next revision | 1,554× | [Benchmark](benchmarks/results.md#cooperative-ranking-for-workspace-cursor-pages) | — |
-| Select four terminal contributions across a million requested workspace IDs | 1,000,000 lookups · 77.88 ms median | 1 inventory read · 0.003447 ms median, next revision | 22,594× | [Benchmark](benchmarks/results.md#sparse-terminal-inventories-on-broad-workspace-pages) | — |
+| Request last-user-message timestamps for a 200-row page in a million-workspace project | 1,000,000 workspace IDs | 200 workspace IDs | 5,000× fewer IDs | [Benchmark](benchmarks/results.md#prompt-timestamp-hydration-for-dense-workspace-pages) | — |
+| Rank a second workspace page over ten million synthetic candidates | 549.34 ms · median | 267.20 ms · median | 2.06× | [Benchmark](benchmarks/results.md#cooperative-ranking-for-workspace-cursor-pages) | — |
+| Service a queued callback during ranking over ten million synthetic candidates | 584.22 ms · median | 0.376 ms · median | 1,554× | [Benchmark](benchmarks/results.md#cooperative-ranking-for-workspace-cursor-pages) | — |
+| Select four terminal contributions across a million requested workspace IDs | 1,000,000 lookups · 77.88 ms median | 1 inventory read · 0.003447 ms median | 22,594× | [Benchmark](benchmarks/results.md#sparse-terminal-inventories-on-broad-workspace-pages) | — |
 | Select owned terminals for 100 workspace updates in a synthetic million-terminal inventory | 919.53 ms · inventory scans | 1.784 ms · ownership index | 515× | [Benchmark](benchmarks/results.md#terminal-inventory-during-scoped-workspace-refreshes) | — |
 | Build diagnostics and bootstrap metadata for a workspace response with no buffered updates | One diagnostic row and timestamp record per entry | 0 rows or records | — | [Work counts](benchmarks/results.md#workspace-response-logging-and-subscription-bootstrap) | — |
 | Read one change after a recent directory cursor in a million-entity collection | 143.165 ms · median | 0.001733 ms · median | 82,611× | [Benchmark](benchmarks/results.md#recent-directory-sync-cursor-reads) | [#12534](https://github.com/getpaseo/paseo/pull/12534) |
