@@ -5439,6 +5439,8 @@ Zustand store containing one million synthetic workspaces took
 17.825 ms before and 0.003597 ms after (4,956× median of 11 trials). Each
 trial checks that the store retained the same map. The timing covers the
 store call, without browser work or rendering.
+The upstream checkout measured 16.717 ms before and 0.003587 ms after
+under the same Bun harness (4,660×).
 
 ```sh
 baseline=$(mktemp "$PWD/paseo/packages/app/src/stores/.workspace-store-baseline.XXXXXX.ts")
