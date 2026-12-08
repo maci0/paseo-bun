@@ -3343,3 +3343,22 @@ checks each fixture decision and the total match count. The run used a
 
 Run `bun benchmarks/agent-structural-filter.ts 100000000 /absolute/path/to/baseline/agent-updates-service.ts`.
 Point the baseline copy's runtime import at the current agent projections module.
+
+### Browser sidebar hover feedback
+
+Simple sidebar header rows now use browser CSS for hover and press colors.
+Rows that reveal a shortcut or have a trailing control keep their existing
+interaction state.
+
+Eight pointer entry and exit cycles over History produced 96 row-subtree DOM
+attribute mutations before and zero after in production Chromium. Both builds
+changed the fill, text, and icon colors on hover and restored them on leave.
+The final build also passed the pointer press and Enter navigation checks.
+Nine pointer-entry samples had median next-frame times of 14.1 ms before and
+15.2 ms after. The run shows less DOM work without establishing a lower
+frame latency.
+
+Run `e2e/browser/sidebar-header-hover.spec.ts` on the production web export
+with `PASEO_UI_ACTION_TIMING=1`. The regression test logs the mutation count
+before asserting zero, so the earlier build reports its count and fails that
+assertion.
