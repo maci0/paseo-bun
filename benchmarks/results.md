@@ -5271,3 +5271,32 @@ list-and-filter path took 193.69 ms and the indexed selection took
 1.106 ms, a 175.09× ratio. These are single runs and output ten rows
 each. The already loaded registry consumed about 1.01 GiB process RSS
 in both cases.
+
+### Batched workspace ID reads
+
+A targeted descriptor refresh reads workspace records in one registry
+call and fetches each referenced project once. On a migrated SQLite
+registry, one read transaction retrieves the requested workspace IDs in
+groups of up to 512. On an already loaded registry, the same call reads
+the selected records directly from the cache. A project lookup that
+returns no record is reused by every descriptor for that project.
+
+A cold registry measured 10,000 evenly spaced ID lookups from a real
+10-million-row SQLite database, with the database and registry opened
+before timing each strategy. Both strategies returned the same 10,000
+workspaces in request order.
+
+| Registry rows | Requested IDs | Individual lookups | Batched lookup | Speedup |
+| ---: | ---: | ---: | ---: | ---: |
+| 10,000,000 | 10,000 | 2,695.40 ms | 305.83 ms | 8.81× |
+
+This first comparison ran individual lookups before the batch, so
+filesystem caching can contribute to the ratio. The command now runs
+both orders. The fixture measures registry selection, including record
+validation, with descriptor construction and network traffic outside
+its scope. Process RSS after the two reads was 73.8 and 84.4 MiB,
+respectively, under a 2 GiB unit cap with swap disabled.
+
+```sh
+bun benchmarks/workspace-registry-cold-lookups.ts 10000000 --batch
+```

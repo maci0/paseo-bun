@@ -14,6 +14,7 @@ const count = Number(process.argv[2] ?? 1_000_000);
 const hydrate = process.argv.includes("--hydrate");
 const active = process.argv.includes("--active");
 const project = process.argv.includes("--project");
+const batch = process.argv.includes("--batch");
 const warm = process.argv.includes("--warm");
 const activeStride = 100_000;
 assert(Number.isSafeInteger(count) && count > 1);
@@ -136,7 +137,45 @@ try {
       }),
     );
   }
-  for (const action of active || project ? [] : (["id", "path"] as const)) {
+  if (batch) {
+    const requested = Math.min(count, 10_000);
+    const ids = Array.from(
+      { length: requested },
+      (_, index) => `workspace-${Math.floor((index * count) / requested)}`,
+    );
+    // Run both orders so the comparison shows any effect from filesystem caching.
+    for (const strategy of ["individual", "batch", "batch", "individual"] as const) {
+      database = open();
+      const registry = new FileBackedWorkspaceRegistry(join(home, "workspaces.json"), logger, {
+        database,
+      });
+      await registry.initialize();
+      if (warm) await registry.listAll();
+      const started = performance.now();
+      const records =
+        strategy === "batch"
+          ? await registry.getMany(ids)
+          : await Promise.all(ids.map((id) => registry.get(id)));
+      const elapsedMs = performance.now() - started;
+      assert.deepEqual(
+        records.map((record) => record?.workspaceId),
+        ids,
+      );
+      console.log(
+        JSON.stringify({
+          action: "batch",
+          strategy,
+          count,
+          requested,
+          warm,
+          elapsedMs,
+          rssBytes: process.memoryUsage.rss(),
+        }),
+      );
+      database.close();
+    }
+  }
+  for (const action of active || project || batch ? [] : (["id", "path"] as const)) {
     database = open();
     const registry = new FileBackedWorkspaceRegistry(join(home, "workspaces.json"), logger, {
       database,
