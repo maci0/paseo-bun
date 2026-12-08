@@ -1,7 +1,7 @@
 pkgbase = paseo-bun
 	pkgdesc = Paseo desktop and daemon with native Bun AOT, Elysia, Tauri v2 and UI performance patches
 	pkgver = 0.20.2
-	pkgrel = 5
+	pkgrel = 6
 	url = https://github.com/maci0/paseo-bun
 	arch = x86_64
 	license = Apache-2.0
@@ -21,7 +21,7 @@ pkgbase = paseo-bun
 	conflicts = paseo-bun-bin
 	options = !strip
 	options = !debug
-	source = paseo-bun-source::git+https://github.com/maci0/paseo.git#commit=f99a335ade1202de76501789d1fa81e874a2d58f
+	source = paseo-bun-source::git+https://github.com/maci0/paseo.git#commit=fa1853bd1c3b623686a6b3196974ac7f5dae5881
 	sha256sums = SKIP
 
 pkgname = paseo-bun
