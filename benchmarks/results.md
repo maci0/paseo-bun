@@ -5574,6 +5574,13 @@ The ID-only query on its own took 1,355.29 ms in the dense selection
 trial. The adaptive path avoids a SQLite lookup for each matching row
 when too much of the cache would be read that way.
 
+A separate cold-registry experiment replaced the row iterator with
+keyset batches of 1,024 full records inside a single SQLite read
+transaction. On the million-row dense fixture, the iterator took
+8,770.64 ms and the batched read took 9,178.48 ms in one paired run.
+The experiment was discarded. The warm-path improvements above
+continue to use the existing cold read.
+
 ```sh
 bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project --single-project --warm
 bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page --single-project --warm
