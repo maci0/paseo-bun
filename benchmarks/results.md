@@ -7176,3 +7176,15 @@ peaked at 2.3 GiB with zero swap, including seeding. SQLite used
 `timeline_scopes_child` with both parent and child IDs bound. The
 harness removed the temporary database on completion. The 100-million-row
 run measured only the revised implementation.
+
+## Cancelling only running provider children on close
+
+Run `bun benchmarks/subagents.ts 100000 --compare-close`. The fixture
+cancels one tracked child and verifies an untracked child keeps its
+status. Median cancellation time across five samples fell from 80.96 to
+0.0272 ms. This compares the former full-list-and-filter approach with
+the production scoped cancellation method and includes the SQLite status
+write. With ten million descriptors, the revised path measured 0.0369 ms
+median using `--scoped-close-only`. That unit peaked at 2.3 GiB with zero
+swap, including seeding. Runtime shutdown outside child cancellation is
+outside the measurement.

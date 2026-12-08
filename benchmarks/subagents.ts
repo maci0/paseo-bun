@@ -7,9 +7,11 @@ import {
   createStoredAgentTimeline,
   timelineSchema,
 } from "../paseo/packages/server/src/server/agent/timeline/index.ts";
+import { AgentManager } from "../paseo/packages/server/src/server/agent/agent-manager.ts";
 import { ProviderSubagentStore } from "../paseo/packages/server/src/server/agent/provider-subagents/store.ts";
 
-const activityOnly = process.argv.includes("--activity");
+const compareClose = process.argv.includes("--compare-close");
+const activityOnly = compareClose || process.argv.includes("--activity");
 const runningCount = Number(
   process.argv.find((arg) => arg.startsWith("--running="))?.slice(10) ?? 12,
 );
@@ -61,6 +63,55 @@ for (const count of counts.length ? counts : [100, 1_000, 10_000]) {
           ),
         );
       }
+    }
+    if (compareClose) {
+      const childId = String(count - 1);
+      for (const scoped of process.argv.includes("--scoped-close-only") ? [true] : [false, true]) {
+        const samples: number[] = [];
+        for (let sample = 0; sample < 6; sample++) {
+          await store.apply(agentId, "codex", {
+            type: "upsert",
+            id: childId,
+            status: "running",
+            timestamp,
+          });
+          const running = new Set([childId]);
+          const manager = {
+            runningProviderSubagents: new Map([[agentId, running]]),
+            providerSubagents: store,
+            publishProviderSubagent() {},
+          } as unknown as AgentManager;
+          const started = performance.now();
+          if (scoped) {
+            await AgentManager.prototype["cancelRunningProviderSubagents"].call(manager, agentId);
+          } else {
+            for (const child of await store.list(agentId)) {
+              if (!running.has(child.id)) continue;
+              await store.apply(agentId, child.provider, {
+                type: "upsert",
+                id: child.id,
+                status: "canceled",
+              });
+            }
+          }
+          if (sample > 0) samples.push(performance.now() - started);
+          if ((await store.get(agentId, childId))?.status !== "canceled") {
+            throw new Error("Close did not cancel the selected child");
+          }
+          if (count > 1 && (await store.get(agentId, "0"))?.status !== "running") {
+            throw new Error("Close changed an untracked child");
+          }
+        }
+        console.log(
+          JSON.stringify({
+            count,
+            action: "close",
+            scoped,
+            medianMs: samples.sort((a, b) => a - b)[2],
+          }),
+        );
+      }
+      continue;
     }
     for (const [kind, read] of activityOnly
       ? ([
