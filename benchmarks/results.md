@@ -6970,3 +6970,10 @@ longest gap in a 10 ms timer during preparation fell from 423.41 to
 185.18 ms (2.29×). Unit peak memory fell from 2.1 to 1.9 GiB. Both runs
 used a 3,500 MiB memory limit and a 175% CPU quota. SQLite reads and
 filesystem watch registration are outside this fixture.
+
+A follow-up tracked varying radix digits while building the sort keys and
+skipped passes for invariant digits. Across three runs per version with the
+same ten-million-candidate fixture, median preparation fell from 764.67 to
+604.89 ms (1.26×) and full iteration from 1,007.76 to 793.12 ms (1.27×).
+Peak unit memory was 1.9 GiB for both versions. The fixture's shared priority
+and narrow timestamp range leave some digits invariant.
