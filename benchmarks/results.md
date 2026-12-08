@@ -3844,3 +3844,26 @@ host map can still trigger a project scan.
 bun benchmarks/sidebar-project-status.ts 1000000 first
 bun benchmarks/sidebar-project-status.ts 100000000 none 100
 ```
+
+## Pending-create workspace status lookup
+
+The status reader indexes the latest pending create attempt by host and
+workspace once per immutable create-flow snapshot. Subsequent status reads
+reuse that index, including misses. Abandoned attempts are excluded.
+
+A Linux Bun run used distinct pending workspaces and alternated 128 hits and
+misses after the first lookup. Snapshot allocation is outside these timings.
+Index construction moves work into the first lookup and retains one numeric
+timestamp per indexed workspace while the snapshot is reachable.
+
+| Pending attempts | First lookup before | First lookup after | 128 later lookups before | 128 later lookups after |
+| ---: | ---: | ---: | ---: | ---: |
+| 100,000 | 1.43 ms | 19.63 ms | 39.34 ms | 0.107 ms |
+| 1,000,000 | 11.24 ms | 240.78 ms | 1,049.10 ms | 0.128 ms |
+
+The benchmark captures the trade-off for large snapshots. A new snapshot
+still needs an index build even when very few rows subsequently read it.
+
+```sh
+bun benchmarks/pending-workspace-status.ts 1000000 128
+```
