@@ -3909,3 +3909,23 @@ with a fork checkout that includes the pane-local lookup.
 bun benchmarks/focused-browser.ts 1000000 30 --compare
 bun benchmarks/focused-browser.ts 100000000 30
 ```
+
+### Repeated focus inside one large pane
+
+Tab membership checks now record the position they found. Browser focus
+reuses up to 32 positions per tab-list snapshot, and reordering gives the
+pane a different snapshot. The existing membership checks still determine
+which tabs remain open.
+
+In a Linux Bun run with two browser tabs at the end of a million-entry pane,
+30 alternating lookups went from 78.06 ms to 0.621 ms after membership was
+checked. With 100 million resident entries in one pane, the two initial
+membership scans took 230.92 ms and 30 warmed browser lookups took 0.459 ms.
+The 100-million-entry run peaked at 1.5 GiB under a 2.2 GB cgroup cap. The
+fixture repeats an agent tab reference and ID to exercise both arrays. It
+excludes allocation, rendering and browser focus.
+
+```sh
+bun benchmarks/pane-tab-position.ts 1000000 30 --compare
+bun benchmarks/pane-tab-position.ts 100000000 30
+```
