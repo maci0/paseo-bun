@@ -3168,3 +3168,20 @@ workspace placements and excludes transport and UI rendering.
 
 Run `bun benchmarks/agent-catalog.ts 10000000 --mostly-archived --archived-page --history-ties`.
 For the matched 500,000-row tie scan, add `--scan-history-ties`.
+
+### Paseo Bun 0.20.1-bun.22 fuzzy History scoring
+
+The shared fuzzy matcher limits edit-distance work to the permitted band,
+reuses three rows of the calculation, and stops at the earliest fuzzy word
+because word position outranks edit count. A generated 100,000-case
+comparison matched the prior scorer, including exact tiers, offsets,
+transpositions, and edit distances.
+
+A one-million-score fixture went from 1.60 seconds to 477 ms with the same
+result checksum. The new scorer processed 100 million fixture scores in
+41.62 seconds under a 512 MiB cap with swap disabled. This measures shared
+text scoring used by History search and highlights, with no database or
+UI rendering in the timer.
+
+Run `bun benchmarks/fuzzy-text.ts 100000000`. To compare an earlier scorer,
+pass the path of its `text-match.ts` as `--baseline=/path/to/text-match.ts`.
