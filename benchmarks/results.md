@@ -6361,3 +6361,26 @@ The wider one-million-file scan improved from 2,297.04 ms to 1,704.79 ms
 bun benchmarks/directory-suggestions.ts 100000 /absolute/path/to/baseline.ts --workspace
 bun benchmarks/directory-suggestions.ts 1000000 /absolute/path/to/baseline.ts
 ```
+
+## Sharing the sorted listing across overlapping cold searches
+
+Overlapping fuzzy queries share directory enumeration, entry conversion, and
+sorting. Each query still filters and ranks its own results. The Bun daemon
+shares listings for the same directory and metadata version.
+
+In a paired run of eight overlapping cold queries per directory, four
+100,000-file directories took 421.67 ms before and 102.09 ms after (4.13×).
+In a separate paired run of 64 overlapping cold queries per directory, two
+100,000-file directories took 2,030.12 ms before and 72.12 ms after (28.15×).
+Peak process RSS for that larger burst fell from 581.3 MiB to 92.6 MiB.
+The harness checks every result and runs each variant in its own Bun process.
+Timing covers all searches in a run. UI input and rendering are outside this
+measurement.
+
+The upstream PR branch measured 1,902.06 ms to 301.10 ms (6.32×) for
+the 64-query burst, with peak RSS falling from 223.4 MiB to 153.4 MiB.
+
+```sh
+bun benchmarks/directory-suggestion-cache.ts 4 100000 /absolute/path/to/baseline.ts 8
+bun benchmarks/directory-suggestion-cache.ts 2 100000 /absolute/path/to/baseline.ts 64
+```
