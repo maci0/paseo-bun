@@ -1,4 +1,4 @@
 [submodule "paseo"]
 	path = paseo
 	url = https://github.com/maci0/paseo.git
-	branch = 0.20.1-bun
+	branch = 0.20.2-bun
