@@ -3689,3 +3689,7 @@ bun benchmarks/agent-catalog.ts 1000000 --mostly-archived --archived-search \
 bun benchmarks/agent-catalog.ts 1000000 --mostly-archived --archived-search \
   --archived-placement-search
 ```
+
+At ten million records, the same mixed title and workspace-name search read
+two candidates and returned both in 4.86 ms. The database reopened in
+1.63 ms after a 120.08 s import and close under a 2 GiB cgroup limit.
