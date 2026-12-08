@@ -4752,3 +4752,15 @@ auto-opening additional chats, transport, and browser rendering.
 
 The fork passed 226 focused unit tests and four Chromium scenarios against
 the verified production bundle.
+
+### Large workspace layout restores
+
+A single production Chromium baseline at 128 Git workspaces, 256 backend
+chats, and 4,096 locally keyed saved layouts restored all 256 chat tabs.
+Three reload-to-selected-tab samples were 1,235, 1,030, and 995 ms. The four
+global New Workspace clicks reached the visible launcher in 122–133 ms.
+The isolated browser, test runner, and fixture daemon peaked at 2.6 GiB.
+
+At 256 workspaces, 512 chats, and 10,000 saved layouts the fixture seeded
+successfully, then the benchmark's 3 GiB cgroup hit its memory limit during
+reload. This workload yielded no action latency data.
