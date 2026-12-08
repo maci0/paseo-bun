@@ -1,7 +1,7 @@
 # Paseo Bun performance improvements
 
 This table indexes the performance work recorded in [the benchmark results](benchmarks/results.md)
-through 0.20.2-bun.33. Each row uses the baseline and workload in its source
+through 0.20.2-bun.34. Each row uses the baseline and workload in its source
 section. Browser, storage, and synthetic measurements cover different scopes.
 “Baseline only” marks a diagnostic checkpoint and “No paired timing” marks a
 measurement without a comparable before sample. Successful scale checks,
@@ -273,10 +273,10 @@ explicitly and include regressions alongside improvements.
 | Fetch 10,000 workspace IDs from a 100-million-row SQLite registry with warmed filesystem pages | 111.21 ms · individual lookups | 77.78 ms · batched | 1.43× | [Benchmark](benchmarks/results.md#batched-workspace-id-reads) | — |
 | Fetch 10,000 workspace IDs from a hydrated million-row SQLite registry | 27.37 ms · individual lookups | 20.55 ms · batched | 1.33× | [Benchmark](benchmarks/results.md#batched-workspace-id-reads) | — |
 | Refresh one workspace descriptor in a 100,000-project file registry | 120.24 ms · full project list | 0.276 ms · targeted lookup | 435× | [Benchmark](benchmarks/results.md#targeted-workspace-descriptor-project-lookups) | [#12533](https://github.com/getpaseo/paseo/pull/12533) |
-| Fetch a project-filtered first page of ten workspaces from one million active SQLite rows | 6,322.17 ms · full active list | 5.713 ms · indexed, next revision | 1,107× | [Benchmark](benchmarks/results.md#project-filtered-workspace-pages) | — |
-| Fetch a project-filtered first page of 100 workspaces from ten million active SQLite rows | No paired timing | 38.77 ms · indexed, next revision | — | [Benchmark](benchmarks/results.md#project-filtered-workspace-pages) | — |
-| Select owned terminals for 100 workspace updates in a synthetic million-terminal inventory | 919.53 ms · inventory scans | 1.784 ms · ownership index, next revision | 515× | [Benchmark](benchmarks/results.md#terminal-inventory-during-scoped-workspace-refreshes) | — |
-| Build diagnostics and bootstrap metadata for a workspace response with no buffered updates | One diagnostic row and timestamp record per entry | 0 rows or records, next revision | — | [Work counts](benchmarks/results.md#workspace-response-logging-and-subscription-bootstrap) | — |
+| Fetch a project-filtered first page of ten workspaces from one million active SQLite rows | 6,322.17 ms · full active list | 5.713 ms · indexed | 1,107× | [Benchmark](benchmarks/results.md#project-filtered-workspace-pages) | — |
+| Fetch a project-filtered first page of 100 workspaces from ten million active SQLite rows | No paired timing | 38.77 ms · indexed | — | [Benchmark](benchmarks/results.md#project-filtered-workspace-pages) | — |
+| Select owned terminals for 100 workspace updates in a synthetic million-terminal inventory | 919.53 ms · inventory scans | 1.784 ms · ownership index | 515× | [Benchmark](benchmarks/results.md#terminal-inventory-during-scoped-workspace-refreshes) | — |
+| Build diagnostics and bootstrap metadata for a workspace response with no buffered updates | One diagnostic row and timestamp record per entry | 0 rows or records | — | [Work counts](benchmarks/results.md#workspace-response-logging-and-subscription-bootstrap) | — |
 | Read one change after a recent directory cursor in a million-entity collection | 143.165 ms · median | 0.001733 ms · median | 82,611× | [Benchmark](benchmarks/results.md#recent-directory-sync-cursor-reads) | — |
 | List 10 active workspaces among 1 million disk-backed records | 3,816.88 ms with hydration | 0.747 ms indexed | 5,112× | [Benchmark](benchmarks/results.md#cold-active-workspace-lists-and-point-writes) | — |
 | List 100 active workspaces among 10 million disk-backed records | No paired timing | 7.554 ms indexed | — | [Benchmark](benchmarks/results.md#cold-active-workspace-lists-and-point-writes) | — |
