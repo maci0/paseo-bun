@@ -7134,3 +7134,13 @@ Both paths verified the same 33 agent IDs. A logical 100-million-ID
 scope that throws on iteration returned the same 33 agents in 0.237 ms
 cold and 0.0215 ms loaded. The fixture measures agent storage lookup
 after receipt of the scope. It excludes workspace listing and browser work.
+
+## Reading sparse workspace prompt times
+
+Add `--sparse-prompt-request` to the sparse activity agent fixture. In
+a ten-million-ID scope with two prompt matches, the median of five
+cold SQLite lookups fell from 50.22 to 0.0245 ms. The loaded catalog
+median fell from 49.42 to 0.0093 ms. All samples verified the same prompt
+timestamps. The logical 100-million-ID scope passed without being iterated
+in both modes, taking 0.0294 ms cold and 0.0233 ms loaded. These are
+storage lookup timings with a prepared scope.

@@ -512,6 +512,8 @@ async function reopen(directory: string) {
     let sparseStorageOrderWallMs: number | undefined;
     let logicalScopeStorageOrderMs: number | undefined;
     let sparsePromptLookupWallMs: number | undefined;
+    let sparsePromptStorageOrderMs: number | undefined;
+    let logicalPromptScopeMs: number | undefined;
     if (sparseWorkspaceCount > 0) {
       const requested = new Set<string>();
       for (let i = 1; i < sparseWorkspaceCount; i++) requested.add(String(i));
@@ -569,6 +571,33 @@ async function reopen(directory: string) {
         if (JSON.stringify(records.map(({ id }) => id).toSorted()) !== JSON.stringify(reference)) {
           throw new Error("Logical workspace scope changed the selected agents");
         }
+        if (sparsePromptRequest) {
+          const orderedTimes = await storage.lastUserMessageAtByWorkspace(requested);
+          const assertSameTimes = (times: ReadonlyMap<string, string>) => {
+            if (
+              times.size !== orderedTimes.size ||
+              [...times].some(([id, at]) => orderedTimes.get(id) !== at)
+            ) {
+              throw new Error("Workspace scope changed prompt recency");
+            }
+          };
+          const promptSamples: number[] = [];
+          for (let sample = 0; sample < 5; sample++) {
+            const started = performance.now();
+            const times = await storage.lastUserMessageAtByWorkspace(requested, {
+              workspaceOrder: "storage",
+            });
+            promptSamples.push(performance.now() - started);
+            assertSameTimes(times);
+          }
+          sparsePromptStorageOrderMs = promptSamples.sort((a, b) => a - b)[2];
+          const started = performance.now();
+          const times = await storage.lastUserMessageAtByWorkspace(logicalScope, {
+            workspaceOrder: "storage",
+          });
+          logicalPromptScopeMs = performance.now() - started;
+          assertSameTimes(times);
+        }
       }
       if (sparsePromptRequest) {
         const promptSamples: number[] = [];
@@ -625,6 +654,8 @@ async function reopen(directory: string) {
         sparseStorageOrderWallMs,
         logicalScopeStorageOrderMs,
         sparsePromptLookupWallMs,
+        sparsePromptStorageOrderMs,
+        logicalPromptScopeMs,
       }),
     );
   } finally {
