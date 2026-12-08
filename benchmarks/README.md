@@ -395,6 +395,12 @@ use a count of `100000000` to exercise initial visibility without allocating
 a set of foreign agents. The benchmark still walks the generated catalog
 once and checks membership by ID for local and foreign agents.
 
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-tab-reconciliation.ts 1000000`
+to measure tab reconciliation with generated input. Add `--canonical`
+and use 100 million to verify reconciliation only checks the two open tabs.
+If the submodule predates the [membership change](https://github.com/maci0/paseo/commit/b64aa5869),
+set `PASEO_BENCH_FORK` and use that checkout's TypeScript config.
+
 ## UI action coverage
 
 Enable the shared browser recorder to measure trusted events against production

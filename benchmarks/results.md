@@ -4734,3 +4734,21 @@ At 100 million generated agents, the pinned lookup preserved that single
 foreign ID, took 5.39 s for the first scan, and peaked at 64.4 MiB. These
 single runs compare modes in the same implementation and exclude rendering,
 transport, and construction of an agent map.
+
+### Reconciling open tabs against active-agent membership
+
+The workspace now hands reconciliation a reusable membership set when the
+agent IDs are already canonical. Open tabs and sheets check that set
+directly. Other iterable inputs still get normalized.
+
+The generated fixture began with two open tabs, retained the live tab, and
+closed the stale one. At one million active IDs, iterable normalization took
+343.22 ms and peaked at 204 MiB. With canonical membership available,
+reconciliation took 0.21 ms and peaked at 13.8 MiB. At 100 million logical
+IDs it took 0.21 ms and peaked at 14.0 MiB. Both membership runs made two
+lookups and enumerated zero directory entries. This measures reconciliation
+with an existing membership view and excludes building the agent set,
+auto-opening additional chats, transport, and browser rendering.
+
+The fork passed 226 focused unit tests and four Chromium scenarios against
+the verified production bundle.
