@@ -5585,3 +5585,23 @@ continue to use the existing cold read.
 bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project --single-project --warm
 bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page --single-project --warm
 ```
+
+### Rank activity pages before building workspace previews
+
+Workspace previews use a null activity sort value. For a large
+single-key activity page without a text query, the directory now ranks
+the persisted workspace IDs and constructs previews only for the
+returned rows. It still updates the off-page status history and applies
+the same cursor and ID tie-breaker.
+
+On a hydrated project with one million active SQLite records, the
+first 200-row page took 1,943.53 ms before and 703.90 ms after (2.76×
+in a single paired run). The page made 200 per-workspace archive-state
+reads instead of one million, and the prompt timestamp request still
+covered 200 workspaces. Both runs seeded actual SQLite rows and used
+the same lightweight descriptor builder. Sorting still scans the
+candidate IDs and this benchmark has no browser or network activity.
+
+```sh
+bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page --single-project --warm
+```

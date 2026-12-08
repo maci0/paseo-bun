@@ -123,6 +123,7 @@ try {
     if (warm) await registry.listAll();
     if (projectPage) {
       let promptWorkspaceIds = 0;
+      let archiveStateReads = 0;
       let registryReadMs = 0;
       const readWorkspaces = async (read: () => Promise<(typeof template)[]>) => {
         const started = performance.now();
@@ -153,7 +154,10 @@ try {
           list: async () => [projectRecord],
           get: async (id) => (id === projectId ? projectRecord : null),
         },
-        getArchivingAt: () => null,
+        getArchivingAt: () => {
+          archiveStateReads++;
+          return null;
+        },
         listAgentPayloads: async () => [],
         workspaceLastUserMessageTimes: async (ids) => {
           promptWorkspaceIds +=
@@ -203,6 +207,7 @@ try {
           warm,
           resultCount: result.entries.length,
           promptWorkspaceIds,
+          archiveStateReads,
           registryReadMs,
           elapsedMs,
           indexBuildMs,
