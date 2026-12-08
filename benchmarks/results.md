@@ -4062,3 +4062,16 @@ the repeat maximum rose from 86.70 ms to 103.20 ms. One first-open sample
 per build is insufficient to establish a repeatable improvement. Five
 functional Chromium checks passed for project setup, default selection,
 existing worktrees, and keyboard selection and dismissal.
+
+### Empty composer measurement
+
+The web composer skips creating a hidden measurement textarea when its empty
+line and padding fit the minimum input height. The Chromium component test
+verifies the empty mount has no mirror and still measures a 9,000-line edit
+with a bounded prefix. The production blank-line sizing check passed.
+
+Under the 24-workspace launcher profile, first click-to-visible moved from
+85.00 ms to 80.60 ms. The three repeat opens had a 72.10 ms median and
+164.10 ms maximum, versus 81.20 ms and 103.20 ms in the preceding run.
+The source-mapped profiles attributed about 7.4 ms to height measurement in
+both runs, so the avoided DOM setup does not establish a launcher speedup.
