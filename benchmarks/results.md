@@ -4341,3 +4341,19 @@ separate 100,000-layout control changed a focused tab each time and
 measured 159.95 ms before and 159.30 ms after. Caching complete individual
 JSON entries alone regressed at 100,000 layouts, so that experiment was
 dropped.
+
+### Reusing the encoded layout catalog
+
+The write serializer now retains the latest encoded layout catalog and
+reuses it while the catalog identity is unchanged. Metadata and version
+are encoded on each write.
+
+| 100,000 layouts with eight tabs each | Validation and encoding before / after | Including JSON parse before / after |
+| --- | ---: | ---: |
+| Change one sidebar width | 51.944 / 0.107 ms | 202.149 / 115.163 ms |
+| Change one focused tab | 105.685 / 110.093 ms | 250.645 / 214.292 ms |
+
+Both builds reused validated catalogs. Each median covers 20 measured
+writes after four warmups. The focus-write control rebuilt the encoded
+catalog every time. The run peaked at 2.4 GiB within a 3 GiB transient
+unit. Results exclude browser storage I/O and rendering.

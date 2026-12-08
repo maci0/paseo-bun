@@ -10,7 +10,9 @@ machine, and sample sizes when comparing two source pins.
 For the layout persistence benchmark, set `PASEO_BENCH_LAYOUT_METADATA_ONLY=1`
 to update sidebar widths while retaining the workspace layouts.
 `PASEO_BENCH_LAYOUT_PERSISTENCE_COMPARE` accepts an absolute path to a
-second `workspace-layout-storage.ts` for an A/B comparison.
+second `workspace-layout-storage.ts` for an A/B comparison. Set
+`PASEO_BENCH_LAYOUT_PERSISTENCE_BASELINE` to override the checkout used as
+the baseline. The round-trip median includes parsing the produced JSON.
 
 ```sh
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/history.ts
