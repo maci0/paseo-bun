@@ -6342,3 +6342,22 @@ bytes after (2.76× smaller) on the same workload.
 ```sh
 bun benchmarks/directory-suggestion-cache.ts 20 25000 /absolute/path/to/baseline.ts
 ```
+
+## Skipping traversal iterators for file results
+
+The fuzzy search walk yields a file directly. Only directories below the depth
+limit get queued iterators, and sibling rounds still share the scan budget.
+A mixed file and directory fixture verifies the order at adjacent scan limits.
+
+In five paired runs over 100,000 real files with the workspace scan budget,
+median search time fell from 44.49 ms to 39.78 ms (1.12×) on the Bun branch.
+Upstream main measured 70.71 ms to 64.36 ms (1.10×) in a separate run. Each
+measurement checks the ordered top 30 against its baseline.
+
+The wider one-million-file scan improved from 2,297.04 ms to 1,704.79 ms
+(1.35×), with the same ordered top 30.
+
+```sh
+bun benchmarks/directory-suggestions.ts 100000 /absolute/path/to/baseline.ts --workspace
+bun benchmarks/directory-suggestions.ts 1000000 /absolute/path/to/baseline.ts
+```

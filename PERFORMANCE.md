@@ -1,7 +1,7 @@
 # Paseo Bun performance improvements
 
 This table indexes the performance work recorded in [the benchmark results](benchmarks/results.md)
-through 0.20.2-bun.60. Each row uses the baseline and workload in its source
+through 0.20.2-bun.61. Each row uses the baseline and workload in its source
 section. Browser, storage, and synthetic measurements cover different scopes.
 “Baseline only” marks a diagnostic checkpoint and “No paired timing” marks a
 measurement without a comparable before sample. Successful scale checks,
@@ -119,6 +119,9 @@ explicitly and include regressions alongside improvements.
 | Retain the top 30 file suggestions · One million real files, wide scan · Median | 6,291.98 ms | 4,144.25 ms | 1.52× | [Benchmark](benchmarks/results.md#keeping-only-the-top-file-suggestions-during-a-search) | [#12554](https://github.com/getpaseo/paseo/pull/12554) |
 | Search 20 directories with 500,000 total files · Incremental retained heap · Bun | 36,841,254 bytes | 14,045,022 bytes | 2.62× smaller | [Benchmark](benchmarks/results.md#bounding-the-directory-suggestion-cache-by-child-count) | [#12557](https://github.com/getpaseo/paseo/pull/12557) |
 | Search 20 directories with 500,000 total files · Incremental retained heap · Upstream | 52,024,464 bytes | 18,824,928 bytes | 2.76× smaller | [Benchmark](benchmarks/results.md#bounding-the-directory-suggestion-cache-by-child-count) | [#12557](https://github.com/getpaseo/paseo/pull/12557) |
+| Yield file results directly · 100,000 real files, workspace budget · Bun median | 44.49 ms | 39.78 ms | 1.12× | [Benchmark](benchmarks/results.md#skipping-traversal-iterators-for-file-results) | [#12558](https://github.com/getpaseo/paseo/pull/12558) |
+| Yield file results directly · 100,000 real files, workspace budget · Upstream median | 70.71 ms | 64.36 ms | 1.10× | [Benchmark](benchmarks/results.md#skipping-traversal-iterators-for-file-results) | [#12558](https://github.com/getpaseo/paseo/pull/12558) |
+| Yield file results directly · One million real files, wide scan · Bun median | 2,297.04 ms | 1,704.79 ms | 1.35× | [Benchmark](benchmarks/results.md#skipping-traversal-iterators-for-file-results) | [#12558](https://github.com/getpaseo/paseo/pull/12558) |
 | Restore a collapsed Explorer across 100 million logical rows | 377.94 ms · 100 million reads | 0.78 ms · zero reads | 487× | [Benchmark](benchmarks/results.md#skipping-unnecessary-explorer-restore-scans) | [#12545](https://github.com/getpaseo/paseo/pull/12545) |
 | Restore a saved Explorer folder in the first of 100 million logical rows | 694.21 ms · 100 million reads | 0.28 ms · one read | 2,463× | [Benchmark](benchmarks/results.md#skipping-unnecessary-explorer-restore-scans) | [#12545](https://github.com/getpaseo/paseo/pull/12545) |
 | Reveal a file through 15 cached ancestors · Simulated 10 ms per listing | 163.18 ms · 16 requests | 10.93 ms · one request | 14.92× | [Benchmark](benchmarks/results.md#reusing-cached-ancestors-when-revealing-files) | [#12546](https://github.com/getpaseo/paseo/pull/12546) |
