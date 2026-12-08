@@ -782,3 +782,19 @@ baseline. Use `--warm` to load the registry before either timed read.
 bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project --hydrate
 bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project
 ```
+
+Use `--batch` to compare individual and batched reads of the same 10,000
+workspace IDs. The fixture tests both orders and verifies request order
+in each result. Add `--warm` to hydrate the registry before timing.
+
+```sh
+bun benchmarks/workspace-registry-cold-lookups.ts 10000000 --batch
+bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --batch --warm
+```
+
+To isolate project lookup during a targeted workspace descriptor refresh,
+compare a full file-backed project list with a point read.
+
+```sh
+bun benchmarks/workspace-project-lookups.ts 100000
+```

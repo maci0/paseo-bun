@@ -1,7 +1,7 @@
 # Paseo Bun performance improvements
 
 This table indexes the performance work recorded in [the benchmark results](benchmarks/results.md)
-through 0.20.2-bun.32. Each row uses the baseline and workload in its source
+through 0.20.2-bun.33. Each row uses the baseline and workload in its source
 section. Browser, storage, and synthetic measurements cover different scopes.
 “Baseline only” marks a diagnostic checkpoint and “No paired timing” marks a
 measurement without a comparable before sample. Successful scale checks,
@@ -269,9 +269,9 @@ explicitly and include regressions alongside improvements.
 | List ten active workspaces for one project in a cold million-row SQLite registry | 15,732.63 ms · list and filter | 4.024 ms indexed | 3,910× | [Benchmark](benchmarks/results.md#project-scoped-active-workspace-reads) | — |
 | List ten active workspaces for one project in a warm million-row SQLite registry | 193.69 ms · list and filter | 1.106 ms indexed | 175.09× | [Benchmark](benchmarks/results.md#project-scoped-active-workspace-reads) | — |
 | List 100 active workspaces for one project in a cold 10-million-row SQLite registry | No paired timing | 14.75 ms indexed | — | [Benchmark](benchmarks/results.md#project-scoped-active-workspace-reads) | — |
-| Fetch 10,000 workspace IDs from a cold 10-million-row SQLite registry | 2,695.40 ms · individual lookups | 305.83 ms · batched, next revision | 8.81× | [Benchmark](benchmarks/results.md#batched-workspace-id-reads) | — |
-| Fetch 10,000 workspace IDs from a hydrated million-row SQLite registry | 27.37 ms · individual lookups | 20.55 ms · batched, next revision | 1.33× | [Benchmark](benchmarks/results.md#batched-workspace-id-reads) | — |
-| Refresh one workspace descriptor in a 100,000-project file registry | 120.24 ms · full project list | 0.276 ms · targeted lookup, next revision | 435× | [Benchmark](benchmarks/results.md#targeted-workspace-descriptor-project-lookups) | — |
+| Fetch 10,000 workspace IDs from a cold 10-million-row SQLite registry | 2,695.40 ms · individual lookups | 305.83 ms · batched | 8.81× | [Benchmark](benchmarks/results.md#batched-workspace-id-reads) | — |
+| Fetch 10,000 workspace IDs from a hydrated million-row SQLite registry | 27.37 ms · individual lookups | 20.55 ms · batched | 1.33× | [Benchmark](benchmarks/results.md#batched-workspace-id-reads) | — |
+| Refresh one workspace descriptor in a 100,000-project file registry | 120.24 ms · full project list | 0.276 ms · targeted lookup | 435× | [Benchmark](benchmarks/results.md#targeted-workspace-descriptor-project-lookups) | — |
 | List 10 active workspaces among 1 million disk-backed records | 3,816.88 ms with hydration | 0.747 ms indexed | 5,112× | [Benchmark](benchmarks/results.md#cold-active-workspace-lists-and-point-writes) | — |
 | List 100 active workspaces among 10 million disk-backed records | No paired timing | 7.554 ms indexed | — | [Benchmark](benchmarks/results.md#cold-active-workspace-lists-and-point-writes) | — |
 | Read a 100,000-record legacy workspace registry | 174–196 ms | 160 ms | 1.09×–1.23× elapsed range | [Benchmark](benchmarks/results.md#large-workspace-registries) | — |
