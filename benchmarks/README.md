@@ -282,6 +282,10 @@ grouping. Set `PASEO_SIDEBAR_INTERACTION_CACHED_LAYOUTS=1000` to load saved
 layouts for 1,000 additional workspaces. Chrome DevTools can open the CPU
 profile from the Playwright output.
 
+Set `PASEO_SIDEBAR_INTERACTION_PROFILE_ACTION=workspace-switch` to capture
+one CPU profile per workspace switch. The value can be any action name in
+`byAction`. This option replaces whole-run CPU profiling for that run.
+
 The profile reports `seedWorkspacesMs` separately from browser interaction
 timings. Workspace setup uses one connection to the isolated daemon and
 creates each Git fixture without retrieving the full project catalog.
