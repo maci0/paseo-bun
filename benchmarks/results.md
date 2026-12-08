@@ -5719,3 +5719,10 @@ and 15.29 ms on the second. The full requests took 1,285.76 ms and
 request. These are single runs under a 1,200 MiB cap, and the callback
 measures the initial stall only. The scan falls back if a concurrent
 workspace write invalidates its snapshot.
+
+The callback sampler now runs throughout the request. In a separate
+batched run of the same workload, the first callbacks ran after 7.45 ms
+and 9.37 ms, but the largest gaps between successive callbacks were
+694.06 ms and 343.17 ms. Each page sampled 245 callbacks. These single
+runs include garbage collection and scheduling, and the peak gaps do
+not identify a code phase on their own.

@@ -282,16 +282,15 @@ try {
       const heap = process.argv.includes("--retained-heap") ? await import("bun:jsc") : undefined;
       if (heap) Bun.gc(true);
       const heapBefore = heap?.heapStats().heapSize;
-      const started = performance.now();
-      const firstCallback = measureQueuedCallback(started);
-      const result = await directory.listFetchEntries({
-        type: "fetch_workspaces_request",
-        requestId: "project-page",
-        filter: { projectId },
-        page: { limit: 200 },
-      });
-      const elapsedMs = performance.now() - started;
-      const queuedCallbackMs = await firstCallback;
+      const { result, elapsedMs, queuedCallbackMs, maxCallbackGapMs, callbackSamples } =
+        await measurePage(() =>
+          directory.listFetchEntries({
+            type: "fetch_workspaces_request",
+            requestId: "project-page",
+            filter: { projectId },
+            page: { limit: 200 },
+          }),
+        );
       assert.equal(result.entries.length, Math.min(200, matching));
       assert.equal(result.pageInfo.hasMore, matching > 200);
       if (expectedIds)
@@ -330,6 +329,8 @@ try {
               : undefined,
           registryReadMs,
           queuedCallbackMs,
+          maxCallbackGapMs,
+          callbackSamples,
           elapsedMs,
           indexBuildMs,
           rssBytes: process.memoryUsage.rss(),
@@ -343,15 +344,14 @@ try {
         hydratedRecords = 0;
         promptWorkspaceIds = 0;
         archiveStateReads = 0;
-        const started = performance.now();
-        const secondCallback = measureQueuedCallback(started);
-        const second = await directory.listFetchEntries({
-          type: "fetch_workspaces_request",
-          requestId: "project-page-2",
-          filter: { projectId },
-          page: { limit: 200, cursor },
-        });
-        const elapsedMs = performance.now() - started;
+        const { result: second, ...timing } = await measurePage(() =>
+          directory.listFetchEntries({
+            type: "fetch_workspaces_request",
+            requestId: "project-page-2",
+            filter: { projectId },
+            page: { limit: 200, cursor },
+          }),
+        );
         assert.equal(second.entries.length, Math.min(200, matching - 200));
         assert.equal(second.pageInfo.prevCursor, cursor);
         assert.equal(second.pageInfo.hasMore, matching > 400);
@@ -372,8 +372,7 @@ try {
             hydratedRecords,
             promptWorkspaceIds,
             archiveStateReads,
-            queuedCallbackMs: await secondCallback,
-            elapsedMs,
+            ...timing,
             registryReadMs,
             rssBytes: process.memoryUsage.rss(),
           }),
@@ -465,8 +464,34 @@ try {
   await rm(home, { recursive: true, force: true });
 }
 
-function measureQueuedCallback(started: number): Promise<number> {
-  return new Promise((resolve) => setImmediate(() => resolve(performance.now() - started)));
+async function measurePage<T>(read: () => Promise<T>) {
+  const started = performance.now();
+  let previous = started;
+  let finished = false;
+  let queuedCallbackMs = 0;
+  let maxCallbackGapMs = 0;
+  let callbackSamples = 0;
+  const sampled = new Promise<void>((resolve) => {
+    const sample = () => {
+      const now = performance.now();
+      const gap = now - previous;
+      if (callbackSamples++ === 0) queuedCallbackMs = gap;
+      maxCallbackGapMs = Math.max(maxCallbackGapMs, gap);
+      previous = now;
+      if (finished) resolve();
+      else setImmediate(sample);
+    };
+    setImmediate(sample);
+  });
+  try {
+    const result = await read();
+    const elapsedMs = performance.now() - started;
+    finished = true;
+    await sampled;
+    return { result, elapsedMs, queuedCallbackMs, maxCallbackGapMs, callbackSamples };
+  } finally {
+    finished = true;
+  }
 }
 
 function measureProjectionWrites(indexes: string, database: ReturnType<typeof open>) {
