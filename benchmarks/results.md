@@ -4169,3 +4169,33 @@ These are single-run samples, including the label catalog's compound
 transaction and workspace persistence. Both full workload processes used
 2.3 GiB peak cgroup memory while importing and reopening the catalog. The
 100M timing above still describes the synthetic planner fixture.
+
+### Collapsed sidebar visibility with a populated backend
+
+`bun benchmarks/collapsed-sidebar-visibility.ts 1000000 10` renders the
+same visibility hook used by the pinned, project, and status groups.
+Ten collapsed renders fell from 38.07 ms and 9,999,930 status reads to
+3.56 ms and zero status reads. With 100M repeated entries, ten collapsed
+renders took 4.39 ms and still read no statuses. The benchmark also opens
+the group and checks the seven-row limit. Opening the group still scans
+its entries to retain workspaces with active statuses.
+
+The production Chromium status-grouped scenario used 160 Git workspaces
+served by an isolated daemon, eight chats, and 2,000 saved layouts for
+that host. Each run recorded 472 trusted events with next-frame callbacks
+across 166 event-and-target groups.
+
+| Action | Samples per build | Before median / max | After median / max |
+| --- | ---: | ---: | ---: |
+| Pointer enters workspace row | 12 | 3.25 / 4.37 ms | 2.24 / 6.32 ms |
+| Pointer enters chat tab | 12 | 5.94 / 9.66 ms | 4.53 / 9.06 ms |
+| Open workspace menu | 4 | 13.70 / 27.92 ms | 11.03 / 24.65 ms |
+| Switch chat | 4 | 38.88 / 51.43 ms | 39.52 / 49.63 ms |
+| Switch workspace | 4 | 74.25 / 84.88 ms | 56.42 / 107.45 ms |
+| Open cached history | 3 | 44.81 / 45.43 ms | 36.70 / 41.24 ms |
+| Reopen settings | 3 | 51.61 / 58.11 ms | 44.44 / 46.15 ms |
+| Reopen global workspace launcher | 3 | 81.17 / 110.78 ms | 56.10 / 62.70 ms |
+
+These are renderer task-time samples from one run per build. They include
+background activity and do not establish an end-to-end speedup for each
+action. The workspace-switch maximum regressed in this sample.
