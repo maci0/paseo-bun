@@ -5357,3 +5357,36 @@ workspaces in 38.77 ms with 58.3 MiB process RSS. The additive index took
 bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page --hydrate
 bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page
 ```
+
+### Terminal inventory during scoped workspace refreshes
+
+Workspace descriptor refreshes now pass the requested workspace IDs to
+the terminal inventory. Indexed terminal managers enumerate each
+requested workspace's owned terminals and read activity only from those
+terminals. The same-directory regression test verifies that a terminal
+updates only its owning workspace and that no unscoped terminal listing
+occurs during the update.
+
+The synthetic terminal inventory fixture measures the indexed selection
+used by this path. Across 100 lookups in a million-terminal inventory,
+scanning the array took 919.53 ms and the terminal ownership index took
+1.784 ms (515×). These are single runs. Terminals are records without PTYs.
+The timer excludes index creation, worker routing, and descriptor assembly.
+
+```sh
+bun benchmarks/terminal-inventory.ts 1000000 --owned-baseline 100
+bun benchmarks/terminal-inventory.ts 1000000 --owned 100
+```
+
+### Workspace response logging and subscription bootstrap
+
+The workspace response log records entry and empty-project counts.
+Previously it constructed one diagnostic object per returned entry,
+plus status and project summaries, before calling the logger.
+
+The bootstrap snapshot is built only when updates arrive during setup,
+and records status metadata only for pending upserts. For a response of
+`N` entries with no buffered updates, the diagnostic rows and bootstrap
+timestamp records both go from `N` to zero. These counts follow from the
+code paths. There is no paired timing. Focused tests passed for pending
+update ordering, independent WebSocket subscriptions, and list replies.
