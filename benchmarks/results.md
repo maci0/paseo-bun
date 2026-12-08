@@ -5289,6 +5289,7 @@ workspaces in request order.
 | Registry rows | Requested IDs | Individual lookups | Batched lookup | Speedup |
 | ---: | ---: | ---: | ---: | ---: |
 | 10,000,000 | 10,000 | 2,695.40 ms | 305.83 ms | 8.81× |
+| 100,000,000 · warmed filesystem pages | 10,000 | 111.21 ms | 77.78 ms | 1.43× |
 | 1,000,000 · hydrated | 10,000 | 27.37 ms | 20.55 ms | 1.33× |
 
 This first comparison ran individual lookups before the batch, so
@@ -5305,6 +5306,15 @@ bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --batch --warm
 
 The hydrated figures are medians of two samples per strategy, measured
 in both orders. Loading the registry is outside this timer.
+
+At 100 million persisted rows, the fixture occupied 58.19 GB and seeded
+in 926.84 s under a 2 GiB cap with swap disabled. The four timings in
+execution order were 1,940.56 ms individual, 76.73 ms batched, 77.78 ms
+batched, and 111.21 ms individual. The first read touched filesystem
+pages before the other three. The table uses the last two samples, both
+with a fresh registry and filesystem pages already touched by the first
+pair. Process RSS after the second batch was 90.1 MiB. All four reads
+verified that the returned IDs matched the request in order.
 
 ### Targeted workspace descriptor project lookups
 
