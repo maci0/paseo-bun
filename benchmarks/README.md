@@ -798,3 +798,11 @@ compare a full file-backed project list with a point read.
 ```sh
 bun benchmarks/workspace-project-lookups.ts 100000
 ```
+
+Use `--project-page` to run the directory pager over the same active
+SQLite project fixture. Add `--hydrate` to exercise the full-list fallback.
+
+```sh
+bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page --hydrate
+bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page
+```

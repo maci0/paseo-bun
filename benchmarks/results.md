@@ -5327,3 +5327,30 @@ Each number is the median of 31 trials, alternating the execution order.
 ```sh
 bun benchmarks/workspace-project-lookups.ts 100000
 ```
+
+### Project-filtered workspace pages
+
+The daemon now uses the active-workspace project index to select records
+for a page with an explicit project filter. It also reads the requested
+project directly. The same page logic applies the visibility rules,
+sorting and cursor to those records.
+
+The first-page fixture selects ten workspaces from a cold SQLite
+registry with one million active rows across 100,000 project IDs. It
+exercises the production directory pager and registry with a small
+descriptor builder and no Git, agent, or network activity. Both runs
+returned exactly ten rows from the selected project. Fixture seeding
+and index migration are outside the timer.
+
+| Strategy | Time | Process RSS after the page |
+| --- | ---: | ---: |
+| Load all active workspaces and filter | 6,322.17 ms | 891.3 MiB |
+| Select the project using the SQLite index | 5.713 ms | 58.4 MiB |
+
+The indexed page took 1,107× less time in this single paired comparison.
+The fixture completed under a 3 GiB unit memory cap with swap disabled.
+
+```sh
+bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page --hydrate
+bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page
+```

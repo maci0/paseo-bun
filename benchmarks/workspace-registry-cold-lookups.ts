@@ -4,7 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import pino from "../paseo/node_modules/pino/pino.js";
 import { openDaemonDatabase } from "../paseo/packages/server/src/server/database";
+import { WorkspaceDirectory } from "../paseo/packages/server/src/server/workspace-directory";
 import {
+  createPersistedProjectRecord,
   createPersistedWorkspaceRecord,
   FileBackedWorkspaceRegistry,
 } from "../paseo/packages/server/src/server/workspace-registry";
@@ -13,7 +15,8 @@ import { workspaceRegistrySchema } from "../paseo/packages/server/src/server/wor
 const count = Number(process.argv[2] ?? 1_000_000);
 const hydrate = process.argv.includes("--hydrate");
 const active = process.argv.includes("--active");
-const project = process.argv.includes("--project");
+const projectPage = process.argv.includes("--project-page");
+const project = projectPage || process.argv.includes("--project");
 const batch = process.argv.includes("--batch");
 const warm = process.argv.includes("--warm");
 const activeStride = 100_000;
@@ -118,24 +121,93 @@ try {
     });
     const projectId = "project-0";
     if (warm) await registry.listAll();
-    const started = performance.now();
-    const listed = hydrate
-      ? (await registry.listActive()).filter((record) => record.projectId === projectId)
-      : await registry.listActiveForProject(projectId);
-    const elapsedMs = performance.now() - started;
-    assert.equal(listed.length, Math.ceil(count / activeStride));
-    assert.equal(listed[0]?.workspaceId, "workspace-0");
-    console.log(
-      JSON.stringify({
-        action: "project",
-        count,
-        hydrate,
-        warm,
-        elapsedMs,
-        indexBuildMs,
-        rssBytes: process.memoryUsage.rss(),
-      }),
-    );
+    if (projectPage) {
+      const projectRecord = createPersistedProjectRecord({
+        projectId,
+        rootPath: "/workspace",
+        kind: "non_git",
+        displayName: "Project",
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      });
+      const directory = new WorkspaceDirectory({
+        logger,
+        workspaceRegistry: hydrate
+          ? { listActive: () => registry.listActive(), get: (id) => registry.get(id) }
+          : registry,
+        projectRegistry: {
+          list: async () => [projectRecord],
+          get: async (id) => (id === projectId ? projectRecord : null),
+        },
+        getArchivingAt: () => null,
+        listAgentPayloads: async () => [],
+        workspaceLastUserMessageTimes: async () => new Map(),
+        listProviderSubagentActivity: async () => [],
+        listTerminalActivityContributions: async () => [],
+        isProviderVisibleToClient: () => true,
+        workspacePagePreview: true,
+        resolveWorkspaceName: (row) => row.displayName,
+        buildWorkspaceDescriptor: async ({ workspace }) => ({
+          id: workspace.workspaceId,
+          projectId,
+          projectDisplayName: projectRecord.displayName,
+          projectRootPath: projectRecord.rootPath,
+          projectKind: "non_git",
+          workspaceKind: workspace.kind,
+          workspaceDirectory: workspace.cwd,
+          name: workspace.displayName,
+          status: "done",
+          activityAt: null,
+          diffStat: null,
+          scripts: [],
+          gitRuntime: null,
+          githubRuntime: null,
+        }),
+      });
+      const started = performance.now();
+      const result = await directory.listFetchEntries({
+        type: "fetch_workspaces_request",
+        requestId: "project-page",
+        filter: { projectId },
+        page: { limit: 200 },
+      });
+      const elapsedMs = performance.now() - started;
+      assert.equal(result.entries.length, Math.min(200, Math.ceil(count / activeStride)));
+      assert.equal(result.pageInfo.hasMore, Math.ceil(count / activeStride) > 200);
+      assert(result.entries.every((entry) => entry.projectId === projectId));
+      assert.deepEqual(result.emptyProjects, []);
+      console.log(
+        JSON.stringify({
+          action: "project-page",
+          count,
+          hydrate,
+          warm,
+          resultCount: result.entries.length,
+          elapsedMs,
+          indexBuildMs,
+          rssBytes: process.memoryUsage.rss(),
+        }),
+      );
+    } else {
+      const started = performance.now();
+      const listed = hydrate
+        ? (await registry.listActive()).filter((record) => record.projectId === projectId)
+        : await registry.listActiveForProject(projectId);
+      const elapsedMs = performance.now() - started;
+      assert.equal(listed.length, Math.ceil(count / activeStride));
+      assert.equal(listed[0]?.workspaceId, "workspace-0");
+      console.log(
+        JSON.stringify({
+          action: "project",
+          count,
+          hydrate,
+          warm,
+          elapsedMs,
+          indexBuildMs,
+          rssBytes: process.memoryUsage.rss(),
+        }),
+      );
+    }
   }
   if (batch) {
     const requested = Math.min(count, 10_000);
