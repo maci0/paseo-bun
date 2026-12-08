@@ -6089,3 +6089,22 @@ PASEO_BENCH_EXPLORER_REFRESH_BASELINE=/absolute/path/to/baseline.ts \\
   bun benchmarks/explorer-refresh-cache.ts 1000000
 bun benchmarks/explorer-refresh-cache.ts 100000000 --logical
 ```
+
+## Batching Explorer refresh replies
+
+The Explorer refreshes the root immediately while a separate batch refreshes
+expanded child directories. The batch issues at most eight requests at a time
+and merges successful replies into the cache in one state update. A newer
+refresh stops queued requests from the older generation. A newer individual
+listing takes precedence over a reply held by the batch.
+
+In a Bun fixture refreshing 10,000 expanded folders with immediately resolving
+mock replies, the child refresh went from 20,000 state updates to one.
+Processing time fell from 845.15 ms to 3.99 ms (211.76×). This measures reply
+handling and state copying. It excludes the separate root request, daemon
+and network time, and rendering. Child listings become visible when their
+batch settles.
+
+```sh
+bun benchmarks/explorer-refresh-cache.ts 10001 --batch
+```

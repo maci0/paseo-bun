@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
-import { invalidateExplorerDirectoryListings } from "../paseo/packages/app/src/file-explorer/directory-listings.ts";
+import {
+  invalidateExplorerDirectoryListings,
+  loadExplorerDirectory,
+  reloadExplorerDirectoryBatch,
+} from "../paseo/packages/app/src/file-explorer/directory-listings.ts";
 import type {
   AgentFileExplorerState,
   ExplorerDirectory,
@@ -51,6 +55,48 @@ const initial: AgentFileExplorerState = {
   pendingRequest: null,
   lastError: null,
 };
+if (process.argv.includes("--batch")) {
+  const paths = Array.from(directories.keys()).filter((path) => path !== ".");
+  for (const batched of [false, true]) {
+    let state = initial;
+    let updates = 0;
+    const updateState = (update: (previous: AgentFileExplorerState) => AgentFileExplorerState) => {
+      updates++;
+      state = update(state);
+      return state;
+    };
+    const listDirectory = async (path: string) => ({ path, entries: [] });
+    const fallbackError = "Directory listing failed";
+    const started = performance.now();
+    if (batched) {
+      await reloadExplorerDirectoryBatch({
+        paths,
+        getState: () => state,
+        updateState,
+        listDirectory,
+        fallbackError,
+      });
+    } else {
+      await Promise.all(
+        paths.map((path) =>
+          loadExplorerDirectory({
+            path,
+            updateState,
+            listDirectory: () => listDirectory(path),
+            fallbackError,
+            options: { recordHistory: false, setCurrentPath: false },
+          }),
+        ),
+      );
+    }
+    const elapsedMs = performance.now() - started;
+    assert.equal(updates, batched ? 1 : paths.length * 2);
+    assert.equal(state.directories.size, count);
+    assert(state.directories.get(paths.at(-1)!) !== initial.directories.get(paths.at(-1)!));
+    console.log(JSON.stringify({ count, batched, updates, elapsedMs }));
+  }
+  process.exit(0);
+}
 const variants: [string, typeof invalidateExplorerDirectoryListings][] = baseline
   ? [
       ["baseline", (await import(baseline)).invalidateExplorerDirectoryListings],
