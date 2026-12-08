@@ -4000,3 +4000,9 @@ operations can skip a repeated lookup. In the 100M
 `--removed-parent-link` case, the first close fell from 316.12 ms to
 46.98 ms. Ten closes fell from 3202.56 ms to 47.39 ms. The first uncached
 miss still scans the list. Peak memory was 1.5 GiB in both runs.
+
+A production Expo web export of fork commit `a76159381` passed five Chromium
+checks covering draft close confirmation, side-by-side split resize and close,
+stacked splits, keyboard tab navigation, and middle-click close with terminal
+focus. The one-worker run used a disposable daemon and a static bundle server.
+It took 18.9 seconds with a 3.5 GiB peak. These were functional checks.
