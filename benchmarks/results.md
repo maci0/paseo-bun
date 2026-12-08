@@ -4831,3 +4831,24 @@ With the same candidate, doubling both backend axes to 256 workspaces and
 512 chats while retaining 10,000 saved layouts reached the isolated unit's
 3 GiB memory cap during reload. The live daemon recorded zero restarts.
 This run produced no interaction latency measurements.
+
+### Browser tab label measurement
+
+At 128 workspaces, 512 chats, and 10,000 saved layouts, the previous bundle
+also hit the isolated 3 GiB limit. During reload, sampled Chromium renderer
+RSS grew from about 480 MiB to 1.57 GiB while fixture daemon RSS remained
+near 600 MiB. RSS is sampled process memory and includes shared pages.
+The live daemon was outside the test unit.
+
+`node benchmarks/tab-label-collections.ts 512 25` and
+`node benchmarks/tab-label-collections.ts 10000 5` model a cold batch of
+label updates in the tab rail. The synthetic V8 median for 512 labels
+changed from 3.08 ms with one copy per label to 0.038 ms with one batch.
+At 10,000 labels it changed from 1,687.48 ms to 0.645 ms. These samples
+isolate map updates and exclude DOM measurement and rendering.
+
+React Native Web schedules a timer per layout callback and computes
+ancestor offsets. The tab rail now reads only the required border-box
+width using a shared ResizeObserver and publishes the measurements in a
+single map update per batch. The microtask batch alone, still behind React
+Native Web's per-label timers, also hit the 3 GiB limit at 512 chats.
