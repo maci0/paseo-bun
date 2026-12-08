@@ -6126,3 +6126,22 @@ client reply handling and exclude filesystem work and rendering.
 PASEO_BENCH_EXPLORER_REFRESH_BASELINE=/absolute/path/to/baseline.ts \\
   bun benchmarks/explorer-refresh-cache.ts 2 --staggered
 ```
+
+## Indexing cached Explorer rows for the virtual list
+
+The Explorer indexes contiguous ranges of cached directory rows. Expanding
+a folder changes the ranges that describe the visible tree, and the virtual
+list retrieves rows by index. The list also computes create and rename rows
+on demand.
+
+In a paired Bun test with one million generated files and one expanded
+folder, median warm tree construction fell from 28.90 ms to 2.68 µs across
+six alternating expand and collapse calls (about 10,780×). Both variants
+returned the same row counts and checked positions. Cold construction took 748 ms
+before and 649 ms after. The test times tree construction and includes
+sorting on the cold path. It excludes daemon requests and browser rendering.
+
+```sh
+PASEO_BENCH_FILE_EXPLORER_BASELINE=/absolute/path/to/baseline.ts \\
+  bun benchmarks/file-explorer-expansion.ts 1000000 name
+```

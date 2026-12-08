@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { setTimeout } from "node:timers/promises";
 import {
-  flattenExplorerTree,
+  indexExplorerTree,
+  type ExplorerTreeRow,
   revealExplorerEntry,
   restoreExpandedDirectories,
 } from "../paseo/packages/app/src/file-explorer/tree.ts";
@@ -144,15 +145,19 @@ if (process.argv.includes("--reveal")) {
   }
   process.exit(0);
 }
-const variants: [string, typeof flattenExplorerTree][] = previous
+type BuildRows = (input: Parameters<typeof indexExplorerTree>[0]) => {
+  length: number;
+  at(index: number): ExplorerTreeRow | undefined;
+};
+const variants: [string, BuildRows][] = previous
   ? [
       ["baseline", (await import(previous)).flattenExplorerTree],
-      ["candidate", flattenExplorerTree],
+      ["candidate", indexExplorerTree],
     ]
-  : [["candidate", flattenExplorerTree]];
+  : [["candidate", indexExplorerTree]];
 
 for (const [variant, flatten] of variants) {
-  let reference: ReturnType<typeof flatten>[number] | undefined;
+  let reference: ExplorerTreeRow | undefined;
   const samples = Array.from({ length: 7 }, (_, index) => {
     const expanded = index % 2 === 1;
     const started = performance.now();
@@ -164,10 +169,10 @@ for (const [variant, flatten] of variants) {
     });
     const ms = performance.now() - started;
     assert.equal(rows.length, count + (expanded ? 2 : 1));
-    assert.equal(rows[0]?.entry, directory);
-    if (expanded) assert.equal(rows[1]?.entry.path, "src/child");
-    if (variant === "candidate" && reference) assert.equal(rows[0], reference);
-    reference = rows[0];
+    assert.equal(rows.at(0)?.entry, directory);
+    if (expanded) assert.equal(rows.at(1)?.entry.path, "src/child");
+    if (variant === "candidate" && reference) assert.equal(rows.at(0), reference);
+    reference = rows.at(0);
     return ms;
   });
   const sorted = samples.slice(1).sort((left, right) => left - right);
