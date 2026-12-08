@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import {
   buildWorkspaceSwitcherCandidates,
+  indexWorkspaceSwitcherCandidates,
+  selectWorkspaceSwitcherCandidates,
   type SwitcherWorkspaceCandidate,
 } from "../paseo/packages/app/src/workspace-switcher/internal/candidates.ts";
 
@@ -37,4 +39,17 @@ for (const full of [true, false, false, true]) {
   const elapsedMs = performance.now() - started;
   assert.deepEqual(result, expected);
   console.log(JSON.stringify({ count, full, elapsedMs }));
+}
+
+const mru = availableWorkspaces.slice(-5);
+const warmInput = { ...input, mru };
+const index = indexWorkspaceSwitcherCandidates(availableWorkspaces);
+for (const reuse of [false, true, true, false]) {
+  const start = performance.now();
+  const result = reuse
+    ? selectWorkspaceSwitcherCandidates(warmInput, index)
+    : buildWorkspaceSwitcherCandidates(warmInput);
+  const elapsedMs = performance.now() - start;
+  assert.deepEqual(result, mru);
+  console.log(JSON.stringify({ count, reuse, elapsedMs }));
 }

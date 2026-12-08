@@ -6997,3 +6997,14 @@ Median summary assembly over three runs went from 381.37 to 77.90 ms
 This measures the project model shared by the workspace switcher and
 project hook. Browser rendering and live workspace data are outside
 this fixture.
+
+## Reusing the workspace switcher index
+
+Run `bun benchmarks/workspace-switcher-candidates.ts 1000000`. The warm
+case verifies five eligible recent visits against one million prepared
+candidates. Two alternating samples averaged 287.98 ms when rebuilding
+the candidate index and 0.0125 ms when reusing it (about 23,000×). The
+ratio describes the selection microbenchmark. It excludes the host
+snapshot check and browser rendering. A changed workspace or project
+map rebuilds the index. A request that still needs activity backfill can
+scan the eligible candidates.
