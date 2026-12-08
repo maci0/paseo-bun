@@ -6928,3 +6928,22 @@ to 2,361.75 ms. A five-million-ID run with `--batched-only` finished in
 memory. These timings cover daemon bookkeeping with mock watch adapters.
 Real filesystem registration and large numbers of distinct checkouts
 are outside the measured workload.
+
+## Reading cold workspace observation records in SQLite batches
+
+Run `bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --observation`.
+The fixture reads one million active rows from a real SQLite registry. The
+old path decodes and validates full workspace records. The new path reads
+the observer fields in 8,192-row pages and yields between pages.
+
+Across two runs per variant, mean read time fell from 4,435.04 ms to
+1,889.12 ms (2.35×). The worst gap in a 10 ms timer fell from 4,926.97 ms
+to 73.87 ms. Both paths returned the full ordered candidate count.
+This benchmark excludes ranking and filesystem watch registration. A
+concurrent registry change invalidates the paged snapshot and triggers the
+existing full-record fallback.
+
+An optimized-only run with ten million active rows read the projected
+records in 62,840.29 ms and had a longest timer gap of 946.61 ms. The
+isolated unit peaked at 4.5 GiB of memory and 695.8 MiB of swap. Retaining
+the full projected list still incurs substantial memory pressure.

@@ -16,6 +16,7 @@ import { workspaceRegistrySchema } from "../paseo/packages/server/src/server/wor
 const count = Number(process.argv[2] ?? 1_000_000);
 const hydrate = process.argv.includes("--hydrate");
 const active = process.argv.includes("--active");
+const observation = process.argv.includes("--observation");
 const backgroundProject = process.argv.includes("--background-project");
 const emptyProject = process.argv.includes("--empty-project");
 const indexedOnly = process.argv.includes("--indexed-only");
@@ -27,6 +28,7 @@ const compareProjection =
   compareProjectionWrites ||
   process.argv.includes("--compare-projection-index");
 const project =
+  observation ||
   backgroundProject ||
   emptyProject ||
   projectPage ||
@@ -135,6 +137,35 @@ try {
       }),
     );
   }
+  if (observation) {
+    database = open();
+    const registry = new FileBackedWorkspaceRegistry(join(home, "workspaces.json"), logger, {
+      database,
+    });
+    for (const projected of indexedOnly ? [true] : [false, true, true, false]) {
+      const started = performance.now();
+      let lastTick = started;
+      let maxGapMs = 0;
+      let ticks = 0;
+      const tick = () => {
+        const now = performance.now();
+        maxGapMs = Math.max(maxGapMs, now - lastTick);
+        lastTick = now;
+        ticks++;
+      };
+      const heartbeat = setInterval(tick, 10);
+      const records = projected
+        ? await registry.listColdObservationRecords()
+        : await registry.listActive();
+      const elapsedMs = performance.now() - started;
+      tick();
+      clearInterval(heartbeat);
+      assert.equal(records?.length, count);
+      assert.equal(records?.[0]?.workspaceId, "workspace-0");
+      assert.equal(records?.at(-1)?.workspaceId, `workspace-${count - 1}`);
+      console.log(JSON.stringify({ count, projected, elapsedMs, maxGapMs, ticks }));
+    }
+  }
   if (backgroundProject) {
     for (const visibleIndex of [false, true, true]) {
       const migrationStarted = performance.now();
@@ -224,7 +255,7 @@ try {
       }),
     );
   }
-  if (project && !emptyProject && !backgroundProject) {
+  if (project && !emptyProject && !backgroundProject && !observation) {
     const migrationStarted = performance.now();
     database = open();
     const indexBuildMs = performance.now() - migrationStarted;
