@@ -5711,3 +5711,11 @@ yield. Ranking already yields between batches, while the synchronous SQLite
 projection occupies almost all of the initial delay. The process RSS after
 the second page was 881.0 MiB and the memory-capped unit peaked at 1.1 GiB
 with swap disabled.
+
+With 8,192-row keyset batches and a yield between batches, the same
+fixture serviced the queued callbacks in 7.14 ms on the first request
+and 15.29 ms on the second. The full requests took 1,285.76 ms and
+1,198.66 ms. Both variants still projected one million candidates per
+request. These are single runs under a 1,200 MiB cap, and the callback
+measures the initial stall only. The scan falls back if a concurrent
+workspace write invalidates its snapshot.

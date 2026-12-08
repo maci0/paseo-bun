@@ -229,9 +229,9 @@ try {
             : (id) => readWorkspaces(() => registry.listActiveForProject(id)),
           listColdProjectActivity: hydrate
             ? undefined
-            : (id, limit) => {
+            : async (id, limit) => {
                 const started = performance.now();
-                const records = registry.listColdProjectActivity?.(id, limit) ?? null;
+                const records = await registry.listColdProjectActivity(id, limit);
                 registryReadMs += performance.now() - started;
                 projectedRecords += records?.length ?? 0;
                 return records;
