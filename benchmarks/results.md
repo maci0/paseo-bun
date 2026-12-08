@@ -6670,3 +6670,15 @@ Across four samples, the baseline copy averaged 1,361.32 ms at 10 million
 workspaces and 129.29 ms at one million. The average equality check was under
 one microsecond at both sizes. This measures the update decision and catalog
 copy in Bun. Actual path changes still copy the catalog.
+
+## Updating one panel path bucket
+
+Run `bun benchmarks/panel-path-update.ts 10000000 --changed`. A changed path
+array for one workspace now replaces its bucket and two small maps. The
+remaining workspaces keep their existing bucket references.
+
+Across four samples at ten million workspaces, the mean update fell from
+1,737.26 ms for the flat clone to 0.034 ms for the bucketed update (about
+51,100×). The benchmark excludes initial bucket construction and snapshot
+serialization. The disk format remains flat, so a changed catalog is still
+materialized for a save. On web this happens when the deferred write flushes.
