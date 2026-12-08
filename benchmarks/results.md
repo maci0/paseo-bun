@@ -3596,8 +3596,8 @@ use the next eligible prompt in their workspace.
 
 With 100,000 catalog records and one matching workspace, the median of five
 profiled prompt lookups across one million requested IDs fell from 6,522.61
-ms to 0.0112 ms. The candidate took 0.0163 ms with ten million requested
-IDs in a separate run. Those figures exclude construction of the request
+ms to 0.0112 ms. Across ten million IDs, the paired median fell from
+70.19 s to 0.0089 ms. These figures exclude construction of the request
 set and catalog fixture.
 
 ```sh
@@ -3625,7 +3625,14 @@ bun benchmarks/agent-catalog.ts 100000 --mostly-archived \
   --sparse-workspace-request=10000000 --sparse-prompt-request --loaded-sparse-workspaces
 ```
 
-### Archived search over 100 million persisted records
+The portable loaded-index change was also measured on upstream Node with
+ten million requested IDs, two indexed workspaces, and one match.
+Conversation lookup took 657.09 ms before and 0.0095 ms after. Prompt
+recency took 141.43 ms before and 0.0056 ms after. The conversation
+baseline copies the input Set.
+[Upstream PR #12477](https://github.com/getpaseo/paseo/pull/12477).
+
+## Archived search over 100 million persisted records
 
 The complete Bun run against a disposable, mostly archived catalog passed
 under a 1 GiB cgroup limit. Import and close took 50 min 18 s. Reopening
@@ -3638,9 +3645,23 @@ scale.
 bun benchmarks/agent-catalog.ts 100000000 --mostly-archived --archived-search
 ```
 
-The portable loaded-index change was also measured on upstream Node with
-ten million requested IDs, two indexed workspaces, and one match.
-Conversation lookup took 657.09 ms before and 0.0095 ms after. Prompt
-recency took 141.43 ms before and 0.0056 ms after. The conversation
-baseline copies the input Set.
-[Upstream PR #12477](https://github.com/getpaseo/paseo/pull/12477).
+## Pruning untitled records from archived History search
+
+History search can match a workspace name, project name, or branch without
+a conversation title. For catalogs with few titled records and at most 64
+workspace IDs, the server checks those placement fields first. If none can
+match, it visits only rows in the partial title index. Other searches keep
+the existing path. A catalog write invalidates the preflight.
+
+For a mostly archived catalog with one million conversations and one title
+match, streamed search took 3,925 ms when it visited untitled rows and
+3.37 ms with pruning. Both runs used the same schema and returned the same
+record. In an upgrade run, reopening a previously seeded
+one-million-record catalog, including index creation, took 246.93 ms. That run read one
+candidate and found it in 4.05 ms.
+
+```sh
+bun benchmarks/agent-catalog.ts 1000000 --mostly-archived --archived-search --scan-untitled
+bun benchmarks/agent-catalog.ts 1000000 --mostly-archived --archived-search
+bun benchmarks/agent-catalog.ts 1000000 --mostly-archived --archived-search --title-index-migration
+```

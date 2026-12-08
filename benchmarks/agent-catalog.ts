@@ -35,6 +35,7 @@ if (!Number.isSafeInteger(count) || count < 1) throw new Error("Expected a posit
 const mostlyArchived = process.argv.includes("--mostly-archived");
 const providerHandles = process.argv.includes("--provider-handles");
 const historyMigration = process.argv.includes("--history-migration");
+const titleIndexMigration = process.argv.includes("--title-index-migration");
 const scanHistoryTies = process.argv.includes("--scan-history-ties");
 const historyTies = process.argv.includes("--history-ties");
 const historyIndex = historyTies || process.argv.includes("--history-index");
@@ -43,6 +44,7 @@ const fixtureId = (index: number) =>
 const archivedPage = process.argv.includes("--archived-page");
 const archivedSearch = process.argv.includes("--archived-search");
 const searchBaseline = process.argv.includes("--search-baseline");
+const scanUntitled = process.argv.includes("--scan-untitled");
 const archivedListing = process.argv.includes("--archived-listing");
 const importList = process.argv.includes("--import-list");
 const mixedImportProviders = process.argv.includes("--mixed-import-providers");
@@ -74,16 +76,11 @@ if (sparseSecondMatch && sparseWorkspaceCount < 2) {
   throw new Error("A second match requires at least two requested workspaces");
 }
 const logger = pino({ level: "silent" });
-const open = (directory: string, beforeHistoryIndex = false) =>
+const open = (directory: string, migrations = agentCatalogSchema.migrations) =>
   openDaemonDatabase({
     path: join(directory, "paseo.db"),
     logger,
-    modules: [
-      timelineSchema,
-      beforeHistoryIndex
-        ? { ...agentCatalogSchema, migrations: agentCatalogSchema.migrations.slice(0, -1) }
-        : agentCatalogSchema,
-    ],
+    modules: [timelineSchema, { ...agentCatalogSchema, migrations }],
   });
 
 function* fixture(): Iterable<StoredAgentRecord> {
@@ -129,12 +126,21 @@ async function reopen(directory: string) {
     await storage.initialize();
     if (archivedSearch || archivedPage) {
       let indexedRows = 0;
+      let unrankedRows = 0;
       const readBatch = catalog.readHistoryBatch.bind(catalog);
       catalog.readHistoryBatch = (...args) => {
         const rows = readBatch(...args);
         indexedRows += rows.length;
         return rows;
       };
+      for (const method of ["readBatch", "readTitledBatch"] as const) {
+        const read = catalog[method].bind(catalog);
+        catalog[method] = (...args) => {
+          const rows = read(...args);
+          unrankedRows += rows.length;
+          return rows;
+        };
+      }
       if (scanHistoryTies) catalog.hasNonUuidHistoryIds = () => true;
       const agents = new AgentDirectory({
         manager: { listAgents: () => [] },
@@ -187,11 +193,17 @@ async function reopen(directory: string) {
       } else {
         result = await collectAgentDirectoryBatches({
           ...options,
-          batches: (await agents.archivedCandidateBatches(filter, historyIndex ? {} : undefined))!,
+          batches: (await agents.archivedCandidateBatches(
+            filter,
+            historyIndex ? {} : undefined,
+            options.search && !scanUntitled
+              ? { query: options.search, getPlacement: options.getPlacement }
+              : undefined,
+          ))!,
         });
       }
       const searchWallMs = performance.now() - started;
-      const firstPageRowsRead = indexedRows;
+      const firstPageRowsRead = indexedRows + unrankedRows;
       if (
         result.length !== (archivedPage ? Math.min(count, options.limit + 1) : 1) ||
         result[0]!.agent.id !==
@@ -458,7 +470,15 @@ if (process.argv[3] === "--reopen" && process.argv[4]) {
   const directory = mkdtempSync(join(tmpdir(), "paseo-agent-catalog-"));
   try {
     const started = performance.now();
-    const database = open(directory, historyMigration);
+    const migrations = agentCatalogSchema.migrations;
+    const database = open(
+      directory,
+      historyMigration
+        ? migrations.slice(0, 5)
+        : titleIndexMigration
+          ? migrations.slice(0, 6)
+          : migrations,
+    );
     try {
       new SqliteAgentCatalog(database).importSnapshot(fixture());
     } finally {
@@ -486,6 +506,7 @@ if (process.argv[3] === "--reopen" && process.argv[4]) {
         ...(archivedPage ? ["--archived-page"] : []),
         ...(archivedSearch ? ["--archived-search"] : []),
         ...(searchBaseline ? ["--search-baseline"] : []),
+        ...(scanUntitled ? ["--scan-untitled"] : []),
         ...(archivedListing ? ["--archived-listing"] : []),
         ...(importList ? ["--import-list"] : []),
         ...(mixedImportProviders ? ["--mixed-import-providers"] : []),
