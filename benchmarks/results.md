@@ -5106,3 +5106,21 @@ upsert. The baseline copies 100 million label definitions and takes
 and takes 0.909 ms. Each catch-up returns the one upsert. The combined
 capped unit peaked at 93.1 MiB. The test excludes network, durable storage
 and initial snapshot construction.
+
+### Unchanged workspace label assignments
+
+The server reuses a normalized-name index while the label catalog snapshot
+is unchanged. A no-op assignment returns the current definition and
+assignments without constructing transaction images. Changes still use the
+existing storage and recovery path. An older catalog with equivalent names
+uses the first matching definition, as before.
+
+A single Bun comparison seeded a temporary registry with one workspace and
+a catalog of 10,000 generated labels. Each of 10,000 timed requests repeated
+the existing assignment to the last label. The baseline scanned 100 million
+label entries for those lookups, plus the comparisons and clones used to
+stage the catalog. Warm time fell from 9,470.19 ms to 17.47 ms. The first
+request took 1.77 ms and 1.85 ms respectively, including index construction
+in the candidate. The combined unit peaked at 184.5 MiB. Both runs assert
+the target color and the original workspace timestamp. The benchmark stubs
+marker removal and fails on any catalog or transaction write.

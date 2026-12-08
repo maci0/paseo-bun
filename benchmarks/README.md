@@ -716,3 +716,14 @@ baseline=$(mktemp -d)/sequence.ts
 git -C paseo show c6cf7bf81216667dd18305e8fb352956151fbbf5:packages/server/src/server/workspace-labels/internal/sequence.ts > "$baseline"
 bun benchmarks/workspace-label-catchup.ts "$baseline" 100000 1000
 ```
+
+### Unchanged workspace label assignments
+
+Run this from the distribution root with the old labelling service and its
+dependencies available. The harness creates a temporary registry. It times
+10,000 no-op assignments against a catalog of 10,000 labels.
+
+```sh
+bun benchmarks/workspace-label-assignment-noop.ts \
+  /absolute/path/to/baseline/packages/server/src/server/workspace-labels/index.ts 10000 10000
+```
