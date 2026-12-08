@@ -4860,3 +4860,9 @@ The reload-to-selected-tab samples were 3.17, 5.15, and 8.71 seconds.
 New Workspace was visible after 143–167 ms across four attempts.
 These browser timings remain far above the isolated map timings.
 See [upstream PR #12515](https://github.com/getpaseo/paseo/pull/12515).
+
+The shared observer alone still reached the 3 GiB test limit at 256
+workspaces, 512 chats, and 10,000 saved layouts. The larger workspace
+fixture seeded successfully before the test unit was killed during
+reload. Smaller samples and the local desktop daemon remain separate
+from this outcome.
