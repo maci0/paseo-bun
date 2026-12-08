@@ -1,7 +1,7 @@
 # Paseo Bun performance improvements
 
 This table indexes the performance work recorded in [the benchmark results](benchmarks/results.md)
-through 0.20.2-bun.39. Each row uses the baseline and workload in its source
+through 0.20.2-bun.40. Each row uses the baseline and workload in its source
 section. Browser, storage, and synthetic measurements cover different scopes.
 “Baseline only” marks a diagnostic checkpoint and “No paired timing” marks a
 measurement without a comparable before sample. Successful scale checks,
@@ -285,15 +285,15 @@ explicitly and include regressions alongside improvements.
 | Fetch the first 200 workspaces in a hydrated million-workspace project | 2,701.28 ms | 1,830.48 ms · adaptive registry | 1.48× | [Benchmark](benchmarks/results.md#hydrated-workspace-reads-for-dense-projects) | — |
 | Rank before building activity previews in a hydrated million-workspace project | 1,943.53 ms · first page | 703.90 ms · first page | 2.76× | [Benchmark](benchmarks/results.md#rank-activity-pages-before-building-workspace-previews) | — |
 | Retained heap growth after the first page in a hydrated million-workspace project without active agents or terminals | 145.09 MiB | 114.47 MiB | 1.27× memory | [Benchmark](benchmarks/results.md#compact-history-for-inactive-workspace-status) | — |
-| Initialize status history for one million idle workspaces · Synthetic median | 248.70 ms | 183.89 ms · next revision | 1.35× | [Benchmark](benchmarks/results.md#idle-workspace-status-history) | — |
-| Resolve workspace ancestry in a 10,000-agent same-workspace chain | 1,370.10 ms | 1.34 ms · next revision | 1,025× | [Benchmark](benchmarks/results.md#workspace-status-ancestry-in-deep-subagent-chains) | [#12537](https://github.com/getpaseo/paseo/pull/12537) |
-| Revisit status history for one million idle workspaces · Synthetic median | 119.13 ms | 74.76 ms · next revision | 1.59× | [Benchmark](benchmarks/results.md#idle-workspace-status-history) | — |
+| Initialize status history for one million idle workspaces · Synthetic median | 248.70 ms | 183.89 ms | 1.35× | [Benchmark](benchmarks/results.md#idle-workspace-status-history) | — |
+| Resolve workspace ancestry in a 10,000-agent same-workspace chain | 1,370.10 ms | 1.34 ms | 1,025× | [Benchmark](benchmarks/results.md#workspace-status-ancestry-in-deep-subagent-chains) | [#12537](https://github.com/getpaseo/paseo/pull/12537) |
+| Revisit status history for one million idle workspaces · Synthetic median | 119.13 ms | 74.76 ms | 1.59× | [Benchmark](benchmarks/results.md#idle-workspace-status-history) | — |
 | First activity page in a cold SQLite project with one million active workspaces | 2,546.70 ms | 1,509.69 ms | 1.69× | [Benchmark](benchmarks/results.md#projecting-cold-workspace-activity-pages) | — |
 | Full workspace records read for that page | 1,000,000 | 200 | 5,000× fewer | [Benchmark](benchmarks/results.md#projecting-cold-workspace-activity-pages) | — |
 | Service a queued callback during the first cold page of a million-workspace project | 1,005.96 ms | 7.14 ms | 140.90× | [Benchmark](benchmarks/results.md#event-loop-delay-during-cold-workspace-pages) | — |
 | Service a queued callback during the second cold page of that project | 1,071.33 ms | 15.29 ms | 70.05× | [Benchmark](benchmarks/results.md#event-loop-delay-during-cold-workspace-pages) | — |
-| Longest callback gap during the first cold page · Batched scope collection | 694.06 ms | 268.23 ms · next revision | 2.59× | [Benchmark](benchmarks/results.md#event-loop-delay-during-cold-workspace-pages) | — |
-| Longest callback gap during the second cold page · Batched scope collection | 343.17 ms | 192.04 ms · next revision | 1.79× | [Benchmark](benchmarks/results.md#event-loop-delay-during-cold-workspace-pages) | — |
+| Longest callback gap during the first cold page · Batched scope collection | 694.06 ms | 268.23 ms | 2.59× | [Benchmark](benchmarks/results.md#event-loop-delay-during-cold-workspace-pages) | — |
+| Longest callback gap during the second cold page · Batched scope collection | 343.17 ms | 192.04 ms | 1.79× | [Benchmark](benchmarks/results.md#event-loop-delay-during-cold-workspace-pages) | — |
 | Collect one million scoped workspace IDs · Synthetic peak RSS | 280.89–281.66 MiB | 273.08–273.14 MiB | 1.03× lower | [Benchmark](benchmarks/results.md#scoped-workspace-id-set-allocation) | — |
 | Scan one million cold activity projections · Experimental covering index | 883.06–938.45 ms | 286.78–287.05 ms | 3.17× mean | [Benchmark](benchmarks/results.md#covering-index-for-cold-workspace-activity) | — |
 | Scan one million cold activity projections · Experimental compact covering index | 714.37–743.75 ms | 142.89–152.27 ms | 4.94× mean | [Benchmark](benchmarks/results.md#covering-index-for-cold-workspace-activity) | — |
