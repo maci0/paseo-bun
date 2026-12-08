@@ -1,9 +1,52 @@
 import assert from "node:assert/strict";
-import { flattenExplorerTree } from "../paseo/packages/app/src/file-explorer/tree.ts";
+import {
+  flattenExplorerTree,
+  restoreExpandedDirectories,
+} from "../paseo/packages/app/src/file-explorer/tree.ts";
 
 const count = Number(process.argv[2] ?? 1_000_000);
 const sortOption = process.argv[3] === "modified" ? "modified" : "name";
 assert(Number.isSafeInteger(count) && count > 1);
+const previous = process.env.PASEO_BENCH_FILE_EXPLORER_BASELINE;
+if (process.argv.includes("--restore")) {
+  type Entries = Parameters<typeof restoreExpandedDirectories>[0]["rootDirectory"]["entries"];
+  const variants: [string, typeof restoreExpandedDirectories][] = previous
+    ? [
+        ["baseline", (await import(previous)).restoreExpandedDirectories],
+        ["candidate", restoreExpandedDirectories],
+      ]
+    : [["candidate", restoreExpandedDirectories]];
+  const file = { name: "file", path: "file", kind: "file", size: 0, modifiedAt: "" } as const;
+  const folder = { ...file, name: "src", path: "src", kind: "directory" } as const;
+  for (const [variant, restore] of variants) {
+    for (const expanded of [false, true]) {
+      let reads = 0;
+      const entries = {
+        *[Symbol.iterator]() {
+          reads++;
+          yield folder;
+          for (let index = 1; index < count; index++) {
+            reads++;
+            yield file;
+          }
+        },
+      } as unknown as Entries;
+      const expected = expanded ? [".", "src"] : ["."];
+      const started = performance.now();
+      const result = await restore({
+        rootDirectory: { path: ".", entries },
+        persistedExpandedPaths: new Set(expected),
+        showHiddenFiles: true,
+        requestDirectoryListing: async (path) => ({ path, entries: [] }),
+      });
+      const elapsedMs = performance.now() - started;
+      assert.deepEqual(result, expected);
+      if (variant === "candidate") assert.equal(reads, Number(expanded));
+      console.log(JSON.stringify({ variant, count, expanded, reads, elapsedMs }));
+    }
+  }
+  process.exit(0);
+}
 const entries = Array.from({ length: count }, (_, index) => {
   const value = (index * 65_537) % count;
   return {
@@ -47,7 +90,6 @@ if (process.argv.includes("--reveal")) {
   }
   process.exit(0);
 }
-const previous = process.env.PASEO_BENCH_FILE_EXPLORER_BASELINE;
 const variants: [string, typeof flattenExplorerTree][] = previous
   ? [
       ["baseline", (await import(previous)).flattenExplorerTree],

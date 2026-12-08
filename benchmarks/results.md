@@ -6030,3 +6030,23 @@ run measured 774.48 ms and 547.81 ms (1.41×). All 30 paths and kinds matched
 in both comparisons.
 The benchmark includes opening and reading the directory and excludes
 network transfer. The scan still visits every child to preserve ranking.
+
+## Skipping unnecessary Explorer restore scans
+
+Explorer restore now skips reading directory rows if only the root was saved
+as expanded. When folders were saved, it stops scanning once they have all
+been found. The scan checks hidden-file visibility only for saved directories
+and does not allocate a filtered copy of the full listing.
+
+In a paired Bun fixture that lazily yielded 100 million logical rows, the
+root-only restore went from 100 million reads to zero and from 377.94 ms to
+0.78 ms. With a single saved folder in the first row, it went from 100 million
+reads to one and from 694.21 ms to 0.28 ms. These are single-call timings.
+The fixture measures the restore routine with hidden files shown and the
+folder request mocked. It excludes fetching and rendering the listing.
+Missing saved paths can still require scanning a full listing.
+
+```sh
+PASEO_BENCH_FILE_EXPLORER_BASELINE=/absolute/path/to/baseline.ts \\
+  bun benchmarks/file-explorer-expansion.ts 100000000 --restore
+```
