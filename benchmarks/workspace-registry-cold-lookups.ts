@@ -10,6 +10,7 @@ import {
   createPersistedWorkspaceRecord,
   FileBackedWorkspaceRegistry,
 } from "../paseo/packages/server/src/server/workspace-registry";
+import type { Migration } from "../paseo/packages/server/src/server/database";
 import { workspaceRegistrySchema } from "../paseo/packages/server/src/server/workspace-registry-storage";
 
 const count = Number(process.argv[2] ?? 1_000_000);
@@ -27,16 +28,22 @@ const batch = process.argv.includes("--batch");
 const warm = process.argv.includes("--warm");
 const activeStride = project && process.argv.includes("--single-project") ? 1 : 100_000;
 assert(Number.isSafeInteger(count) && count > 1);
-const home = await mkdtemp(join(tmpdir(), "paseo-registry-cold-"));
+const reusedFixture = process.env.PASEO_BENCH_REGISTRY_FIXTURE;
+assert(!reusedFixture || compareProjection, "Only the projection experiment can resume a fixture");
+const home = reusedFixture ?? (await mkdtemp(join(tmpdir(), "paseo-registry-cold-")));
 const file = join(home, "workspaces.sqlite");
+if (reusedFixture) assert((await stat(file)).isFile());
 const logger = pino({ level: "silent" });
-const open = (version = workspaceRegistrySchema.migrations.length) =>
+const open = (version = workspaceRegistrySchema.migrations.length, experiment?: Migration) =>
   openDaemonDatabase({
     path: file,
     modules: [
       {
         ...workspaceRegistrySchema,
-        migrations: workspaceRegistrySchema.migrations.slice(0, version),
+        migrations: [
+          ...workspaceRegistrySchema.migrations.slice(0, version),
+          ...(experiment ? [experiment] : []),
+        ],
       },
     ],
     logger,
@@ -52,10 +59,10 @@ const template = createPersistedWorkspaceRecord({
   updatedAt: timestamp,
   archivedAt: timestamp,
 });
-let database = project ? open(2) : active ? open(1) : open();
+let database = reusedFixture ? open() : project ? open(2) : active ? open(1) : open();
 try {
   const seedStart = performance.now();
-  for (let offset = 0; offset < count; offset += 50_000) {
+  for (let offset = 0; !reusedFixture && offset < count; offset += 50_000) {
     if (offset > 0 && offset % 10_000_000 === 0) {
       console.log(
         JSON.stringify({ seeded: offset, count, elapsedMs: performance.now() - seedStart }),
@@ -134,12 +141,15 @@ try {
       const before = database.read((sql) => sql.get<{ page_count: number }>("PRAGMA page_count"));
       if (compareProjectionWrites) measureProjectionWrites("shipped-index", database);
       const indexStarted = performance.now();
-      database.write((sql) =>
-        sql.exec(`CREATE INDEX benchmark_workspace_projection ON workspace_registry_records(
-          json_extract(record, '$.projectId'), position, id, ${workspaceIdProjection},
-          json_extract(record, '$.createdAt'), json_type(record, '$.background')
-        ) WHERE coalesce(json_extract(record, '$.archivedAt'), '') = ''`),
-      );
+      database.close();
+      // Migrations spill SQLite's index sort to disk.
+      database = open(workspaceRegistrySchema.migrations.length, {
+        up: (sql) =>
+          sql.exec(`CREATE INDEX benchmark_workspace_projection ON workspace_registry_records(
+            json_extract(record, '$.projectId'), position, id, ${workspaceIdProjection},
+            json_extract(record, '$.createdAt'), json_type(record, '$.background')
+          ) WHERE coalesce(json_extract(record, '$.archivedAt'), '') = ''`),
+      });
       const indexMs = performance.now() - indexStarted;
       const after = database.read((sql) => sql.get<{ page_count: number }>("PRAGMA page_count"));
       assert(before && after);
@@ -461,7 +471,7 @@ try {
   }
 } finally {
   database.close();
-  await rm(home, { recursive: true, force: true });
+  if (!reusedFixture) await rm(home, { recursive: true, force: true });
 }
 
 async function measurePage<T>(read: () => Promise<T>) {
