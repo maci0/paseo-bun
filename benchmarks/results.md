@@ -6955,3 +6955,18 @@ million rows, a single run per revision measured 62,840.29 ms before and
 to 201.98 ms (4.69×). Both runs peaked at 4.5 GiB of memory under the
 same unit limit. Swap fell from 695.8 MiB to zero. Both runs used
 `10000000 --observation --indexed-only`.
+
+## Preparing workspace observer targets
+
+Run `bun benchmarks/workspace-observer-targets.ts 10000000` with and
+without `--eager`. Both variants retain 8,571,428 of ten million
+in-memory candidates and verify the complete order. The revised path
+filters the cold projection in place, yields between batches, and
+constructs target descriptors as the reconciliation loop consumes them.
+
+One run per variant measured 921.83 → 655.23 ms to first target availability
+(1.41×) and 1,056.68 → 898.63 ms through full iteration (1.18×). The
+longest gap in a 10 ms timer during preparation fell from 423.41 to
+185.18 ms (2.29×). Unit peak memory fell from 2.1 to 1.9 GiB. Both runs
+used a 3,500 MiB memory limit and a 175% CPU quota. SQLite reads and
+filesystem watch registration are outside this fixture.
