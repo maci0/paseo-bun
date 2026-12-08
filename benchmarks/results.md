@@ -3418,3 +3418,20 @@ map. These figures measure composition only.
 cd paseo
 PASEO_BENCH_WORKSPACE_COMPOSE=1 npm -w @getpaseo/app test -- src/stores/session-store-hooks/selectors.test.ts
 ```
+
+## Sidebar browser profile with 500 workspaces
+
+The isolated Chromium run passed with 500 workspaces, project grouping, six
+visible rows, and no preloaded layouts. Fixture seeding took 243.2 s. This
+profile used the static build from before the project array reuse change.
+
+| Interaction | Metric | Time |
+| --- | --- | ---: |
+| Hover workspace row | Median Chromium task time, 12 samples | 16.94 ms |
+| Hover chat row | Median Chromium task time, 12 samples | 5.38 ms |
+| Switch chat | Median Chromium task time, 4 samples | 132.54 ms |
+| Switch workspace | Median Chromium task time, 4 samples | 301.05 ms |
+| Open History | First row visible, first open | 535.90 ms |
+| Reopen History | First row visible, median of 3 cached opens | 326.20 ms |
+| Open New Workspace | Dialog visible, first open | 440.80 ms |
+| Reopen New Workspace | Dialog visible, median of 3 reopens | 367.50 ms |
