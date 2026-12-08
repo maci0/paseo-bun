@@ -369,6 +369,13 @@ CI=1 E2E_WORKERS=1 E2E_METRO_PRODUCTION=1 \
 Set `PASEO_AGENT_UPDATE_OUT` to save the JSON report and
 `PASEO_AGENT_UPDATE_CPU_PROFILE` to save the first load window's CPU profile.
 
+Run `bun benchmarks/managed-subagent-index.ts 100000000` to measure a cold
+parent-index build and verify 1,000 subsequent unrelated updates reuse the
+same index. The fixture generates rows on demand. Set `PASEO_BENCH_FORK` to
+the path of a checkout containing the
+[parent index change](https://github.com/maci0/paseo/commit/206362754)
+when the distribution submodule predates it.
+
 ## UI action coverage
 
 Enable the shared browser recorder to measure trusted events against production

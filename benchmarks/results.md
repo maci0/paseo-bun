@@ -4613,3 +4613,23 @@ of self time to the managed subagent selector and 30.35 ms to the
 workspace activity index. Both traverse the agent directory when its
 map changes. Timings cover the idle-chat workload and include the
 React render instrumentation.
+
+### Managed subagent lookup during background updates
+
+The managed subagent selector now looks up child IDs by parent address.
+Single-agent updates carry the existing index forward when membership stays
+the same. The three-window Chromium comparison used the same 1,024-agent
+fixture and received a median 38.4 updates per second on both builds.
+
+| Median per received update | Before | After |
+| --- | ---: | ---: |
+| Renderer task time | 1.04 ms | 0.89 ms |
+| Renderer CPU time | 2.81 ms | 2.42 ms |
+| React commits | 0.82 | 0.77 |
+
+On the 100-million-entry generated directory, initial indexing took 2.50 s.
+The next 1,000 unrelated index updates and lookups took 0.75 ms total and read
+zero directory entries. The benchmark peaked at 62.5 MiB under a 512 MiB cap
+and covers the parent index. It excludes the store's agent map copy, workspace
+activity calculations, transport, and rendering. Reparenting an existing
+agent can rebuild the index to preserve order for tied timestamps.
