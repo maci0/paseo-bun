@@ -4099,3 +4099,22 @@ through the synthetic iterator, ten calls took 0.26 ms and made ten store
 requests. Scoped workspace refreshes derive parent IDs from the same agent
 payloads they use to aggregate activity. Unscoped refreshes still read the
 full running index. The fixture uses a store stub and excludes database I/O.
+
+### Streaming fallback workspace path resolution
+
+`bun benchmarks/workspace-path-fallback.ts 1000000` exercises the fallback
+resolver used by registries without an indexed path lookup. The generator
+yields repeated unrelated records. The exact-match case puts an archived
+match and then an active match first. The ancestor case puts the matching
+ancestor last and uses unrelated paths that share its textual prefix.
+
+| Fallback lookup | Before, 1M entries | After, 1M entries | After, 100M entries |
+| --- | ---: | ---: | ---: |
+| Early active exact match | 26.06 ms | 0.14 ms | 0.20 ms |
+| Enclosing directory at the end | 60.93 ms | 17.53 ms | 1404.57 ms |
+
+The early exact match now reads two records. The ancestor lookup still visits
+every record but uses one pass and keeps no copy of the catalog. Peak process
+memory for the two 1M lookups fell from 78.5 MiB to 22.8 MiB. The 100M run
+peaked at 24 MiB. Indexed path lookups and registry loading were outside this
+benchmark.
