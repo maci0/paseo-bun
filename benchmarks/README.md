@@ -693,3 +693,14 @@ Run `bun benchmarks/workspace-label-definitions.ts 10000 10000 5` to
 compare rebuilding a host's catalog map on each workspace row with reusing
 one index. The first arguments set the label and row counts. The first
 indexed lookup is timed separately from the warm samples.
+
+### Pending workspace label picker mutations
+
+Pass the old workflow model from a checkout with its dependencies installed.
+Run this command from the distribution root to compare 1,000 pending and
+settled toggles over 50,000 generated labels.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-label-picker-pending.ts \
+  /absolute/path/to/baseline/packages/app/src/workspace-labels/internal/workflow-model.ts 50000 1000
+```

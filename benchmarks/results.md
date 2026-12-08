@@ -5075,3 +5075,19 @@ indexed lookup, including one full index build, measured 1.784 ms.
 The benchmark unit peaked at 38.6 MiB. The isolated benchmark excludes
 React and browser rendering. All three Chromium label workflows passed
 on the production candidate.
+
+### Pending workspace label picker mutations
+
+The picker retains its derived rows while a mutation starts, settles, or
+fails. An updated assignment list or catalog still produces new rows.
+Unchanged row components keep their props across pending state changes.
+
+The Bun benchmark drives the actual model with 50,000 generated labels
+and 1,000 sequential toggles. A stub mutation resolves immediately and
+the catalog and assignments stay constant. Each toggle publishes a
+pending and a settled snapshot, so the baseline rebuilds 2,000 arrays
+and visits 100 million labels. The candidate rebuilds zero arrays during
+the timed mutations. A single measured run took 11,752.27 ms before and
+1.016 ms after. The combined unit peaked at 145.9 MiB. The timers exclude
+the initial rows computation, network and rendering. The harness asserts
+the pending transitions and row-array counts.
