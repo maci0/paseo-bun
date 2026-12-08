@@ -6617,3 +6617,13 @@ bun benchmarks/panel-persistence.ts 100000
 ## Caching panel path validation
 
 Run `bun benchmarks/panel-persistence.ts 100000 --compare-validation`. Each run primes storage, queues eight sidebar-width updates, and times the deferred flush against an in-memory storage adapter. Both variants write once and verify the restored state. The mean of two runs fell from 47.41 ms to 3.67 ms (12.9×). The flush still serializes the full panel state as JSON. This benchmark excludes browser storage I/O and first-write validation.
+
+## Reusing panel path JSON
+
+Run `bun benchmarks/panel-persistence.ts 1000000 --compare-serialization`.
+Both variants cache write validation, prime storage, queue eight sidebar-width
+changes, and write the same JSON fields once. The in-memory adapter checks the
+byte length of the full payload to include traversal of the assembled string.
+The mean of two runs fell from 42.94 ms to 20.54 ms (2.09×). The benchmark
+does not measure browser storage I/O. A changed catalog still needs to be
+encoded in full, and every save still writes the full snapshot.

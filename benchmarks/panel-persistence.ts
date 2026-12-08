@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
-import { createPanelWriteSchema, PanelPersistedStateSchema } from "../paseo/packages/app/src/stores/panel-store/state.ts";
+import {
+  createPanelSerializer,
+  createPanelWriteSchema,
+  PanelPersistedStateSchema,
+} from "../paseo/packages/app/src/stores/panel-store/state.ts";
 import { deferWebPersistWrites } from "../paseo/packages/app/src/storage/deferred-web-persist-storage.ts";
 import { createValidatedPersistStorage } from "../paseo/packages/app/src/storage/validated-persist-storage.ts";
 
@@ -11,10 +15,25 @@ const expandedPathsByWorkspace = Object.fromEntries(
   Array.from({ length: workspaces }, (_, index) => [`workspace:${index}`, paths]),
 );
 const compareValidation = process.argv.includes("--compare-validation");
-const runs = compareValidation
-  ? [false, true, true, false].map((cachedValidation) => ({ deferred: true, cachedValidation }))
-  : [false, true, true, false].map((deferred) => ({ deferred, cachedValidation: false }));
-for (const { deferred, cachedValidation } of runs) {
+const compareSerialization = process.argv.includes("--compare-serialization");
+const runs = compareSerialization
+  ? [false, true, true, false].map((cachedSerialization) => ({
+      deferred: true,
+      cachedValidation: true,
+      cachedSerialization,
+    }))
+  : compareValidation
+    ? [false, true, true, false].map((cachedValidation) => ({
+        deferred: true,
+        cachedValidation,
+        cachedSerialization: false,
+      }))
+    : [false, true, true, false].map((deferred) => ({
+        deferred,
+        cachedValidation: false,
+        cachedSerialization: false,
+      }));
+for (const { deferred, cachedValidation, cachedSerialization } of runs) {
   let serialized = "";
   let writes = 0;
   const page = new EventTarget();
@@ -22,6 +41,7 @@ for (const { deferred, cachedValidation } of runs) {
     {
       getItem: () => serialized || null,
       setItem: (_key, value) => {
+        if (compareSerialization) assert(Buffer.byteLength(value) > workspaces);
         serialized = value;
         writes++;
       },
@@ -30,10 +50,14 @@ for (const { deferred, cachedValidation } of runs) {
       },
     },
     PanelPersistedStateSchema,
-    { skipUnchanged: true, writeSchema: cachedValidation ? createPanelWriteSchema() : undefined },
+    {
+      skipUnchanged: true,
+      writeSchema: cachedValidation ? createPanelWriteSchema() : undefined,
+      serialize: cachedSerialization ? createPanelSerializer() : undefined,
+    },
   );
   const persistence = deferred ? deferWebPersistWrites(storage, page) : storage;
-  if (compareValidation) {
+  if (compareValidation || compareSerialization) {
     await storage.setItem("panel-state", {
       state: { expandedPathsByWorkspace, sidebarWidth: 319 },
       version: 17,
@@ -58,5 +82,16 @@ for (const { deferred, cachedValidation } of runs) {
     restored?.state.expandedPathsByWorkspace?.[`workspace:${workspaces - 1}`],
     paths,
   );
-  console.log(JSON.stringify({ workspaces, deferred, cachedValidation, updates, eventMs, flushMs, writes }));
+  console.log(
+    JSON.stringify({
+      workspaces,
+      deferred,
+      cachedValidation,
+      cachedSerialization,
+      updates,
+      eventMs,
+      flushMs,
+      writes,
+    }),
+  );
 }
