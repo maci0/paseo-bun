@@ -806,3 +806,12 @@ SQLite project fixture. Add `--hydrate` to exercise the full-list fallback.
 bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page --hydrate
 bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page
 ```
+
+### Recent directory sync cursor reads
+
+Read one changed entity from a million-entry versioned collection. Pass
+a path to the previous `versioned-collection.ts` to compare implementations.
+
+```sh
+bun benchmarks/directory-sync-cursor.ts 1000000
+```

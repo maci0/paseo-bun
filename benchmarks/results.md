@@ -5400,3 +5400,26 @@ and records status metadata only for pending upserts. For a response of
 timestamp records both go from `N` to zero. These counts follow from the
 code paths. There is no paired timing. Focused tests passed for pending
 update ordering, independent WebSocket subscriptions, and list replies.
+
+### Recent directory sync cursor reads
+
+The versioned collection keeps the last 8,192 sequence IDs in a bounded
+ring. A recent cursor visits those sequence slots and checks the latest
+value or tombstone for each ID. Superseded values and reinserted removals
+are skipped. Older valid cursors scan current records and sort matching
+values. Cursors that need expired tombstones still get a snapshot.
+
+Reading one changed value after a recent cursor in a million-entity
+collection dropped from **143.165 ms to 0.001733 ms (82,611×)** at the
+median of 11 samples. Both runs execute the production collection code
+with synthetic records and verify the exact result. The timer excludes
+seeding, descriptor rebuilding, wire serialization, and UI work.
+On the upstream checkout under Node 26.14.0, the same fixture measured
+185.210 ms before and 0.001432 ms after (129,337×).
+
+```sh
+baseline=$(mktemp --suffix=.ts)
+git -C paseo show ffec4cc0a:packages/server/src/server/sync/versioned-collection.ts > "$baseline"
+bun benchmarks/directory-sync-cursor.ts 1000000 "$baseline"
+bun benchmarks/directory-sync-cursor.ts 1000000
+```
