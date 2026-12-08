@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { listDirectoryEntries } from "../paseo/packages/server/src/server/file-explorer/service.ts";
+
+const count = Number(process.argv[2] ?? 100_000);
+assert(Number.isSafeInteger(count) && count > 0);
+const baseline = process.env.PASEO_BENCH_DIRECTORY_LISTING_BASELINE;
+const variants: [string, typeof listDirectoryEntries][] = baseline
+  ? [
+      ["baseline", (await import(baseline)).listDirectoryEntries],
+      ["candidate", listDirectoryEntries],
+    ]
+  : [["candidate", listDirectoryEntries]];
+const root = await mkdtemp(join(tmpdir(), "paseo-list-directory-"));
+try {
+  for (let start = 0; start < count; start += 128) {
+    const length = Math.min(128, count - start);
+    await Promise.all(
+      Array.from({ length }, (_, index) => writeFile(join(root, `file-${start + index}.txt`), "")),
+    );
+  }
+  for (const [variant, list] of variants) {
+    Bun.gc(true);
+    const started = performance.now();
+    let previous = started;
+    let maxCallbackGapMs = 0;
+    const timer = setInterval(() => {
+      const now = performance.now();
+      maxCallbackGapMs = Math.max(maxCallbackGapMs, now - previous);
+      previous = now;
+    }, 1);
+    try {
+      const result = await list({ root });
+      const elapsedMs = performance.now() - started;
+      maxCallbackGapMs = Math.max(maxCallbackGapMs, performance.now() - previous);
+      assert.equal(result.path, ".");
+      assert.equal(result.entries.length, count);
+      assert(result.entries.some((entry) => entry.path === `file-${count - 1}.txt`));
+      console.log(
+        JSON.stringify({
+          variant,
+          count,
+          elapsedMs,
+          maxCallbackGapMs,
+          rssBytes: process.memoryUsage.rss(),
+        }),
+      );
+    } finally {
+      clearInterval(timer);
+    }
+  }
+} finally {
+  await rm(root, { recursive: true, force: true });
+}

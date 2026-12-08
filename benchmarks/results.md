@@ -5908,3 +5908,20 @@ The full sequence took 111.52–116.19 ms before and 0.33–0.46 ms after,
 about 289× by mean. This isolates result projection, excluding network,
 rendering, and query debounce. The test verifies that the displayed
 match contents and order stay the same.
+
+### Bounded metadata reads for large directory listings
+
+`bun benchmarks/file-explorer-directory-listing.ts 100000` creates
+100,000 empty files in one real directory. Listing time excludes
+fixture creation and cleanup. The new implementation reads metadata
+in batches of 64 and resolves the workspace root once. It still
+checks the canonical path of every entry.
+
+| Metric | Unbounded metadata work | Batches of 64 |
+| --- | ---: | ---: |
+| List 100,000 entries | 795.62 ms | 459.78 ms |
+| Largest gap between scheduled callbacks | 783.98 ms | 31.00 ms |
+| Process RSS after listing | 282.56 MiB | 125.93 MiB |
+
+Both variants returned all 100,000 files. These are single paired runs
+with the candidate reading second on the same open filesystem cache.
