@@ -1,7 +1,7 @@
 # Paseo Bun performance improvements
 
 This table indexes the performance work recorded in [the benchmark results](benchmarks/results.md)
-through 0.20.2-bun.31. Each row uses the baseline and workload in its source
+through 0.20.2-bun.32. Each row uses the baseline and workload in its source
 section. Browser, storage, and synthetic measurements cover different scopes.
 “Baseline only” marks a diagnostic checkpoint and “No paired timing” marks a
 measurement without a comparable before sample. Successful scale checks,
@@ -266,9 +266,9 @@ explicitly and include regressions alongside improvements.
 | Cold SQLite exact workspace path lookup · 1 million disk-backed records | 4,257.47 ms with hydration | 0.381 ms indexed | 11,180× | [Benchmark](benchmarks/results.md#cold-sqlite-workspace-lookups) | — |
 | Cold SQLite workspace lookups · 10 million disk-backed records | No paired timing | 0.388 ms by ID · 0.368 ms by path | — | [Benchmark](benchmarks/results.md#cold-sqlite-workspace-lookups) | — |
 | Cold SQLite workspace lookups · 100 million disk-backed records | No paired timing | 1.782 ms by ID · 1.114 ms by path | — | [Benchmark](benchmarks/results.md#cold-sqlite-workspace-lookups) | — |
-| List ten active workspaces for one project in a cold million-row SQLite registry | 15,732.63 ms · list and filter | 4.024 ms indexed · next revision | 3,910× | [Benchmark](benchmarks/results.md#project-scoped-active-workspace-reads) | — |
-| List ten active workspaces for one project in a warm million-row SQLite registry | 193.69 ms · list and filter | 1.106 ms indexed · next revision | 175.09× | [Benchmark](benchmarks/results.md#project-scoped-active-workspace-reads) | — |
-| List 100 active workspaces for one project in a cold 10-million-row SQLite registry | No paired timing | 14.75 ms indexed · next revision | — | [Benchmark](benchmarks/results.md#project-scoped-active-workspace-reads) | — |
+| List ten active workspaces for one project in a cold million-row SQLite registry | 15,732.63 ms · list and filter | 4.024 ms indexed | 3,910× | [Benchmark](benchmarks/results.md#project-scoped-active-workspace-reads) | — |
+| List ten active workspaces for one project in a warm million-row SQLite registry | 193.69 ms · list and filter | 1.106 ms indexed | 175.09× | [Benchmark](benchmarks/results.md#project-scoped-active-workspace-reads) | — |
+| List 100 active workspaces for one project in a cold 10-million-row SQLite registry | No paired timing | 14.75 ms indexed | — | [Benchmark](benchmarks/results.md#project-scoped-active-workspace-reads) | — |
 | List 10 active workspaces among 1 million disk-backed records | 3,816.88 ms with hydration | 0.747 ms indexed | 5,112× | [Benchmark](benchmarks/results.md#cold-active-workspace-lists-and-point-writes) | — |
 | List 100 active workspaces among 10 million disk-backed records | No paired timing | 7.554 ms indexed | — | [Benchmark](benchmarks/results.md#cold-active-workspace-lists-and-point-writes) | — |
 | Read a 100,000-record legacy workspace registry | 174–196 ms | 160 ms | 1.09×–1.23× elapsed range | [Benchmark](benchmarks/results.md#large-workspace-registries) | — |
