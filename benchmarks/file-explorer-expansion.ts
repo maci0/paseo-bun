@@ -19,6 +19,34 @@ const directories = new Map([
   [".", { path: ".", entries: [directory, ...entries] }],
   ["src", { path: "src", entries: [{ ...entries[0]!, path: "src/child" }] }],
 ]);
+if (process.argv.includes("--reveal")) {
+  const listRows = entries.map((entry) => ({ type: "entry" as const, row: { entry, depth: 0 } }));
+  const rowPath = (row: (typeof listRows)[number]) => row.row.entry.path;
+  for (const requestedPath of [null, entries.at(-1)!.path]) {
+    for (const eager of [true, false]) {
+      const samples = Array.from({ length: 8 }, () => {
+        const started = performance.now();
+        const rowPaths = eager ? listRows.map(rowPath) : undefined;
+        const index =
+          requestedPath === null
+            ? -1
+            : (rowPaths?.indexOf(requestedPath) ??
+              listRows.findIndex((row) => rowPath(row) === requestedPath));
+        assert.equal(index, requestedPath === null ? -1 : count - 1);
+        return performance.now() - started;
+      }).sort((left, right) => left - right);
+      console.log(
+        JSON.stringify({
+          count,
+          reveal: requestedPath !== null,
+          eager,
+          medianMs: (samples[3]! + samples[4]!) / 2,
+        }),
+      );
+    }
+  }
+  process.exit(0);
+}
 const previous = process.env.PASEO_BENCH_FILE_EXPLORER_BASELINE;
 const variants: [string, typeof flattenExplorerTree][] = previous
   ? [

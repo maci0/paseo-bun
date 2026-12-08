@@ -5868,3 +5868,19 @@ their original order, including timestamps with different offsets.
 
 The isolated Chromium file Explorer collapse and filter suites also
 passed all seven tests for the directory row reuse change.
+
+### File Explorer reveal lookup on demand
+
+`bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/file-explorer-expansion.ts 1000000 --reveal`
+compares rebuilding the Explorer path array with reading rows only
+when a reveal is pending. It uses one million list rows and checks
+the selected index on every run.
+
+| Lookup stage | Eager path array | On demand |
+| --- | ---: | ---: |
+| List update without a reveal | 9.06 ms | <0.01 ms |
+| List update with a reveal targeting the last row | 12.38 ms | 8.36 ms |
+
+Ordinary list updates no longer allocate a million-element path array.
+Finding an explicit target was 1.48× faster in this fixture. Rendering
+and scroll handling are outside the timer.
