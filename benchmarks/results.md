@@ -6947,3 +6947,11 @@ An optimized-only run with ten million active rows read the projected
 records in 62,840.29 ms and had a longest timer gap of 946.61 ms. The
 isolated unit peaked at 4.5 GiB of memory and 695.8 MiB of swap. Retaining
 the full projected list still incurs substantial memory pressure.
+
+A follow-up retained numeric activity timestamps and pin flags in the
+projected records and reused project IDs through a bounded cache. At ten
+million rows, a single run per revision measured 62,840.29 ms before and
+29,418.07 ms after (2.14×). The longest timer gap fell from 946.61 ms
+to 201.98 ms (4.69×). Both runs peaked at 4.5 GiB of memory under the
+same unit limit. Swap fell from 695.8 MiB to zero. Both runs used
+`10000000 --observation --indexed-only`.
