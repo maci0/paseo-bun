@@ -1,0 +1,531 @@
+# Performance workloads
+
+See the [speedups at a glance](results.md#speedups-at-a-glance) and [detailed results](results.md#detailed-results-by-workload) for the before-and-after measurements.
+
+Run these from the distribution root after initializing the `paseo/` submodule
+and installing, patching, and building its dependencies. The [build guide](../docs/bun.md)
+has the setup commands. Run one workload at a time and use the same Bun version,
+machine, and sample sizes when comparing two source pins.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/history.ts
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-tab-focus.ts
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-layout-persistence.ts
+PASEO_BENCH_FOCUS_HISTORY=1 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-tab-focus.ts 10000 100000 1000000
+PASEO_BENCH_TAB_LOOKUP=1 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-tab-focus.ts 1000000
+PASEO_BENCH_PANE_DERIVATION=1 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-tab-focus.ts
+bun benchmarks/worktrees.ts
+bun benchmarks/worktree-discovery.ts 10000000
+bun benchmarks/workspace-pages.ts
+bun benchmarks/workspace-pages.ts 10000000 --synthetic
+bun benchmarks/workspace-registry.ts 10000000
+bun benchmarks/workspace-registry.ts 10000000 --sqlite
+bun benchmarks/git-tree-changes.ts 1000 10000
+bun benchmarks/git-tree-changes.ts 1000 10000 --file-only
+bun benchmarks/git-tree-changes.ts 10000 10000 --file-only
+bun benchmarks/git-tree-changes.ts 10000 10000 --file-only --parallel=16
+bun benchmarks/git-tree-changes.ts 10000 10000 --file-only --attributes
+bun benchmarks/git-tree-changes.ts 10000 10000 --file-only --parent
+bun benchmarks/git-tree-changes.ts 10000 10000 --file-only --parent --parallel=16
+bun benchmarks/git-tree-changes.ts 1000 10000 --file-only --rename
+bun benchmarks/git-tree-changes.ts 10000 10000 --file-only --rename
+bun benchmarks/git-tree-changes.ts 10000 10000 --file-only --rename --rename-pairs=32
+bun benchmarks/git-tree-changes.ts 10000 10000 --file-only --rename --rename-pairs=256 --edited-renames
+bun benchmarks/git-tree-changes.ts 10000 10000 --file-only --rename --rename-pairs=256 --edited-renames --parallel=16
+bun benchmarks/git-tree-changes.ts 10000 10000 --file-only --rename --rename-pairs=4 --large-renames --parallel=4
+bun benchmarks/git-tree-changes.ts 10000 10000 --file-only --rename --rename-pairs=4 --large-renames --parallel=4 --rename-hint
+bun benchmarks/git-tree-changes.ts 10000 10000 --file-only --rename --rename-pairs=4 --large-renames --parallel=4 --rename-hint --typescript
+bun benchmarks/diff-stream.ts 10000000 --wire
+bun benchmarks/sqlite-history.ts
+bun benchmarks/sqlite-history.ts 10000000 --paged-search --search-samples=3
+bun benchmarks/timeline-search-index.ts /tmp/paseo-search.sqlite
+bun benchmarks/prompt-outline.ts
+bun benchmarks/history-search.ts
+bun benchmarks/text-substring.ts 1000000
+bun benchmarks/history-rewind.ts
+bun benchmarks/chat-find.ts
+bun benchmarks/chat-find.ts 10000000 --previous
+bun benchmarks/changes.ts
+bun benchmarks/change-discovery.ts 10000000
+bun benchmarks/change-discovery.ts 10000000 --stream
+bun benchmarks/directory-churn.ts
+bun benchmarks/git-metadata.ts
+bun benchmarks/git-metadata.ts 10000000
+bun benchmarks/git-metadata.ts 10000000 --main
+bun benchmarks/git-metadata.ts 10000000 --local-ref
+bun benchmarks/subagents.ts
+bun benchmarks/subagents.ts 10000000 --activity
+bun benchmarks/subagents.ts 100000000 --activity
+bun benchmarks/conversations.ts
+bun benchmarks/agent-directory.ts 10000000
+bun benchmarks/agent-directory.ts 10000000 1
+bun benchmarks/agent-directory.ts 100000000 100000000 --scoped
+bun benchmarks/agent-directory.ts 10000000 10000000 --workspace-only
+bun benchmarks/conversation-pages.ts
+bun benchmarks/conversation-pages.ts 10000000 --ordered
+bun benchmarks/conversation-pages.ts 10000000 --bounded
+bun benchmarks/conversation-pages.ts 10000000 --prefix
+bun benchmarks/conversation-pages.ts 100000000 --legacy-cursor
+bun benchmarks/conversation-pages.ts 100000000 --cursor
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.ts
+```
+
+- History hydrates a canonical transcript with prompts, tool calls, and replies.
+  It accepts optional turn counts, for example `benchmarks/history.ts 100 1000 5000`.
+- Worktrees lists 12, 120, and 480 real Git worktrees through both daemon worktree
+  listing paths. It also checks ownership of each checkout against one shared
+  registration snapshot. Pass counts to test larger fixtures, such as
+  `worktrees.ts 1200`.
+- Worktree discovery generates synthetic Git porcelain in chunks and feeds
+  the production reader. Pass `--buffered` to assemble the complete output
+  first. The benchmark excludes Git execution and checkout filesystem reads.
+- Workspace pages requests ten entries from 12, 120, and 480 workspace
+  records and counts the script configuration reads needed for each page.
+  Pass counts and `--synthetic` to exercise larger in-memory registries without
+  creating checkout directories or reading script files. Pass
+  `--full-descriptors` to build descriptors for every candidate and compare
+  that path with hydrating just the requested page.
+- Workspace registry seeds a JSON snapshot, measures startup and one
+  persisted title update, then checks the updated snapshot. The ten-million
+  case uses several GiB of temporary disk space for both snapshots during
+  the replacement.
+- SQLite history reads tail and forward catch-up pages with two stored chunks
+  per assistant reply. Default sizes also read full transcripts. Larger fixtures
+  use a temporary database on disk and keep reads paginated. Reconnect replay
+  walks up to 2,000 missed turns in 40-row pages and validates every cursor.
+  The outline case measures the indexed SQLite read and serialization of the latest prompt page.
+  Pass `--search` to compare loading the full transcript against scanning bounded
+  pages for a first page, a miss, a rare final-turn hit, and a deep cursor.
+  Use `--search-kind=missing` (or `common`, `rare`, `deep-cursor`, or `near-miss`) to
+  time one query case, `--search-samples=N` to control repetitions, and `--paged-search` to
+  measure the production scan alone on large fixtures. Pass
+  `--search-fixture=/tmp/paseo-search.sqlite` with a single turn count
+  to create or reuse the same synthetic database across separate processes.
+  The near-miss query puts two words in reverse order so every reply passes
+  the substring prefilter and still yields zero matches.
+  Use `--paged-search --cached-search` on a fresh fixture copy to measure
+  the first scan that learns the SQLite page filters and subsequent warm
+  scans. The first pass writes cache pages into the fixture database.
+  Add `--search-concurrency=16` to fan out identical paged searches on the
+  same daemon database. It verifies every response and reports burst latency,
+  CPU use, and the first timer delay. Add `--share-searches` to use the daemon's
+  in-flight sharing and verify the burst performs one underlying scan.
+  Add `--distinct-searches --search-kind=missing` to give each caller a
+  different query and verify that separate searches stay independent.
+  Pass `--seed-only` to measure building a new SQLite fixture without searches.
+  Pass `--live-append`
+  to measure a new turn streamed in 64 separate 2 KiB writes over an existing
+  transcript. It checks sequence advancement and the assembled reply.
+- Timeline search index builds a separate SQLite trigram index from an existing
+  synthetic `--search-fixture` of at least 101 turns. It measures index size,
+  build time, and query latency, and validates hits through the existing
+  history matcher. Seed a new fixture with `--varied-text` to add unique
+  deterministic suffixes to assistant replies and stress index size.
+  Pass the same option when reopening that fixture with the scan benchmark.
+  Pass a page count as the second argument to test larger index transactions.
+  The default commits each page separately.
+  Pass `--maintenance` after the page count to use a deletable index and time
+  replacing a reply and retiring 90% of the indexed history. It checks that
+  replacements roll back and retired entries disappear from search.
+  Pass `--page-index` after the page count to try a trigram bitmap per
+  source page. It skips pages missing a query trigram and runs the existing
+  history matcher on every candidate page. Pass `--page-role-index` to keep
+  separate bitmaps for prompts and replies, so terms in different roles do
+  not admit the page on their own. The query result also records source pages read.
+  Pass `--page-long-index` to test compact per-role Bloom filters that use
+  five-character substrings for longer query terms and trigrams for shorter ones.
+  The index trial handles the fixture's plain ASCII messages and query terms
+  of at least three characters.
+- Prompt outline builds and serializes all prompt previews with the daemon
+  builder. It reports the response size and whether it fits the wire limit.
+- History search tests common, rare, absent, and deep-cursor matches in mixed
+  transcripts. The first timer delay reports how long search defers other work
+  on the event loop.
+- History rewind retires 90% of a mixed prompt and streamed-reply history. It
+  validates the retained row count and rejection of late events from retired turns.
+  Pass `--full` to time opening and completing a rewind through the daemon
+  timeline API when only the latest turn is removed. Pass `--children=3000`
+  to give that turn 3,000 spawning calls, 3,000 direct children, a chain 3,000
+  scopes deep, and 3,000 unrelated scopes. The workload checks which scopes
+  survive and reports opening and completion separately. Pass `--after`
+  to model a provider that reports the last retained prompt instead of the
+  first removed prompt. Add `--upgrade-indexes` to seed an older disk database
+  and time opening it with the current prompt indexes.
+- Chat find measures first reveal and counts page requests against a synthetic
+  million-hit response. The timing starts after the input debounce. Pass
+  `--previous` to measure wrapping from the first hit to the last, with
+  three timed samples after warm-up and no network or browser.
+  Add `--latency-ms=5` to simulate delay on each host round trip, or
+  `--legacy-pages` to simulate a host that only returns 200 results per page.
+- Changes lists changes and opens one diff body from repositories with 12, 120,
+  and 480 modified files. Pass `--untracked` to use newly created files. Pass
+  `--large-patch` to exercise rejecting an oversized selected file after listing.
+  Pass counts to test larger fixtures, such as `changes.ts --untracked 5000`.
+  Git subprocess counts come from the warm-up, outside the timed samples.
+- Change discovery isolates parsing, sorting, and deduplication of synthetic
+  tracked and untracked Git output. Pass `--split` for the previous parser
+  layout and run each mode in a fresh process to compare peak memory.
+  Pass `--stream` to generate and decode one chunk at a time, with fixture
+  generation included in that measurement.
+- Live groups projects 200 live tool updates over 100, 1,000, or 10,000 retained
+  tool groups. Retained history preparation is outside the timed work.
+- Directory churn measures watcher bookkeeping for up to 10,000 known directories
+  and a batch of 500 deleted paths, without starting a watcher.
+- Git metadata routes up to 500 private index changes across synthetic registered
+  worktrees. It checks that only the affected worktrees receive a refresh.
+  At one million worktrees and above it takes three timed samples after warm-up.
+  The fixture bypasses filesystem discovery and watcher setup.
+  Pass `--main` to route one shared Git directory index event to the main
+  checkout. Registration, first-batch, and repeated-batch timings are reported
+  separately.
+  Pass `--local-ref` to isolate branch dependency matching when one checkout
+  uses the updated ref.
+- Subagents lists up to 10,000 children, opens one descriptor by ID, and queues
+  timeline updates from up to 1,000 children of the same parent. Pass
+  `--activity` to measure reads of 12 running children from a disk-backed
+  catalog of the requested size. It seeds descriptors in bulk without
+  running the provider or ingesting child transcripts.
+- Conversations reopens a disk catalog with 75% archived records, checks the
+  active and total counts, and times direct lookup and one workspace read.
+  Pass `1000000` or `10000000` for the larger conversation cases. Setup and
+  cleanup are outside the timed work and filesystem caches may be warm.
+  Pass the conversations-per-workspace count as the second argument to
+  concentrate the fixture. The benchmark also times 64 deletions from its
+  first workspace with tied latest prompt timestamps.
+  Add `--migrate` after both counts to exercise the one-time JSON import.
+- Agent catalog uses the SQLite-backed daemon storage and measures a reopen
+  in a fresh process, followed by restart recovery. Run
+  `bun benchmarks/agent-catalog.ts 10000000` for ten million pre-seeded rows.
+  Use `bun benchmarks/agent-catalog.ts 100000000 --mostly-archived` to measure cold
+  startup and a workspace read with 32 active conversations. Add
+  `--provider-handles` to seed current and previous provider sessions and time
+  a cold lookup by previous session ID. Add `--sparse-workspace-request` to
+  measure a request for one million workspace IDs with 32 active conversations.
+  Add `--execution-lookup` to time a cold lookup for one daemon-owned execution.
+- Conversation pages isolates the sort used for the first 200 catalog
+  results from unsorted candidates. Pass `--ordered` for the incremental path
+  used by large catalog reads without a search query.
+- Workspace registry creates a legacy snapshot and measures loading it and
+  changing one title. With `--sqlite`, it measures the daemon's migration,
+  verifies the update after reopening the database, and times title updates,
+  archive, ancestor lookup, and label assignment. The ten-million-record
+  fixture needs several gigabytes of temporary disk space and memory.
+- Git tree changes creates a real commit with the requested number of
+  directories and paths per directory. It lists changes from the empty tree
+  and reads one patch through the production comparison code. It reuses tree
+  and blob objects and leaves the files in Git instead of checking them out.
+  Use `--file-only` to request one patch directly through the commit-file API.
+  Use `--attributes` to give every path three Git attributes.
+- Diff stream times client assembly with omitted patch bodies. Use `--codec`
+  for one encode/decode pair or `--wire` to send bounded manifest frames
+  through the transport in-process. The wire fixture exercises message
+  admission and client assembly without a network socket or browser.
+
+Each workload validates the result and reports median wall time and benchmark
+process CPU time from nine samples after one warm-up. Wall time includes Git
+subprocesses. CPU time excludes them. Fixture creation is outside the timed
+work. The Git fixtures use temporary directories and the workloads require
+neither a running daemon nor a browser.
+
+The default 10,000-turn run includes plain history, reasoning rows, eight tools
+per turn, long replies, client-ID-only prompts, page metrics, and reopening a
+loaded transcript. To run just one case, pass a turn count and a variant.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/history.ts 10000 --variant=reasoning
+```
+
+Run million-turn fixtures individually. The client benchmark hydrates the full
+history in memory. The database benchmark measures bounded reads after seeding
+in batches.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/history.ts 1000000 --variant=basic
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/history.ts 1000000 --variant=reasoning
+bun benchmarks/sqlite-history.ts 1000000
+bun benchmarks/prompt-outline.ts 1000000
+bun benchmarks/history-rewind.ts 1000000 --samples=1
+bun benchmarks/history-rewind.ts 1000000 --full --samples=1
+bun benchmarks/history-rewind.ts 1000000 --after --upgrade-indexes --samples=1
+bun benchmarks/sqlite-history.ts 1000000 --live-append
+```
+
+The million-turn rewind uses a temporary database on disk. Reported peak RSS
+includes fixture setup and the warm-up.
+
+Compare the latest-turn rewind with and without child scopes on the same history.
+
+```sh
+bun benchmarks/history-rewind.ts 10000 --full --samples=3
+bun benchmarks/history-rewind.ts 10000 --children=3000 --samples=3
+```
+
+## Sidebar browser interactions
+
+Run the production-mode Chromium profile against an isolated daemon with 100
+Git workspaces and eight chats. The test reports renderer task, script, layout,
+and style time for pointer entry into workspace rows and chat tabs, menus,
+and chat and workspace navigation.
+Its automation wall time also includes Playwright and condition polling.
+
+```sh
+cd paseo/packages/app
+CI=1 E2E_WORKERS=1 E2E_METRO_PRODUCTION=1 \
+  PASEO_SIDEBAR_INTERACTION_PERF_E2E=1 \
+  PASEO_SIDEBAR_INTERACTION_WORKSPACES=100 \
+  PASEO_SIDEBAR_INTERACTION_CPU_PROFILE=1 \
+  npm run test:e2e -- --retries=0 e2e/browser/sidebar-interaction-performance.spec.ts
+```
+
+Set `PASEO_SIDEBAR_INTERACTION_STATUS_GROUPING=1` to profile the status
+grouping. Set `PASEO_SIDEBAR_INTERACTION_CACHED_LAYOUTS=1000` to load saved
+layouts for 1,000 additional workspaces. Chrome DevTools can open the CPU
+profile from the Playwright output.
+
+| Interaction | Status grouping median / max | Project grouping median / max |
+| --- | ---: | ---: |
+| Pointer enters workspace row | 3.46 / 4.27 ms | 8.78 / 39.93 ms |
+| Open workspace context menu | 18.22 / 38.20 ms | 23.81 / 49.43 ms |
+| Switch chat tab | 85.06 / 185.85 ms | 66.26 / 83.82 ms |
+| Switch workspace | 101.18 / 183.70 ms | 112.38 / 129.74 ms |
+
+These revision 4 runs sampled 12 pointer moves and four operations per other
+interaction. The timings are renderer task time on the test host. They include
+background renderer work during each sample and do not measure display latency.
+
+Run `bun benchmarks/diff-highlight.ts 100000` to measure highlighting a
+one-line edit in line-dense TypeScript and verify the returned tokens.
+
+## UI action coverage
+
+Enable the shared browser recorder to measure trusted events against production
+web bundles. It covers hover and pointer movement, clicks, keyboard and text
+input, touch, scrolling, drag and drop, focus, clipboard, and composition in
+scenarios that reach those controls. It writes a recording per test, including
+failed tests.
+
+```sh
+cd paseo/packages/app
+npm run test:e2e -- --list --reporter=json > /tmp/paseo-ui-inventory.json
+CI=1 E2E_WORKERS=1 E2E_METRO_PRODUCTION=1 \
+  PASEO_UI_ACTION_TIMING=1 PASEO_SIDEBAR_INTERACTION_PERF_E2E=1 \
+  npm run test:e2e -- --retries=0 --output=/tmp/paseo-ui-actions
+cd ../../..
+bun benchmarks/ui-actions.ts /tmp/paseo-ui-actions /tmp/paseo-ui-inventory.json \
+  > /tmp/paseo-ui-action-summary.json
+```
+
+The summary counts missing, failed, empty, and untimed scenarios against the
+Playwright inventory. It groups latency samples by spec, event, and target
+test ID. Elements without a test ID fall back to role or tag and can share a
+bucket. Dispatch time measures from the DOM event timestamp to capture.
+Next-frame time measures to the next animation frame callback. Events
+without a callback are counted separately. Chromium may invoke that callback
+before layout and paint, and it can run before an async action completes.
+Measure click-to-result separately for operations such as changing workspaces
+or waiting for search results. The inventory describes browser scenarios.
+Native surfaces and actions absent from those scenarios require their own
+recordings.
+
+Run `TZ=America/New_York bun benchmarks/history-date-sections.ts 100000000`
+to compare History date grouping across 100 million classifications.
+Set `TZ` to exercise other local calendar boundaries.
+
+Run `PASEO_BENCH_TAB_CREATE=1 bun benchmarks/workspace-tab-focus.ts 100000 1000000`
+to benchmark inserting a draft into dense workspace panes.
+
+Run the closed project picker benchmark from `paseo/packages/app` with
+`PASEO_BENCH_PROJECT_PICKER=1 ../../node_modules/.bin/vitest run src/screens/new-workspace/project-picker.test.tsx`.
+It verifies the selected project and counts options with 100,000 projects.
+
+Run `bun benchmarks/combobox-options.ts 100000000` to check empty-query
+option preparation at scale. Run
+`bun benchmarks/combobox-options.ts 1000000 --legacy` to reproduce the
+former oversized argument call in the local benchmark.
+
+Run `bun benchmarks/combobox-search.ts 1000000` to measure search while
+refining a query. An optional second argument takes a baseline
+`combobox-options.ts` next to the current module for an ordered-results
+comparison.
+
+The sidebar interaction profile also reports `globalNewWorkspaceVisibleMs`.
+It measures from the native click event timestamp to the first animation-frame
+check where the project picker trigger is visible, with one first open and
+three repeat opens.
+
+Run `bun benchmarks/worktree-discovery.ts 100000000 --branch=branch-99999999`
+to exercise the checkout guard with the match in the last streamed record.
+Use `--branch=missing` to exercise a complete scan without a match.
+
+Run `bun benchmarks/worktree-branch-name.ts 100000000` to resolve a
+worktree branch name with 100 million packed Git refs. The temporary
+fixture uses about 7.7 GB. Run with one million refs and `--baseline` to
+also check whether the previous full listing detects the conflict.
+
+The 2,000-host picker check runs with the combobox browser tests from
+`paseo/packages/app`.
+
+```sh
+../../node_modules/.bin/vitest run src/components/ui/combobox.browser.test.tsx -t 'large host picker'
+```
+
+To exercise repeated host latency refresh requests with the initial network
+probe held pending, run this from `paseo/packages/app`.
+
+```sh
+PASEO_BENCH_LATENCY_REFRESH=100000000 ../../node_modules/.bin/vitest run \
+  --disableConsoleIntercept src/runtime/host-runtime.test.ts -t 'shares an on-demand probe'
+```
+
+Run `bun benchmarks/directory-suggestions.ts 20000` to search a flat tree
+of weak fuzzy file matches followed by an exact match. An optional second
+argument points to a baseline copy of `directory-suggestions.ts` beside
+the production module. The benchmark verifies identical ordered results.
+
+Run `bun benchmarks/file-panel-resolution.ts 128 1000` for file panel
+lookups against 128 candidates. Pass `10000 10000` for 100 million
+candidate checks per sample. An optional third argument points to a
+baseline copy of `file-panels/resolve.ts`.
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/replica-timeline-tail.ts 100000000`
+to persist the recent turn after 100 million logical history items.
+An optional baseline path points to a copy of the old replica cache
+`index.ts` beside the production module.
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/replica-budget.ts 100000 1000`
+to flush 1,000 individual timeline updates against a 100,000-row
+replica index. Pass a baseline `index.ts` as the final argument.
+
+Run `bun benchmarks/terminal-coalescer.ts 500000` to exercise the
+100-million-byte timed coalescing fixture. Pass an optional path to an
+older `terminal-output-coalescer.ts` to compare scheduled delays.
+Pass `50000000` to exercise 100 million emitted frames.
+
+Run `node --experimental-strip-types benchmarks/terminal-worker-frames.ts 1000000 100`
+to decode 100 million payload bytes in 16 KiB socket fragments. Pass
+`100000000 1` for one 100-million-byte payload. An optional final
+argument points to a baseline `terminal-worker-frames.ts`.
+
+To recover an interrupted sweep, pass `--test-list` after the inventory
+argument. It emits only unrecorded or interrupted scenarios in Playwright
+test-list format.
+
+```sh
+bun benchmarks/ui-actions.ts /tmp/paseo-ui-actions /tmp/paseo-ui-inventory.json --test-list \
+  > /tmp/paseo-ui-resume-list.txt
+cd paseo/packages/app
+npm run test:e2e -- --list --test-list /tmp/paseo-ui-resume-list.txt
+```
+
+Use the same test list with a fresh output directory when running the
+remainder. Keep the partial run's output for comparison.
+Set `E2E_METRO_WORKERS=2` when running a batch under a hard memory
+cap. It limits bundler workers independently of `E2E_WORKERS`.
+
+Pass `--limit=8` with `--test-list` to resume eight scenarios at a time.
+Add `--include=/path/to/batch-output` once for each completed batch when
+generating the next list or a combined coverage report. Each scenario
+contributes a single recording. A passing run with frame samples takes
+precedence over a failed or untimed attempt. The last directory wins
+when the recordings have equal coverage quality. Use runs from the same
+source revision when comparing latency. Rerun older recordings from
+scenarios that install Playwright's clock. The recorder now uses the
+browser clock. When the simulated clock was installed before the
+recorder starts, it retains event counts without latency samples.
+
+Run `agent-stream-smoothness.spec.ts` in development mode with
+`PASEO_AGENT_STREAM_PERF_E2E=1` when collecting its React commit metrics.
+The regular production web bundle does not provide the React Profiler
+callbacks those assertions require.
+
+Run `bun benchmarks/command-center-workspace-search.ts 100000` to rank a
+workspace whose title matches the query and whose agent catalog is large.
+An optional second argument points to a baseline copy of `workspace-search.ts`
+beside the production module.
+
+Pass a baseline module path followed by `--search-agents` to benchmark a
+query completed by the final agent's title. When comparing with revision
+48 or earlier, copy its `results.ts` beside the baseline and update the
+baseline's `./results` import to point to that copy.
+
+Use `--refine-agents` in place of `--search-agents` to prime a shorter
+query and time appending the final digit. For revision 49, only the
+workspace-search baseline copy is required.
+
+Use `--weak-workspace-match` to put an inside-word workspace token before
+a token required in the agent title. For this comparison, keep the
+baseline `workspace-search.ts` and `results.ts` from the same revision
+beside each other.
+
+For a shared matcher comparison, also copy the baseline protocol
+`text-match.ts` alongside those modules and point their matcher imports
+at that copy. Build the current protocol package before timing, since
+the current ranker imports its compiled matcher.
+
+The substring workload includes repeated whole-word hits, a late
+whole-word hit, inside-word hits, and misses. To compare 100 million
+evaluations per version, run
+`bun benchmarks/text-substring.ts 100000000 /path/to/baseline/text-match.ts 1`.
+The last argument selects the number of timed samples.
+
+Run `bun benchmarks/command-center-recent-workspaces.ts 1000000` to
+compare the old full sort with bounded selection. Add `--stream` at
+100 million rows to generate the fixture lazily and verify the same
+top three as the reference sort on the repeating fixture pattern.
+
+Run `bun benchmarks/search-highlights.ts 100000` to measure repeated match
+highlighting for History search. An optional second argument points to a
+baseline copy of `highlighted-text-segments.ts` beside the production file.
+
+Run `bun benchmarks/agent-history-matching.ts 100000` to compare History
+metadata matching with query preparation per row and per request.
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/project-equivalence.ts 100000`
+to time selection among equivalent projects. Pass the prior
+`host-project-model.ts` as the second argument to compare the selected
+project by identity and report before-and-after timings.
+
+Add `--exact` after the baseline path to benchmark a missing host
+placement followed by a view match at the end of the catalog.
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/new-workspace-host.ts 1000000`
+to select the initial host with an empty online host ahead of a populated
+one. A baseline copy of `new-workspace-initial-context.ts` can be passed
+as the second argument. For revisions that import from
+`@/projects/host-projects`, point the copied module at
+`@/projects/host-project-model` to run the same pure helpers in Bun.
+
+Pass `--remembered` after the baseline path to measure the case where the
+previous project already has an eligible online host.
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/diff-model-retention.ts 10000000`
+to check model reuse for a file with ten million row slots. To compare
+against an earlier model, copy its `model.ts` alongside the current
+module and pass its absolute path as the second argument.
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/import-directory-labels.ts 100000`
+to measure preparing folder labels for 200 Import Session rows. Pass an
+absolute path to the previous `import-session-sheet-view-model.ts` as
+the second argument to compare label results and timings.
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/import-session-aggregation.ts 1000`
+to benchmark deduplication and ordering across four synthetic provider
+pages. Pass the previous view-model module as the second argument to
+compare the exact entry order and timings.
+
+Run `bun benchmarks/agent-catalog.ts 1000000 --mostly-archived --provider-handles --import-list`
+for a cold Import Session listing backed by SQLite. A provider stub
+isolates catalog work. Add `--import-baseline=/absolute/path/to/module.ts`
+to run a previous implementation. Put that module beside
+`import-sessions.ts` so its relative imports resolve.
+
+Add `--mixed-import-providers` to the import-list workload to put most
+active records on another provider. It includes a switched session
+whose previous handle belongs to the requested provider.
+
+Run `bun benchmarks/project-suggestion-roots.ts 500` to resolve 500
+session directories into a shared repository root. Pass an absolute
+path to a baseline copy of `project-suggestions.ts` as the second
+argument. Keep that copy alongside its original module so relative
+imports resolve. The fixture uses real directory checks and a stub
+checkout reader.

@@ -1,0 +1,3170 @@
+# Paseo Bun performance results
+
+The benchmark results cover changes across the 0.19.3 and 0.20.0 release
+lines. Each before-and-after comparison uses its own fixture and baseline.
+The linked sections retain the workload sizes, sample counts, memory figures,
+browser timings, and cases where a change had little measurable effect.
+
+## Speedups at a glance
+
+| Workload | Before | After | Details |
+| --- | ---: | ---: | --- |
+| List 5,000 untracked files and open a patch | 1,720.3 ms | 362.8 ms | [Paired release comparison](#paired-release-comparison) |
+| Hydrate 5,000 turns with 15,000 rows | 1,547 ms | 45.6 ms | [History and workspace workloads](#history-and-workspace-workloads) |
+| Apply 200 updates across 10,000 retained tool groups | 24.1 ms | 0.19 ms | [History and workspace workloads](#history-and-workspace-workloads) |
+| Rewind 900,000 turns from SQLite | 9.28 s | 6.81 s | [Million-turn workloads](#million-turn-workloads) |
+| Delete 64 records with tied latest-prompt timestamps across a million conversations | 22.05 s | 17.96 ms | [Conversation catalogs and watcher bursts](#conversation-catalogs-subagent-fan-out-and-watcher-bursts) |
+| Navigate backward across ten million Chat Find matches | 469.27 ms | 286.15 ms | [Chat Find](#chat-find-with-ten-million-matching-messages) |
+| Derive descriptors after tab focus with 100,000 tabs | 17.67 ms | 0.00033 ms | [Tab descriptor reuse](#reusing-workspace-tab-descriptors-across-focus-changes) |
+| Save a changed layout among 10,000 workspaces | 90.81 ms | 8.45 ms | [Workspace layout persistence](#saving-one-changed-workspace-layout) |
+| Rank a 200-row midpoint page across 100 million conversations | 21.39 s | 13.73 s | [Conversation paging](#conversation-paging-at-100-million-records) |
+| List 32 active conversations in a workspace with one million records | 99.87 ms | 0.0032 ms | [Active workspace reads](#active-workspace-reads-with-deep-archives) |
+| Open a ten million-record catalog for startup reads | 33.16 s | 1.49 ms | [Indexed catalog startup](#active-workspace-reads-with-deep-archives) |
+| Read global prompt recency across one million conversations in one workspace | 3.17 s | 0.034 ms | [Indexed prompt recency](#active-workspace-reads-with-deep-archives) |
+| Find a previous provider session across one million records | 4.25 s | 0.216 ms | [Provider session lookups](#provider-session-lookups) |
+| Resolve active conversations for one million requested workspaces | 5.68 s | 35.98 ms | [Sparse workspace queries](#sparse-workspace-queries) |
+| Find a daemon execution across one million records | 2.82 s | 0.148 ms | [Execution ownership](#daemon-execution-ownership) |
+
+## Detailed results by workload
+
+- **Agent history and chat** [Streamed writes and rewinds](#streamed-writes-and-latest-turn-rewinds) · [Ten-million-turn append](#ten-million-turn-append) · [SQLite history search](#ten-million-turn-sqlite-history-search) · [Batched timeline writes](#batched-timeline-writes) · [Concurrent search](#concurrent-searches-of-one-ten-million-turn-history)
+- **Conversation discovery** [Catalogs, subagents, and watcher bursts](#conversation-catalogs-subagent-fan-out-and-watcher-bursts) · [Ten-million-conversation discovery](#ten-million-conversation-discovery) · [100 million-record paging](#conversation-paging-at-100-million-records) · [Active workspace reads](#active-workspace-reads-with-deep-archives) · [Provider session lookups](#provider-session-lookups)
+- **Git and workspaces** [Worktree ownership](#worktree-ownership-lookup) · [Large change lists](#large-change-lists) · [Large workspace registries](#large-workspace-registries) · [Revision diffs and workspace pages](#revision-15-revision-diffs-and-workspace-pages) · [Worktree parsing](#ten-million-worktree-parser) · [Git metadata routing](#ten-million-worktree-git-metadata-routing)
+- **Desktop and browser** [Open-tab selection](#selecting-an-open-tab) · [Workspace layout persistence](#saving-one-changed-workspace-layout) · [Tab descriptors and browser timings](#reusing-workspace-tab-descriptors-across-focus-changes) · [Chat Find](#chat-find-with-ten-million-matching-messages)
+
+## Paired release comparison
+
+These paired runs compared fork commits `2ad1fe30a` (before the sweep) and
+`6badaf826` (the revision 5 source pin). Both used the same fixtures on Linux
+x64, a Ryzen 9 9950X, Bun 1.4.5, and Git 2.56.1. The harness ran one workload at
+a time and reports medians from nine samples. Process CPU excludes Git children.
+
+| Workload | Wall before | Wall after | Process CPU before | Process CPU after |
+| --- | ---: | ---: | ---: | ---: |
+| List all 1,200 worktrees plus the primary checkout | 31.6 ms | 31.4 ms | 29.6 ms | 26.6 ms |
+| List 1,200 managed worktrees | 53.1 ms | 33.4 ms | 36.2 ms | 27.3 ms |
+| List 5,000 tracked changes and open one patch | 223.3 ms | 186.8 ms | 107.1 ms | 90.4 ms |
+| List 5,000 untracked files and open one patch | 1,720.3 ms | 362.8 ms | 450.9 ms | 201.8 ms |
+| Rewind 90,000 turns from a 100,000-turn SQLite history | 835.0 ms | 509.7 ms | 904.3 ms | 531.6 ms |
+
+The untracked case dropped from 89 to 20 Git processes per run. Base-tree
+lookups accounted for 79 processes before and 10 after. The tracked case
+used 11 Git processes in both runs.
+
+## History and workspace workloads
+
+Each row compares the implementation immediately before and after its own
+change. These are separate experiments and should not be combined into one
+speedup. They ran outside the browser and excluded fixture construction.
+
+| Workload | Median wall before | Median wall after |
+| --- | ---: | ---: |
+| Hydrate 5,000 turns with 15,000 rows | 1,547 ms | 45.6 ms |
+| Reopen a loaded 10,000-turn transcript | 250.7 ms | 26.2 ms |
+| Read a full 10,000-turn SQLite transcript | 181.9 ms | 100.4 ms |
+| Apply 200 live tool updates over 10,000 retained groups | 24.1 ms | 0.19 ms |
+| Load a 10-entry page from 480 workspaces | 6.62 ms | 0.89 ms |
+| Rewind 9,000 turns from a 10,000-turn SQLite history | 66.0 ms | 47.2 ms |
+
+The workspace page read 10 script configs after the change, down from 480.
+Pruning 500 deleted subtrees from a 10,000-directory inventory took 5.2 ms
+of process CPU, down from 7,871 ms.
+
+## Million-turn workloads
+
+- SQLite catch-up replayed 4,000 projected rows near the end of the transcript
+  in 43 ms median wall time. The benchmark validates cursor coverage on each page.
+- The latest 120-prompt outline page read and serialized in 0.27 ms median on
+  the SQLite fixture with short prompts. A separate benchmark of the previous
+  unbounded outline with long previews generated a 181 MiB logical response,
+  exceeding the 100 MiB message limit.
+- Indexed search returned the first page of common matches in 1.2 ms and a
+  page from a deep cursor in 0.096 ms. A missing query still scans the history
+  and took 3.38 seconds. Its first scheduled timer fired after 1.7 ms, so the
+  scan yielded to other work.
+- A disk-backed rewind retired 900,000 turns in 6.81 seconds after the daemon
+  stopped materializing retired message text, down from 9.28 seconds. Peak process
+  memory fell from 5.58 GiB to 0.89 GiB. Each result is one measured sample after
+  a warm-up. Peak memory includes seeding.
+- The client-only harness resolved the first match from a synthetic
+  million-hit result after one request, down from 5,000. This isolates the
+  search model and excludes network, input debounce, and browser rendering.
+
+See the [benchmark commands](README.md) for fixture sizes and options.
+
+## Streamed writes and latest-turn rewinds
+
+Baselines from revision 6 source pin `9fd676901` on Linux x64 with Bun 1.4.5.
+The streamed append result is the median of nine runs. The 10,000-turn rewind
+results are medians of three runs. The disk-backed million-turn rewind reports
+one sample after a warm-up. Fixture setup is excluded from wall and CPU times.
+
+| Workload | Wall | Process CPU |
+| --- | ---: | ---: |
+| Append a prompt and 64 separate 2 KiB reply chunks after 1,000,000 turns | 2.88 ms | 3.36 ms |
+| Open a rewind at the last of 1,000,000 turns | 921 ms | 1,193 ms |
+| Complete that rewind, retiring one turn | 828 ms | 829 ms |
+| Complete a one-turn rewind over 10,000 turns with no child scopes | 8.84 ms | 8.77 ms |
+| Complete a one-turn rewind over 10,000 turns with 9,000 child scopes | 46.3 ms | 60.6 ms |
+
+The million-turn rewind reached 3.61 GiB peak process RSS, including setup and
+warm-up. Opening and completing the rewind both read the full prompt history
+even though the recorded provider cut already points to the target turn.
+
+Skipping the prompt read when completing an at-target cut (`ed9e7b753`) brought
+million-turn completion from 828 ms to 12.5 ms wall time and from 829 ms to
+2.84 ms process CPU. This is one sample after warm-up, using the same disk-backed
+fixture. Opening the rewind still read the prompt history in this intermediate
+revision.
+
+With the SQLite prompt index (`836016910`), opening a rewind at the last of a
+million turns took 0.30 ms wall and 0.31 ms process CPU. Completion took 0.44 ms
+wall and 0.44 ms process CPU in the same run. Peak process RSS was 104 MiB,
+including fixture setup and warm-up, versus 3.61 GiB at the revision 6 source pin.
+The disk-backed run reports one sample after warm-up. The fixture was seeded
+with the index in place. It does not time index creation on an existing database.
+
+The retained-prompt cut (`23f802fd3`) completed in 1.02 ms wall and 1.84 ms
+process CPU after upgrading a disk fixture with one million identified prompts.
+Opening the rewind took 7.47 ms wall and 1.06 ms process CPU. Creating both
+indexes at database open took 1.43 seconds wall and 1.29 seconds process CPU.
+These measurements each use one sample after warm-up.
+
+The child-heavy fixture was rerun in alternating processes against `9fd676901`
+and `c90769390`. Each process took the median of five samples after warm-up.
+With 9,000 child scopes, completion took 44.9–45.3 ms wall and 57.8–59.7 ms
+process CPU on the revision 6 source. Indexed traversal and batched writes
+took 22.9–23.4 ms wall and 26.5–27.3 ms process CPU.
+
+In alternating 100,000-turn disk runs with identified prompts, streamed writes
+took 2.96–3.12 ms wall and 3.35–3.41 ms process CPU at the revision 6 source pin.
+Revision 7 took 3.03–3.05 ms wall and 3.38–3.44 ms process CPU. Each run reports
+the median of nine turns after a warm-up.
+
+## Worktree ownership lookup
+
+With 1,200 linked checkouts and one shared registration snapshot, checking all
+registered paths took 45.7–47.4 ms wall and 51.4–54.8 ms process CPU at the
+revision 7 source pin (`db446f1b2`). Indexing the registered paths brought the
+same batch to 0.147–0.150 ms wall and 0.20–0.26 ms process CPU. The benchmark
+alternated the two implementations in separate processes and measured nine
+samples per run. Git listing and the one-time index build are outside the
+ownership timing. Symlink aliases exercise the fallback in the worktree suite.
+
+## Conversation catalogs, subagent fan-out, and watcher bursts
+
+The disk fixture stored one million small JSON conversation records across
+1,000 workspace directories. Opening a fresh storage instance after seeding
+took 4.83 s wall and 21.0 s process CPU before bounding reads and storing path
+sets only for duplicates. It took 4.48 s wall and 12.4 s process CPU afterward.
+Peak RSS fell from 2.92 GiB to 1.47 GiB, including fixture creation. A warm read
+of one workspace took about 0.02 ms. This is one startup sample per version,
+with warm filesystem caches and no daemon or provider startup.
+
+With 10,000,000 persisted conversation records across 10,000 workspace
+directories, opening the catalog took 145.24 s wall and 467.64 s process CPU.
+Peak RSS was 8.01 GiB through startup. Warm medians were 0.00089 ms for an
+ID lookup and 0.020 ms to return one workspace's 1,000 conversations. The
+benchmark validated the full catalog and active counts. Fixture generation
+and cleanup were outside the timed operations.
+
+Removing the duplicate workspace and prompt-time maps reduced the separate
+million-record run from 4.39 s wall and 1.51 GiB peak RSS to 3.91 s and
+1.23 GiB. In the ten-million-record rerun, opening the catalog took
+72.91 s wall and 342.20 s process CPU with 6.77 GiB peak RSS. Checking for
+legacy records without a workspace took 0.098 ms in the fully assigned
+fixture. Warm reads took 0.0011 ms median for one ID and 0.037 ms median
+for the workspace's 1,000 records. Startup timings are single samples with
+separately seeded fixtures. Opening the catalog still reads every JSON file.
+
+With 1,000,000 conversations in one workspace sharing their latest prompt
+timestamp, deleting 64 conversations took 22.05 s before counting ties and
+17.96 ms afterward. Each deletion still removes its JSON file. Both timings
+use one sample and exclude catalog loading and fixture cleanup.
+
+At 10,000,000 conversations in one workspace, the same 64 deletions took
+14.75 ms and looking up the latest prompt while excluding one conversation
+took 0.51 ms. Opening this single-directory catalog took 139.53 s, and
+reading all ten million workspace records took 1.57 s median.
+
+With 10,000 already-closed conversations in the JSON catalog, startup
+recovery took 1.29 s and issued 10,000 record writes. Tracking candidates
+and skipping unchanged records brought that recovery step to 0.26 ms
+with zero writes. The timings exclude catalog loading.
+
+An experimental SQLite catalog reopened the same ten-million-record shape
+in 48.38 s wall and 66.88 s process CPU. Peak process RSS was 9.80 GiB across
+seeding and reopening. The trial seeded the database directly in 38.10 s
+and verified that a title change and deletion persisted. These results
+measure the prototype with one sample. Revision .13 uses the JSON catalog.
+
+The SQLite catalog promoted for revision .14 reopened 10,000,000 records
+in a fresh process in 43.18 s wall and 56.91 s process CPU. Peak reopen RSS
+was 7.64 GiB. Recovery of the entirely closed catalog took 0.34 ms and
+issued no writes. The separate seed process took 57.57 s, including the
+database close. The SQLite fixture seeds rows directly. A first upgrade
+also reads and validates the legacy files before committing the catalog.
+
+The first upgrade from 10,000,000 legacy JSON records across 10,000
+workspace directories took 182.39 s wall and 519.66 s process CPU with
+12.63 GiB peak RSS in one run. The harness verified the catalog count,
+lookup, and 64 persisted deletions. Fixture creation and cleanup were
+outside the timed interval. A repository commit hook overlapped the end
+of the import, so this sample is a migration smoke result.
+
+At 10,000 subagents, looking up one descriptor went from 11.2 ms wall to
+0.0033 ms. Listing all 10,000 took 8.6 ms and processing 1,000 simultaneous
+child updates took 24.6 ms in the SQLite memory fixture.
+
+Routing 500 private Git index events across 1,200 worktrees took 781 ms
+wall and 769 ms process CPU before indexing path ownership, and 1.50 ms wall
+and 3.35 ms process CPU afterward. An earlier baseline took 440 ms wall.
+The benchmark measures routing and excludes the work triggered by refreshes.
+
+First-page ranking remains a separate hot path. Sorting one million
+conversation candidates by most recent update for a 200-row page took
+864 ms wall and 837 ms process CPU, the median of three runs after warm-up.
+This isolates the pager and excludes discovery, projection, and serialization.
+
+Paired first-page ranking results from separate processes on Linux x64:
+
+| Candidates | Full sort wall | Incremental wall | Full sort CPU | Incremental CPU |
+| --- | ---: | ---: | ---: | ---: |
+| 1,000,000 | 452 ms | 175 ms | 472 ms | 186 ms |
+| 10,000,000 | 6.63 s | 2.03 s | 6.63 s | 2.08 s |
+
+The pager returned 201 candidates to cover a 200-row page and its lookahead.
+For one million candidates the full-sort reference used the previous source.
+For ten million candidates both modes used the same source. Peak process RSS
+at ten million was 4.06 GiB for the full sort and 3.61 GiB for incremental
+ranking, including synthetic fixture creation. The pager still materializes
+all candidates and does not measure storage or daemon response latency.
+
+### Sparse subagent activity
+
+Reading 12 running child descriptors from 100,000 persisted children took
+78.3 ms wall and 106 ms process CPU when it read and filtered the entire list.
+The indexed query took 0.034 ms wall and 0.038 ms process CPU. At 10,000,000
+persisted children under one parent it took 0.050 ms wall and 0.057 ms process
+CPU. Each result is the median of nine page reads after warm-up. The disk
+fixture seeds descriptors directly into SQLite, and timings exclude setup,
+provider activity, child transcripts, and wire serialization.
+
+## Ten-million-turn append
+
+On a SQLite timeline with 10,000,000 seeded turns, appending one new prompt
+and 64 reply chunks of 2,048 bytes took 6.56 ms wall and 6.62 ms process CPU.
+The result is the median of nine requests after one warm-up. It excludes
+database seeding, provider calls, and client rendering. The harness verifies
+the stitched reply and source sequence after every append.
+
+## Large change lists
+
+Alternating fresh processes parsed, sorted, and deduplicated ten million
+synthetic tracked and untracked changes. Splitting the Git output and
+deduplicating with a path map took 4.87–5.35 s wall and peaked at 2.83–2.95 GiB
+RSS. Scanning the NUL separators and deduplicating the sorted array in place
+took 0.84–0.94 s wall and peaked at 1.59–1.62 GiB. Each process measured one
+sample. Peak RSS includes fixture creation. The fixture excludes Git
+subprocesses, patch generation, and protocol serialization.
+
+In alternating runs with 5,000 real untracked files, bounding pending
+metadata reads brought median listing and single-file patch wall time from
+445–494 ms to 407–452 ms. The Git command count stayed at 20.
+
+### Streaming worktree discovery
+
+The streaming Git porcelain parser returned ten million synthetic worktree
+records in 2.82 s wall and 5.55 s process CPU. Peak RSS was 4.18 GiB,
+including retained entries and fixture chunks. It no longer buffers the
+entire Git output or allocates a token array. Filesystem checks operate in
+bounded batches. The measurement includes synthetic output generation but
+excludes Git execution, actual checkout reads, and response serialization.
+
+In the lower-load paired run with 1,200 real worktrees, listing all
+worktrees took 37.3 ms before and 39.4 ms with streaming, while managed
+listing took 40.3 ms and 43.6 ms respectively. A second pair had a
+substantially slower baseline. Streaming targets bounded intermediate
+memory and complete listings above the old 20 MiB stdout cap.
+
+Streaming ten million synthetic tracked and untracked records through the
+shared Git field decoder took 1.71 s wall and 3.14 s CPU at 1.94 GiB peak RSS.
+This single run includes generating the chunks, converting them to bytes,
+decoding, sorting, and deduplicating. The earlier buffered-mode wall times
+exclude fixture generation.
+
+With 5,000 real tracked changes, alternating runs took 199–214 ms before
+streaming and 194–201 ms after. Both ran 11 Git commands, and both read one
+patch body after listing the changes.
+
+The real Git fixture changed 10,000,000 paths in a root commit and reused one
+blob and one subtree. The full list took 124.85 s wall and 42.96 s benchmark
+process CPU. Reading one highlighted patch then took 526 ms. Peak benchmark
+process RSS was 8.14 GiB, excluding Git subprocesses. The initial run hit
+Git metadata's 30-second limit. A separate commit-file request on the same
+size fixture took 31.94 ms after passing the requested root-commit path to Git.
+Each timing is one sample. The fixture creates Git objects without checking
+out the files.
+
+A separate run returned attributes for all 1,000,000 paths with three
+attributes per path. The streamed attribute parser accepted output beyond
+the legacy 20 MiB Git stdout limit.
+
+At 50,000 omitted patch bodies, replacing per-path scans reduced client
+assembly from 2.84 s to 17.66 ms wall in separate processes. Assembling
+10,000,000 entries and omissions then took 11.16 s wall and 12.77 s process
+CPU. Encoding and decoding just the ten-million-entry manifest took 2.64 s
+wall and 4.96 s process CPU and produced a 348,888,906-byte message.
+
+With manifest chunks, all ten million entries and ten million omissions
+passed through the in-process transport and committed in the client in
+15.48 s wall and 18.86 s process CPU. The 637,794,895 bytes of encoded data
+fit in messages of at most 286,727 bytes on this fixture. Peak RSS was
+7.75 GiB including fixture creation and client assembly. These are single
+samples and exclude real network transit and rendering.
+
+A separate Linux integration run listed the ten-million-path Git fixture
+and delivered the result through a test daemon and the SDK over a local
+WebSocket. The client received exactly 10,000,000 entries and the omitted
+body status. The test took 145.06 s including fixture setup and teardown.
+It used one process for the test daemon and SDK and did not open a browser.
+
+## Large workspace registries
+
+The streamed registry loaded 10,000,000 workspace records in 39.17 s wall
+and 71.20 s process CPU. A one-record title update took 10.20 s wall and
+9.29 s process CPU and produced a 5.55 GB snapshot. Peak RSS was 14.22 GiB,
+including fixture creation, the loaded registry, and the write. This was
+one sample of each operation from the final implementation. The fixture
+has one-quarter active records and no worktree or agent activity.
+
+At 100,000 records, the previous implementation loaded the fixture in
+174–196 ms and updated one record in 129–130 ms. The new small-file read
+path took 160 ms to load it and 123 ms to update one record in a separate
+run. Large reads no longer require the entire JSON source in a string.
+The legacy registry rewrites the file for a single-record update.
+
+With the path index, importing the ten-million-record snapshot into SQLite
+took 106.36 s wall and 119.43 s process CPU. The first title update immediately
+after the import took 760 ms wall and 444 ms process CPU. Reopening the
+database and rebuilding the in-memory registry took 30.64 s wall and 38.73 s
+process CPU and recovered the updated title. Peak RSS was 16.45 GiB across
+fixture creation, import, update and reopen.
+
+After reopening, a title update took 0.033 ms wall at the median of nine
+samples after warm-up. An ancestor path lookup took 0.58 ms, an archive
+took 0.31 ms, and a label assignment took 2.95 ms. Each of those operations
+and the migration and recovery timings use one sample.
+
+## Revision 15 revision diffs and workspace pages
+
+The Git root-commit fixture listed paths with one combined raw and numstat
+stream. A separate process listed the same one-million-path fixture using
+revision 14. Both used Bun 1.4.5 and opened one patch after listing.
+
+| One-million-path Git listing | Wall | Bun CPU | Peak Bun RSS |
+| --- | ---: | ---: | ---: |
+| Revision 14 | 12.44 s | 3.87 s | 990.55 MiB |
+| Revision 15 | 10.82 s | 2.83 s | 840.55 MiB |
+
+At ten million paths, revision 15 listed the full root commit in 99.63 s
+wall and 23.80 s Bun CPU, with 8.53 GiB peak Bun RSS. The earlier release
+sample took 124.85 s wall and 42.96 s Bun CPU with 8.14 GiB peak Bun RSS.
+The ten-million figures are separate runs across revisions. RSS excludes
+Git children. A separate request for one patch from the ten-million-path
+root commit took 24.45 ms.
+
+The synthetic workspace fixture requests ten rows and checks the page
+order, lookahead and ten script reads. It runs the daemon directory service
+with an in-memory registry and stub descriptors and scripts. Each result
+uses the median of three samples after warm-up. Peak RSS includes fixture
+construction and all samples.
+
+| One-million-workspace page | Wall | Bun CPU | Peak Bun RSS |
+| --- | ---: | ---: | ---: |
+| Revision 14 | 2.06 s | 2.45 s | 3.46 GiB |
+| Revision 15 | 1.21 s | 1.69 s | 2.68 GiB |
+
+At ten million workspaces, the revision 15 ten-row page took 14.35 s
+wall and 19.09 s Bun CPU, with 17.74 GiB peak RSS. The directory service
+still projects every candidate before ranking. The benchmark excludes
+storage loading, provider activity, Git and wire serialization.
+
+## Ten-million-worktree parser
+
+The worktree discovery harness fed ten million synthetic porcelain
+records through the production parser. The streamed run took 3.51 s
+wall and 8.25 s Bun CPU, with 3.98 GiB peak RSS. The buffered run took
+2.66 s wall and 4.07 s Bun CPU, with 4.75 GiB peak RSS. Both timings
+include generating the fixture chunks. The streamed fixture also
+converts each chunk to bytes for the production stdout callback.
+Neither sample runs Git or creates worktrees on disk.
+
+A follow-up removed temporary arrays from descriptor selection and
+empty-project discovery. In three sequential one-million-workspace
+processes, the revision 15 runs bracketing the change took 2.22 and
+2.18 s wall, while the changed path took 2.44 s. Bun CPU was 2.96 and
+2.83 s in the baseline runs and 2.74 s for the changed path. Other CPU-intensive host jobs were active, so these samples establish
+no request latency improvement. A bounded sorting trial was discarded
+after a separate ten-million-workspace run took 18.90 s wall.
+
+A subsequent change keeps only the fields needed for ranking and activity
+aggregation before selecting the page. A ten-row page from one million
+workspaces built ten full descriptors. The comparison path built one
+million. In separate processes, median wall time fell from 1.94 to 1.29 s,
+Bun CPU from 2.26 to 1.42 s, and peak RSS from 2.50 to 1.64 GiB. Each mode
+ran three samples after warm-up and read exactly ten scripts. The fixture
+uses synthetic workspaces and stub descriptor and script builders.
+
+At ten million workspaces the full-descriptor path took 16.66 s wall and
+21.92 s Bun CPU. Page-only hydration took 17.42 s wall and 23.66 s Bun CPU,
+while reducing peak RSS from 23.28 to 16.69 GiB. It built ten full
+descriptors. The synthetic workload still constructs one ranking row
+and resolves the activity state of each workspace.
+
+Keeping page previews synchronous and reusing status timestamps for
+workspaces that stayed idle reduced the next ten-million-workspace run
+to 10.57 s wall and 11.71 s Bun CPU, with 13.50 GiB peak RSS. This run
+used the same synthetic fixture and request as the 17.42 s page-only
+sample. Each sample is a separate process with three measured requests
+after one warm-up, and both returned ten full descriptors.
+
+Reusing the preview objects and resolving status directly from the
+descriptor map reduced the next paired ten-million-workspace comparison
+from 14.46 to 12.85 s wall and from 20.74 to 15.24 s Bun CPU. Peak RSS
+increased from 13.03 to 13.96 GiB in that pair. In a separate
+one-million-workspace comparison, the change took 1.07 s wall and 1.29 s
+Bun CPU. The revision immediately before it took 1.36 and 1.46 s wall
+in the runs on either side. These are medians of three requests per
+process, with a single warm-up request in each mode.
+
+Aggregating activity in a map that contains only workspaces with
+contributions eliminated the per-request descriptor map from page
+ranking. In the next ten-million-workspace synthetic run, the median
+ten-row page took 5.80 s wall and 5.78 s Bun CPU, with 10.01 GiB peak RSS.
+It still built ten full descriptors. The comparison sample above took
+12.85 s wall and 15.24 s Bun CPU with 13.96 GiB peak RSS. These separate
+processes used the same idle workspace fixture. Unit tests cover page
+ranking and timestamps with active agents, terminals and provider
+subagents.
+
+With the default workspace sort and no text query, deferring names until
+hydration removed all ten million candidate name lookups. In a paired
+ten-million-workspace run, median wall time went from 6.42 to 5.97 s and
+Bun CPU went from 7.19 to 6.28 s. Peak RSS went from 10.19 to 10.58 GiB.
+The ten returned descriptors still contained their names. The fixture
+uses a lightweight resolver that reads the display name from the record.
+Tests cover name sort, cursor, and query behavior.
+
+Keeping only the leading single-key ranking rows in a bounded buffer
+changed the ten-million-workspace median from 12.77 to 5.86 s wall
+and 11.60 to 6.30 s Bun CPU in two sequential processes. Peak RSS went
+from 10.61 to 9.81 GiB. The earlier 5.97 s baseline demonstrates the
+variation in host load. Both paths built ten full descriptors and
+performed zero candidate name lookups.
+
+An isolated ranking workload returned the newest 201 of ten million
+synthetic conversations with varied timestamps. The all-candidate heap
+took 1.88 s wall and 1.98 s Bun CPU. Bounded ranking took 1.49 s wall
+and 1.47 s Bun CPU. Peak RSS, including fixtures, went from 3.61 to
+1.64 GiB. This isolates the ranker and excludes agent filtering,
+placement checks, and daemon serialization.
+
+## Ten-million-conversation discovery
+
+The daemon directory fixture discovered ten million stored conversations,
+kept snapshot projection lazy, and checked that the selected candidate
+reused its snapshot. Each row compares separate processes. RSS includes
+fixture allocation. Workspace lookups are asynchronous stubs. This
+measures discovery and excludes ranking, storage I/O, and wire responses.
+
+| Workspace distribution | Wall before → after | Bun CPU before → after | Peak RSS before → after |
+| --- | ---: | ---: | ---: |
+| One workspace per conversation | 8.79 → 4.87 s | 14.67 → 7.08 s | 6.56 → 3.99 GiB |
+| Ten million in one workspace | 1.95 → 0.58 s | 4.93 → 1.67 s | 3.18 → 1.93 GiB |
+
+The distinct-workspace workload still made ten million lookups. Peak
+concurrent requests fell from ten million to 256. The shared-workspace
+workload made one lookup in both runs.
+
+The conversation endpoint now tries a bounded prefix for large single-key
+pages without text search. If candidates fail placement or request filters
+and exhaust the prefix, it continues in full cursor order without repeating
+candidates. The regression test exhausts the prefix with missing placements
+and checks both pages.
+
+An isolated ten-million-candidate ranking run using the endpoint's 402-row
+prefix returned the newest 201 candidates in 1.55 s wall and 1.53 s Bun CPU,
+versus 2.12 s wall and 2.26 s Bun CPU for the all-candidate heap. Peak RSS
+was 1.64 versus 3.61 GiB, including fixture allocation. The run isolates
+candidate ranking with no rejections and excludes the daemon and wire.
+
+## Ten-million-turn SQLite history search
+
+The baseline search fixture held ten million turns, with one prompt and
+two assistant chunks per turn. Timings are medians of nine paged searches
+after one warm-up per case. Fixture creation is excluded.
+
+| Query | Wall | Bun CPU | First timer delay |
+| --- | ---: | ---: | ---: |
+| Common term, first 200 hits | 1.87 ms | 3.34 ms | 1.89 ms |
+| Missing term, entire history | 55.10 s | 55.53 s | 1.38 ms |
+| Common term, cursor ten turns from the end | 0.36 ms | 0.37 ms | 1.06 ms |
+
+The missing-query case still visited the full transcript. The harness
+verified the empty result and checked hit counts and cursor coverage in
+the other cases.
+
+A separate 500,000-turn comparison reopened the same SQLite fixture in
+two processes and took the median of three samples after warm-up. It
+compared the baseline with the combined search join and text scan
+changes. Results were mixed.
+
+| Query | Wall before → after | Bun CPU before → after |
+| --- | ---: | ---: |
+| Common term, first page | 2.49 → 0.97 ms | 3.21 → 3.39 ms |
+| Missing term | 2.02 → 1.96 s | 2.08 → 1.99 s |
+| Rare final-turn hit | 1.93 → 2.44 s | 1.97 → 2.42 s |
+| Deep cursor | 0.26 → 0.32 ms | 0.43 → 0.32 ms |
+
+The rare-hit regression in this pair requires a repeat before claiming
+a general search improvement.
+
+Repeating the rare final-turn search in reverse order on the same 500,000-turn
+fixture took 1.53 s wall with the changes and 2.96 s at baseline. Bun CPU was
+1.58 and 2.99 s respectively. The two pairs disagree on which path is faster,
+so the rare-hit result remains inconclusive.
+
+## Batched timeline writes
+
+Seeding one million turns in batches of 1,000 through the durable SQLite
+timeline took 75.41 s wall and 66.61 s Bun CPU before reusing the last source
+range within the transaction and checking assistant identity before querying
+continuation coverage. With both changes it took 68.38 s wall and 48.85 s Bun
+CPU. Peak RSS moved from 98.24 to 91.91 MiB. Each timing is one process with a
+fresh database on the same local filesystem and excludes teardown.
+
+On the preserved ten-million-turn database, the active-sequence join and
+lower-cost text scan reduced the missing-query median from 53.10 to 41.40 s
+wall and from 53.70 to 41.06 s Bun CPU. First timer delay was 1.77 ms before
+and 1.78 ms after. The two processes each ran three measured samples after
+warm-up, with no reseeding between them.
+
+### Trigram index trial
+
+On the 500,000-turn ASCII fixture, building a separate contentless index
+over one million messages took 16.82 s wall and 4.48 s Bun CPU and used
+41.25 MiB on disk. Query medians were 1.53 ms for the common first page,
+0.027 ms for a missing term, 0.91 ms for a rare final-turn hit, and 0.32 ms
+from the deep cursor. Queries still hydrated and verified matching
+candidates with the daemon's history matcher.
+
+On the ten-million-turn ASCII fixture, building the index over 20 million
+messages took 421.25 s wall and 103.53 s Bun CPU and used 858.0 MiB on disk.
+Median queries took 1.82 ms for the common first page, 0.037 ms for a miss,
+234.78 ms for the rare final-turn hit, and 1.78 ms from the deep cursor.
+Each query used three measured samples after warm-up. For the same preserved
+fixture, the paged production scan took 41.40 s for a missing query.
+
+On the separate 500,000-turn fixture with unique deterministic assistant reply
+suffixes, building the index took 59.35 s wall and 10.17 s Bun CPU and used
+106.38 MiB. Median indexed queries took 2.26 ms for the common first page,
+0.033 ms for a miss, 4.15 ms for the rare final-turn hit, and 0.81 ms from
+the deep cursor. The paged scan took 1.58 s for a miss and 1.70 s for the
+final-turn hit on the same fixture. This varied fixture and the repeating
+fixture ran in separate processes.
+
+Seeding the varied fixture at ten million turns through the durable timeline
+took 739.32 s wall and 662.42 s Bun CPU. The closed source database used
+10.95 GiB, and the seed process peaked at 100.77 MiB RSS. This measures
+fixture creation with streamed assistant chunks. It excludes indexing and
+search.
+
+With 32-page transactions, indexing the 20 million projected messages in
+that fixture took 696.60 s wall and 275.66 s Bun CPU. The index used 2.09 GiB.
+Median queries took 5.41 ms for the common first page, 0.121 ms for a miss,
+318.63 ms for the rare final-turn hit, and 2.62 ms from the deep cursor.
+All queries validated their results through the existing history matcher.
+The production paged search took 40.53 s wall and 39.72 s Bun CPU for
+the same missing query, with a 1.69 ms first timer delay. It ran in a
+separate process with three measured samples after warm-up.
+
+For a near miss whose words appear in every varied assistant reply in the
+wrong order, skipping Markdown parsing on plain single-line replies reduced
+the ten-million-turn scan median from 43.74 to 34.26 s wall and from 47.22
+to 35.42 s Bun CPU. The first timer fired after 1.41 ms before and 1.22 ms
+after. Both processes verified zero matches with three samples after warm-up.
+
+The deletable FTS5 variant used 2.15 GiB on the same varied fixture. It
+verified rollback and replacement of one projected reply, then physically
+deleted 18 million entries to model a 90% rewind. A replacement took
+0.135 ms and the delete took 162.11 s. The measurements exclude updating
+the source timeline and any later WAL checkpoint or compaction.
+
+A fixed trigram bitmap per source page built in 37.91 s wall and used
+229.11 MiB. It returned a common first page in 1.68 ms, a miss in 67.09 ms,
+and a deep-cursor page in 0.13 ms. The rare final-turn query took 23.93 s
+because trigrams from different rows admitted many pages.
+
+Keeping prompt and reply bitmaps separate built in 40.65 s and used
+458.20 MiB. The rare query fell to 8.98 s and fetched 10,088 source pages.
+The miss fetched no source pages and took 118.25 ms to scan the larger
+index. Both variants returned the same verified results as the matcher.
+
+Compact per-role Bloom filters with five-character substrings for longer
+terms built in 44.08 s wall and used 171.73 MiB. The rare query fell to
+797.95 ms across 816 source pages. The missing query took 68.37 ms and
+read 17 false-positive pages, with zero confirmed matches. The common
+and deep-cursor queries each read one source page and took 1.17 ms and
+0.058 ms respectively.
+
+The daemon's integrated SQLite experiment learns full source pages while
+serving a search. On a copy of the ten-million-turn varied fixture, its first
+missing query took 47.02 s and cached 39,062 page filters with 152.59 MiB of
+bitmap payload. A warm miss initially took 570 ms. Reading consecutive
+cached pages in groups of up to 64 reduced that median to 96.18 ms and
+reduced the warm rare query from 1.18 s to 745.67 ms. The warm missing
+query's first timer fired after 1.12 ms. Results were checked by the same
+matcher, and the SQLite tests cover append, rewind, and replacement.
+A fresh run on the final batched implementation took 48.25 s to learn
+the filters and 105.84 ms median on subsequent misses. The uncached
+production scan on the same fixture took 40.53 s.
+
+On the same varied fixture, committing 32 source pages per transaction
+reduced build time from 59.35 to 28.48 s wall and from 10.17 to 7.24 s Bun
+CPU. Index size moved from 106.38 to 107.11 MiB. All four search cases
+returned the same verified results.
+
+On the repeating ten-million-turn fixture, 32-page transactions reduced
+build wall time from 421.25 to 313.19 s. Bun CPU rose from 103.53 to
+107.92 s and disk use rose from 858.0 to 873.2 MiB. All four indexed
+queries returned the same verified results.
+
+The trial covers the completed, unmodified fixture. It does not yet measure
+index maintenance during appends or rewinds, or fallback for arbitrary
+transcripts and short queries.
+
+A small in-memory compatibility probe checked ASCII terms against projected
+rows with a Kelvin sign, embedded carriage return, NUL, Markdown formatting,
+entities, and malformed UTF-16. Candidate filtering followed by the existing
+matcher preserved its results for all ten queries. Filtering raw source rows
+before projection changed an assistant result because projection merged two
+adjacent rows. An index must key the same projected messages the scan searches.
+
+## Ten-million-worktree Git metadata routing
+
+The fixture routes 500 private index updates over ten million registered
+synthetic worktrees with distinct private Git directories. After the first
+batch, reusing the ownership index reduced median wall time from 16.76 s to
+2.41 ms and Bun CPU from 17.46 s to 2.79 ms. The first batch rose from
+18.03 to 23.50 s. Whole-process peak RSS, including fixture allocation, fell
+from 16.19 to 12.11 GiB. Each source ran three timed batches in its own
+process. The Git observation suite also checks routing to a worktree
+registered after the cache was populated.
+
+A later v0.20.0 trial maintained the index as worktrees registered, moved, or
+detached. It also indexed main-checkout ownership and removed per-checkout
+arrays when matching refs. Each pair used independent processes and the same
+ten-million-worktree fixture.
+
+| Routing workload | First batch before → after | Repeated median before → after | Registration before → after |
+| --- | ---: | ---: | ---: |
+| 500 private index updates | 12.52 s → 7.51 ms | 9.87 s → 3.54 ms | 7.93 → 32.36 s |
+| Main index update | 15.67 s → 2.38 ms | 19.24 s → 0.081 ms | 8.73 → 42.48 s |
+| Local ref matching only | 1.98 → 1.25 s | 2.22 → 1.18 s | 19.39 → 11.58 s |
+
+The local-ref fixture bypasses index setup and still scans Git facts. Its
+registration timings reflect process variation. For the private and main
+index cases, registration includes building the incremental index. Peak RSS
+fell from 17.66 to 6.80 GiB for private routing and from 20.77 to 6.80 GiB for
+main routing, including fixture allocation. The Git observation suite passed
+all 54 tests on the incremental variant.
+
+A second paired run removed the separate owner-to-path map and kept the
+previous path on the registered workspace. Private index registration took
+14.82 s with the second map and 14.37 s without it. Peak RSS fell from
+6.81 to 5.79 GiB. The first private batch was 2.77 → 2.70 ms and the repeated
+median was 0.80 → 1.11 ms. The compact main-index fixture registered in
+14.87 s, routed its first update in 0.75 ms, and had a 0.009 ms median.
+All 54 observation tests passed on the compact version.
+
+## Chat Find with ten million matching messages
+
+First reveal requested one page and took 0.17 ms after debounce. Previous
+from the first match requested 49,999 additional pages and took 1.17 s
+median after that first page. The backward run peaked at 2.25 GiB RSS
+and verified both the final selection and the full ten-million count.
+These in-process timings exclude the cost of network requests, daemon
+search, and browser rendering.
+
+On v0.20.0, avoiding match-list copies during ordinary reveals and tracking
+the accumulated occurrence count cut backward-wrap median time from 612.66
+to 387.63 ms. Peak process RSS fell from 2.84 to 2.45 GiB. Both variants still
+made 49,999 additional requests and verified the exact final match and
+count. The model's 16 navigation tests passed with the change.
+
+Backward wrap now requests up to 4,096 results per page. With ten million
+matches, the first reveal still requested one 200-result page, and the
+wrap fell from 49,999 to 2,442 additional requests and from 469.27 to
+286.15 ms in-process. With 100,000 matches and a simulated 5 ms delay per
+request, the wrap fell from 499 to 25 requests and from 2.53 s to 131 ms.
+Both modes checked the exact last match and count. The legacy-host case
+still works when the host ignores the larger page size.
+
+## Concurrent searches of one ten-million-turn history
+
+With the SQLite page cache warm, independent searches for the same missing
+query took 103 ms for one caller, 1.42 s for 16, and 12.86 s for 128. Sharing
+the scan for identical in-flight requests reduced the 16- and 128-caller
+bursts to 124 ms each, with one underlying scan in both cases. At 128
+callers, the first timer delay fell from 15.40 to 1.33 ms. Each burst
+verified every response. Cancellation tests cover a caller leaving while
+another is waiting and abandonment of a scan with no remaining callers.
+On separate cold copies, the 16-caller burst fell from 90.40 to 62.86 s
+while learning the page filters. Its next warm burst fell from 1.46 s
+to 123 ms.
+
+In the warm run with 128 distinct missing queries, reusing the immutable
+SQLite page masks reduced median burst wall time from 12.03 s to 795 ms
+and CPU time from 13.61 s to 998 ms. The first timer delay fell from
+22.37 ms to 1.51 ms. The run checked all 128 responses and still performed
+128 independent searches.
+
+## Selecting an open tab
+
+| Tabs in one pane | Normalize before focusing | Reuse normalized layout |
+| ---: | ---: | ---: |
+| 1,000 | 0.149 ms | 0.003 ms |
+| 10,000 | 1.742 ms | 0.016 ms |
+| 100,000 | 27.738 ms | 0.189 ms |
+
+These Bun medians isolate the layout focus operation and verify each selected
+tab. The timing excludes browser rendering, focus history, and persistence.
+
+Focus history also reuses the open-tab membership index while the pane's tabs
+stay the same. The focused-tab check passed on every iteration.
+
+| Tabs in one pane | Rebuild membership median | Reuse membership median |
+| ---: | ---: | ---: |
+| 10,000 | 0.248 ms | 0.00254 ms |
+| 100,000 | 5.779 ms | 0.00083 ms |
+| 1,000,000 | 189.034 ms | 0.00114 ms |
+
+This run alternates between two focused tabs. It compares the membership cost
+with a fresh tab ID array on each iteration against repeated focus on one array.
+The reused timings exclude the initial index build.
+
+Resolving a tab's pane now uses that same membership index when available.
+For a lookup near the end of a one-million-tab pane, the median fell from
+4.85 ms to below 0.001 ms. The index build took 207 ms in this run. A lookup
+before focus history has built the index still scans the tab ID array.
+
+With sparse history, the pane now checks just the IDs it needs. In the
+million-tab benchmark, the first focus near the end of the pane took 4.24 ms,
+replacing the 207 ms full index build. A repeated lookup for an already checked
+ID remained below 0.001 ms. The production browser profile with 1,000 saved
+layouts measured median renderer task times of 3.1 ms for pointer movement,
+83.9 ms for chat switching, and 93.3 ms for workspace switching.
+
+## Saving one changed workspace layout
+
+Each saved workspace has eight tabs. The benchmark changes one focused tab per
+write and checks the serialized value. Times include validation and JSON
+encoding.
+
+| Saved workspaces | Full validation and encoding | Cached validation | Cached validation and encoding |
+| ---: | ---: | ---: | ---: |
+| 1,000 | 7.58 ms | 1.81 ms | 0.50 ms |
+| 10,000 | 90.81 ms | 43.71 ms | 8.45 ms |
+
+The existing JSON format is preserved. Assembling and writing the complete
+snapshot still grows with the catalog.
+
+The browser run with 1,000 additional saved layouts recorded median renderer
+task time of 67.7 ms for chat switches and 85.4 ms for workspace switches after
+both caches. The earlier run recorded 83.9 ms and 93.3 ms. Each run sampled
+four switches of each kind, so these figures describe the runs rather than a
+stable speedup estimate.
+
+A Chromium CPU profile of the same workload attributed 34 ms of sampled time
+to synchronous local storage writes and 50 ms to transcript layout checks across
+the interaction sequence. Filtering unrelated hosts before walking their tabs
+and skipping empty transcript measurements left the small-run switch medians
+around 62 ms for chats and 83 ms for workspaces.
+
+Browser layout saves now coalesce for up to 48 ms and flush on page exit.
+The production CPU trace places the sampled layout storage writes in the
+deferred callback, outside the navigation stack. On the 1,000-layout fixture,
+the browser run recorded 60.2 ms median renderer task time for chat switches
+and 77.4 ms for workspace switches. The preceding run recorded 61.6 ms and
+83.3 ms. The browser still writes a full snapshot, and a forced browser kill
+can lose a layout change that has yet to flush.
+
+Workspace catalog projection now waits until a queued write is flushed.
+Superseded snapshots never walk the catalog, and a regression test verifies
+that successive snapshots reuse the same catalog when only metadata changes.
+The next run with 1,000 saved layouts sampled median renderer task times of
+46.0 ms for chat switches and 73.1 ms for workspace switches. There were
+four samples per action, so repeat runs are needed to estimate the speedup.
+
+A focus-only transition now skips the open-chat observer's workspace scan.
+The regression test verifies that a focus switch does not read another
+workspace's layout and that closing a tab still publishes the updated IDs.
+With 1,000 cached layouts on the active host, paired production browser runs
+sampled chat switching at 46.1 ms before and 47.1 ms after, and workspace
+switching at 67.2 ms before and 76.9 ms after. These four-sample medians did
+not show an end-to-end speedup. This workload uses
+`PASEO_SIDEBAR_INTERACTION_LOCAL_LAYOUTS=1` in the updated fork harness.
+
+## Reusing workspace tab descriptors across focus changes
+
+On a synthetic pane with 100,000 tabs, deriving descriptors from a fresh
+tab array took a median 17.67 ms. Reusing its tab array and pane order took
+0.00033 ms per focus change after the first pass. The benchmark verifies the
+active tab on every sample.
+
+The production browser fixture with 1,000 same-host saved layouts sampled
+median renderer task times of 2.1 ms for workspace pointer entry, 38.7 ms for
+chat switching, and 61.8 ms for workspace switching. The preceding browser
+run measured 47.1 ms and 76.9 ms for the switches. Each switch median came
+from four samples. This run predates the project-mode projection change.
+
+Project grouping now skips enumeration of the workspace entry map. Its
+regression test fails on any enumeration in project mode. The next browser
+run sampled 3.0 ms for pointer entry, 40.9 ms for chat switching, and 69.9 ms
+for workspace switching. Changes of this size across four samples do not
+establish a speedup for the complete browser interaction.
+
+## Conversation paging at 100 million records
+
+`bun benchmarks/conversation-pages.ts 100000000 --bounded` took a median
+13.29 s of wall time and 13.23 s of process CPU to select the first 200
+conversations plus the next-page probe. Peak process RSS was 16.68 GiB,
+including the synthetic in-memory fixture. This measures the pager's
+bounded ranking pass in isolation. The daemon also has candidate discovery
+and filtering costs, which are outside the benchmark.
+
+Active-scoped requests now pass workspace IDs to indexed conversation discovery
+and resolve project placement only for page candidates. A synthetic directory
+with one million conversations in as many workspaces took 347.2 ms to discover
+every conversation and 0.78 ms to discover conversations in 100 requested
+workspaces. With 100 million logical conversations and workspaces, the scoped
+path took 0.91 ms and issued 100 workspace lookups. The fixture generates only
+selected rows for scoped reads. These measurements exclude storage startup,
+active-workspace enumeration, and ranking in the daemon.
+
+For pages after a cursor, bounded ranking now applies the cursor during the
+ranking scan and reads each sort key once on the common path. Previously the
+cursor filter allocated an array of eligible rows and each eligible sort key
+was parsed again. The synthetic one million-row midpoint page took 216.3 ms
+before and 142.6 ms after, using a 402-candidate prefix for a 200-row page.
+
+At 100 million rows, the same midpoint page went from 21.39 s to 13.73 s
+median wall time and from 18.17 GiB to 16.90 GiB peak process RSS, including
+the fixture. The new path still reads every candidate in this benchmark.
+
+## Active workspace reads with deep archives
+
+With one million SQLite-backed conversations in one workspace and 32 active,
+the median active workspace lookup took 99.87 ms before and 0.0032 ms after
+adding the in-memory index. The measured lookup starts after loading the
+catalog. Catalog startup still reads the full stored history.
+
+With ten million SQLite-backed conversations and the same 32 active rows, the
+indexed lookup took 0.0058 ms median. Reopening and loading the catalog took
+33.16 s, with 7.41 GiB peak process RSS. These startup figures include the
+whole catalog and expose a separate scaling limit.
+
+An additive SQLite migration moves the startup recovery, unassigned-record
+check, and scoped reads onto disk indexes. With ten million pre-seeded rows,
+opening the indexed catalog took 1.49 ms, recovery took 0.29 ms, and the
+unassigned-record check took 0.08 ms. The process peaked at 306 MiB during
+reopen. A 32-row workspace lookup took 0.18 ms median on this cold store.
+This run preceded the addition of the workspace prompt-time index. The
+one-time index migration and full daemon startup are outside the timed
+catalog reopen.
+
+Reading the latest prompt for every workspace now seeks to each workspace's
+leading index entry. With one million conversations in one workspace, this
+read went from 3.17 s with catalog hydration to 0.034 ms. Global reads still
+scale with the number of workspaces returned, and can read additional
+entries when the newest prompts belong to excluded live agents.
+
+## Provider session lookups
+
+A cold lookup of one previous session across one million SQLite-backed
+conversations fell from 4.25 s to 0.216 ms. The fixture has one current and
+one previous provider session per conversation. The old path loaded and
+scanned the catalog. The new SQLite index returns the matching record
+directly. These are single samples from separate runs. Opening the database
+and constructing the fixture are outside the lookup time. The one-time
+migration builds the index from stored records. Older daemon writes update
+the same index through SQLite triggers.
+
+
+## Sparse workspace queries
+
+With a prebuilt set of one million requested workspace IDs, a catalog of
+one million records, and 32 active conversations in one matching workspace,
+the cold storage read fell from 5.68 s to 35.98 ms. Each figure is one
+sample. The new path uses a bounded probe of the active SQLite index before
+reading candidates, then preserves the caller's workspace order. It still
+walks the supplied ID set when needed for that ordering. Constructing the
+requested set and starting the daemon are outside the measured interval.
+
+
+## 100 million-record catalog reopen
+
+The fixture seeded 100 million SQLite conversation records in 759.53 s.
+Only 32 were active and all belonged to one workspace. With the startup and
+prompt indexes already present, the cloned database reopened in 1.95 ms
+and peaked at 105.5 MiB RSS through initialization. Restart recovery took
+0.38 ms, the unassigned-record check 0.56 ms, the 32-row active workspace
+lookup 0.317 ms median, and global prompt recency 0.376 ms. A row-count
+verification ran outside those timings.
+
+The original seeded database also exercised a provider-handle index upgrade.
+That reopen, including the migration, took 64.97 s and peaked at 384 MiB
+during initialization. On that run, the same workspace read took 0.144 ms
+median and global prompt recency took 0.064 ms. These are separate runs on
+one fixture and file caches may be warm. Neither measures end-to-end daemon
+startup or a catalog with 100 million active conversations.
+
+## Daemon execution ownership
+
+A cold lookup for one daemon execution across one million SQLite-backed
+conversations went from 2.82 s to 0.148 ms in paired single-sample runs.
+The old path hydrated the entire catalog. The owner index now looks up the
+daemon and execution IDs directly. Fixture creation and the one-time index
+migration are outside the lookup timing.
+
+## Open one Git patch among 100 million paths
+
+A synthetic root commit referenced the same 10,000-file subtree from 10,000
+directories. Opening the final path's one-line patch took 46.09 ms. A second
+run with attributes took 39.26 ms. Each timing is a single sample, and the
+difference between the runs is not a measured effect of enabling attributes.
+The fixture exercises path lookup and patch rendering without materializing
+an entire change list or writing 100 million physical files.
+
+For a non-root commit, opening one modified file among one million changed
+paths fell from 14.94 s to 14.22 ms. With 100 million changed paths, the
+new path took 19.26 ms. The fixture uses shared Git trees and two commits
+with different blob contents at every path. These are single-sample timings.
+Ordinary modifications now use a literal pathspec for the change list and
+reuse the resolved commit and parent. Additions, deletions, and type changes
+can still take the full comparison path to preserve rename detection.
+
+## Selected child activity across 100 million descriptors
+
+A disk-backed timeline held 100 million persisted child descriptors for one
+parent. The activity lookup requested 12 specific IDs and verified each
+returned descriptor. Median wall time was 0.034 ms and median process CPU was
+0.066 ms across nine samples after one warmup. The fixture bulk-seeded the
+database outside the timed interval. This measures selected child reads.
+Listing every child and ingesting provider events were outside this run.
+
+## Open one rename in a large commit
+
+The fixture changes every path in a shared Git subtree and renames one
+additional file. At one million unrelated modifications, opening that
+rename took 20.85 s before and 0.55 s after. At ten million modifications,
+the new path took 4.50 s. These are individual samples. The daemon now
+uses Git's global pairing, suppresses unrelated modified entries in its
+output, and reads line counts and patch content only for the selected pair.
+A 100 million-modification run hit the benchmark's 24 GiB memory cap while
+Git was computing global rename pairing. The single-file rename path still
+depends on Git's full comparison.
+
+The next revision checks whether the commit has only one possible rename
+pair by comparing distinct old and new subtree IDs. It skips identical
+comparisons and leaves the final pairing to Git. The one-million and
+ten-million change fixtures took 22.73 ms and 29.26 ms. Three runs at
+100 million changes took 42.44, 61.27, and 64.00 ms. The previous
+implementation hit 24 GiB before returning. The largest child process
+in the 61.27 ms run peaked at 145 MiB RSS, including fixture setup.
+Identical subtrees are deliberately shared in this fixture. Competing
+rename candidates and wider sets of distinct changed subtrees can still
+trigger Git's global comparison.
+
+With 32 identical-content rename pairs competing for sources and destinations,
+opening the selected rename among ten million unrelated modifications fell
+from 3.35 s to 30.11 ms. With 100 million unrelated modifications it took
+50.42 ms under the same 24 GiB limit. Each figure is a single sample on the
+shared-subtree fixture. The bounded scan passes the complete candidate set
+to Git, including files in added or removed directories. It falls back to a
+global comparison for type changes and when the scan or pathspec reaches
+its limit. A regression test compares Git's pairing for identical-content
+renames with the full comparison.
+
+The next pass separated Git's raw rename pairing from patch metadata and
+raised the scan limit to 512 candidate paths. With 256 edited renames and
+ten million unrelated changes, opening the selected patch fell from 2.69 s
+to 41.50 ms. The same selected patch took 68.42 ms with 100 million unrelated
+changes. These single samples verify both the rename and its changed hunk.
+The fixture uses distinct contents for each rename source and modifies one
+line at the destination, so Git exercises similarity matching. A 257-pair
+fixture with one million changes exercised the global fallback in 287.58 ms.
+
+Opening 16 different edited rename patches concurrently among 100 million
+unrelated changes took 3.21 s before and 1.03 s after sharing overlapping
+commit resolution and bounded rename pairing. This fixture contains 256
+edited rename pairs and checks every requested file and hunk. The final
+implementation also skips identity probes used for subscription reuse when
+opening a one-shot commit patch. Single-file latency in the updated
+implementation was 64.04 ms. These are single samples, and each individual
+file still needs a patch read.
+
+Combining rename metadata and the patch in one Git command cut the same
+16-file benchmark from 1.03 s to 89.38 ms, with an 84.80 ms repeat. One
+edited rename took 61.08 ms. Every run checks all requested paths and
+hunk counts. Large or unrecognized combined output falls back to separate
+metadata and patch reads, and the patch byte limit still applies.
+
+## Concurrent root-commit patch reads
+
+Opening 16 different patches in the synthetic 100 million-path root commit
+took 34.85 ms before and 29.02 ms after combining metadata and patch output.
+A separate Git Trace2 check counted 32 diff invocations before and 16 after.
+These are single samples, and the one-file runs varied from 16.95 to 18.48 ms.
+The same parser now retains metadata from oversized combined output when the
+header is complete and the patch exceeds its byte budget. A regression test
+checked that a root patch above 20 MiB keeps its exact addition count and
+returns the omitted-body status.
+
+## Concurrent modified file reads in non-root commits
+
+Sixteen modified file opens in the 100 million-change fixture took 32.70 ms
+before and 28.24 ms after bundling the scoped patch with its metadata.
+Separate Git Trace2 runs counted 32 diff invocations before and 16 after.
+A three-run check with 16 edited rename opens on the same fixture recorded
+median times of 71.75 ms before and 71.25 ms after. The scoped patch can
+be discarded when Git finds a rename partner elsewhere, so those samples
+do not establish the cost for very large individual renames. The regression
+test also verifies exact addition counts and an omitted body for an
+over-budget modified patch.
+
+## Opening large known renames
+
+The checkout UI now sends an optional rename hint for files the commit list
+already marks as renamed. When a bounded Git comparison confirms the pair,
+the daemon skips building a provisional added-file patch. Four concurrent
+edited renames of roughly 8 MiB apiece took 297.59 ms without the hint
+and 270.76 ms with it. These are medians of three alternating runs on the
+100 million-change fixture. Each run checks the requested path and its edited
+hunk. Missing or stale hints still use the ordinary comparison, and global
+rename detection remains available for larger candidate sets.
+
+## Source reads for patch highlighting
+
+Opening four edited plain-text renames of about 8 MiB each in the 100
+million-change fixture fell from 204.51 ms to 150.58 ms median. The
+highlighter now checks the language and diff line lengths before loading
+Git source context. The three paired runs used the rename hint and verified
+the selected patch hunks.
+
+A separate experiment that lowered the Git blob output cap made the large
+TypeScript fixture slower because it triggered extra per-file reads. That
+change was reverted. A final TypeScript check took 231.20 ms, compared
+with 229.41 ms median in the three baseline runs.
+
+Checking object sizes before reading likely oversized TypeScript sources
+reduced the median from 227.14 ms to 165.87 ms across three alternating pairs
+of runs. Each run opened four concurrent edited renames of about 8 MiB each
+with the rename hint on the 100 million-change fixture. Late or wide hunks
+trigger a Git object-size check, and blobs above 768 KiB use reconstructed
+hunk context. Git Trace2 recorded four size queries and zero blob-content
+batch queries on the large fixture. The small edited-rename fixture used
+four blob-content batch queries and zero size queries.
+
+## Token lookup for line-dense source files
+
+Reading token arrays by line number removes the two full-source maps
+previously built after highlighting. The benchmark changes one line at
+the end of a 100,000-line TypeScript source and asserts the removed and
+added line tokens. Median highlighting time fell from 42.14 ms to 28.56 ms
+across ten alternating runs per version after one warmup. The fixture
+uses blank lines to isolate per-line bookkeeping.
+
+## Pointer entry and navigation in production Chromium
+
+With 100 workspaces, eight chats, and 1,000 cached layouts on the same
+host, median renderer task times were 3.86 ms for workspace pointer
+entry, 19.64 ms to open a workspace menu, 57.09 ms to switch chats, and
+87.56 ms to switch workspaces. The two switches spent medians of 28.05 ms
+and 64.45 ms in scripting. These are 12 pointer samples and four samples
+per other action.
+
+The expanded harness also moves the pointer over four chat tabs without
+clicking. On an eight-workspace fixture, its 12 chat pointer samples took
+7.27 ms median and 15.97 ms maximum in renderer tasks, including median
+scripting time of 4.01 ms. These samples use Chromium and measure
+renderer tasks around the input dispatch. They do not measure time to
+present the frame in the desktop WebView.
+
+## Browser-wide input timing
+
+The first 33 completed scenarios of the production Chromium sweep recorded
+1,730 trusted events in 439 spec/event/target groups, including 38 click
+groups. The Playwright inventory lists 1,353 browser tests. The generated
+report compares recordings with that inventory and retains missing,
+failed, and empty cases.
+
+For example, seven Settings clicks in the ACP provider catalog scenarios
+had a median of 6.2 ms from event timestamp to capture and 65.1 ms to the
+next animation frame callback, with a maximum of 140 ms to the callback.
+This is a two-worker exploratory run. Events from a move and a click can
+share a frame, and the callback can precede paint. Repeat slow groups with
+isolated input and explicit outcome checks before attributing the cost.
+
+## Moving onto a chat tab's close button
+
+Close-button hover now updates the individual tab. Previously, enter and
+leave updated workspace state and rebuilt tab descriptors across the
+workspace. In production Chromium with eight workspaces, eight chats, and
+1,000 cached layouts, 12 samples per transition measured these renderer
+task times.
+
+| Pointer transition | Before median / max | After median / max |
+| --- | ---: | ---: |
+| From tab body onto close button | 7.99 / 15.75 ms | 3.84 / 5.53 ms |
+| From close button back to tab body | 8.23 / 13.56 ms | 4.01 / 6.39 ms |
+
+These were single before and after runs. Renderer task time includes
+browser work and does not measure when the desktop presents the frame.
+The targeted browser run passed 14 scenarios, including Explorer,
+terminal close after rename, and agent tab rename.
+
+## History navigation and page projection
+
+History pages now project directly into UI rows, without building the
+pending-permission index used by the live agent directory. The batch
+sets the host label during that projection. The screen reuses unchanged
+rows and skips sorting the first page a second time.
+
+In a local Node/Vitest microbenchmark with 40 mock hosts returning 200
+entries each, median batch projection fell from 9.75 ms to 5.20 ms.
+There were 20 alternating samples per version after five warmups. Each
+sample checked the returned count and cross-host ordering.
+
+The production Chromium profile now waits for a known History row after
+the click. With eight workspaces and eight chats, the first opening took
+65.74 ms in renderer tasks and 65.61 ms in automation wall time. Three
+cached openings had medians of 53.84 ms and 53.68 ms, respectively.
+These are post-change UI measurements. The projection microbenchmark
+does not establish a browser navigation speedup.
+
+## History date-section classification
+
+History computes date cutoffs once per grouping pass and compares each row's
+timestamp directly. In Bun with America/New_York local time, classifying
+100 million dates took 13,217 ms before and 454 ms after. The benchmark
+cycles through 1,024 input dates and counts every bucket. The baseline
+uses a fixed clock reference and reconstructs date boundaries per row.
+Both versions returned identical bucket counts.
+
+A separate assertion compares every calendar day in 2026 and the prior
+35 days under UTC, America/New_York, Australia/Lord_Howe, Pacific/Apia,
+and America/Santiago. The Chromium sidebar profile and both desktop and
+mobile History search scenarios passed. The classification benchmark
+measures CPU work inside grouping and uses a small set of repeated
+timestamps.
+
+## Opening desktop Settings
+
+The sidebar, keyboard shortcut, and Command Center open General directly on
+desktop. Compact layouts still open the Settings index. The browser harness
+now times the Settings click until the Language control is visible.
+
+In a same-session production Chromium comparison with eight workspaces and
+eight chats, repeated opens had 12 samples per path after two warmups.
+Direct entry took 63.22 ms median automation wall time and 63.34 ms median
+renderer task time. Entry through the redirect took 75.94 ms and 75.79 ms,
+respectively. Separate cold runs varied substantially. The paired
+comparison used a temporary route switch that was removed after the run.
+Five targeted browser scenarios and 69 routing and shell-action tests
+passed.
+
+## Inserting a new workspace tab
+
+Tab creation checks the preferred ID before constructing a set of all
+occupied IDs. It also skips the insertion-anchor scan when appending and
+only searches for a fallback pane when the requested pane cannot accept
+the target. The benchmark verifies the created tab's identity and focus
+and checks allocation when a sheet reserves a collision suffix.
+
+| Existing tabs in synthetic pane | Before median | After median |
+| --- | ---: | ---: |
+| 100,000 | 24.51 ms | 11.68 ms |
+| 1,000,000 | 293.94 ms | 102.02 ms |
+
+These are seven alternating Bun samples per version after two warmups.
+The app still copies and normalizes the modified pane on insertion.
+The Chromium harness now samples the Agent menu click until the draft
+and composer are visible. That took 142 ms in one post-change sample
+with eight workspaces and eight existing chats. The microbenchmark does
+not establish a speedup for the complete browser action.
+
+### Reusing existing tab records during insertion
+
+The next change normalizes the incoming tab and retains the existing
+records in a previously normalized pane. The modified pane still copies
+its tab array and rebuilds the ID array. Seven alternating Bun samples
+per version after two warmups compared the change with revision 33.
+
+| Existing tabs in synthetic pane | Revision 33 median | With record reuse |
+| --- | ---: | ---: |
+| 100,000 | 9.39 ms | 3.12 ms |
+| 1,000,000 | 112.98 ms | 44.30 ms |
+| 10,000,000 | 901.69 ms | 391.94 ms |
+
+All 186 layout-store tests and three targeted Chromium scenarios passed.
+On the small browser fixture, the single new-chat action took 157 ms
+in automation wall time. The synthetic insertion improvement did not
+show an end-to-end benefit on that sample.
+
+## Project New Workspace action
+
+Project rows now reveal their trailing actions without the 60 ms web hover
+timer. The New Workspace icon's visibility controls hit testing and keyboard
+focus, while loading controls whether it accepts a press. A production
+Chromium trace had captured a click on the old control without any navigation.
+All three targeted composer tests passed after the change, including the two
+that had failed on an isolated rerun.
+
+On the eight-workspace fixture, four action reveals had a median automation
+wall time of 14.25 ms and median renderer task time of 11.37 ms. One click
+through to the visible New Workspace form took 193.81 ms in automation wall
+time. These are post-change samples, and automation wall time includes the
+Playwright visibility checks.
+
+## Opening New Workspace with its project picker closed
+
+The closed picker leaves its option list and lookup table empty and subscribes
+only to the selected project's icon. It builds the options on first open and
+reuses them on subsequent opens while the project list is unchanged.
+
+With 100,000 synthetic projects, the closed-picker mount in a Node/Vitest
+profile fell from 75.55 ms to 5.26 ms median. Nine samples per version
+alternated after two warmups and verified the initial project and option
+count. This profile measures the hook mount, excluding rendering the complete
+form and waiting for icon requests. The open picker still prepares all
+eligible options and icon targets.
+
+The targeted Chromium run passed five scenarios. Its single New Workspace
+sample took 176.94 ms from click through the visibility check on the
+eight-workspace fixture. That sample does not establish an end-to-end speedup.
+
+## Preparing large combobox option lists
+
+Empty-query option preparation now returns the original array for ordinary
+ordering. A custom option uses concatenation, and above-search ordering
+uses one reversal. The old empty-query implementation passed every row as
+an argument to `push` and threw a RangeError with one million options in Bun.
+
+Preparing an empty-query list of 100 million entries took 0.22 ms in the
+Bun harness, after the test allocated the input array. The test repeats
+shared records, checks the same array is returned, and verifies its length
+and endpoints. The measurement covers preparation for unchanged ordering.
+It excludes text search, reversing order, icon lookups, and drawing rows.
+All 58 targeted option, keyboard, and browser tests passed.
+
+## Desktop project picker rendering
+
+The desktop web project picker windows large lists and loads icons through
+mounted rows. The form keeps its selected icon available while the picker
+is closed. Keyboard navigation keeps the active option mounted and scrolls
+to distant selections.
+
+In a Chromium combobox fixture with 2,000 options, six alternating samples
+per version after one warmup measured 718.65 ms median before and 46.30 ms
+with windowing from the click through the first option appearing. Mounted
+rows fell from 2,000 to 13 on every sample. The separate 10,000-option
+browser test verifies that fewer than 50 rows mount and that keyboard
+selection works around option 9,000. A separate run with 100,000 options
+passed the same checks around option 90,000. Four production browser scenarios
+covered project-picker entry and retaining the selected project across hosts.
+
+The comparison uses synthetic options and excludes real icon response time.
+Search still reads the full option catalog. Native and compact pickers
+still mount their ordinary lists.
+
+## Refining a combobox query
+
+With one million options, the Bun benchmark measured the following median
+scoring and sorting times. It uses four measured runs after warmup and
+asserts that both implementations return identical ordered option IDs.
+The comparison uses the current protocol implementation for both versions.
+
+| Query | Matches | Previous | Updated |
+| --- | ---: | ---: | ---: |
+| release | 10,000 | 487.70 ms | 467.48 ms |
+| release 4 | 3,439 | 503.05 ms | 8.34 ms |
+| release 41 | 523 | 522.54 ms | 3.15 ms |
+| release 415 | 37 | 511.01 ms | 0.40 ms |
+
+An appended query scores the previous matches and tokenizes the query once.
+Deleting or replacing a query, or changing the option array, can require
+scanning the full catalog. These timings exclude rendering and input dispatch.
+
+## Browser action sweep checkpoint
+
+A production Chromium checkpoint recorded 761 of 1,353 scenarios, with
+53,495 trusted events and 53,147 next-frame samples across 13,042 groups.
+The report flagged 592 unrecorded scenarios, 51 failed scenarios, 10 with
+no trusted event, and eight with events but no next-frame timing.
+
+Among clicks with at least five samples, these groups had the highest
+next-frame p95 at this checkpoint.
+
+| Action | Scenario file | Samples | Next-frame p95 |
+| --- | --- | ---: | ---: |
+| Open New Workspace | new-workspace-entry.spec.ts | 8 | 300.7 ms |
+| Open new Agent tab | creation-idempotency.spec.ts | 9 | 288.8 ms |
+| Select a file in the explorer | file-editing.spec.ts | 15 | 284.6 ms |
+
+Each group needs an isolated repeat with a visible outcome assertion.
+Results include samples from failed scenarios and can reflect contention
+during the sweep.
+
+## New Workspace click to visible controls
+
+A production Chromium profile with eight workspaces and eight chats observed
+the project picker trigger on the first animation frame where it was visible.
+The first click took 97.7 ms and three repeat clicks took 76.5, 60.0, and
+68.3 ms. Renderer scripting for the first click took 109.3 ms across the
+longer automation measurement interval. These samples preceded the picker
+changes below and were collected while the full suite was running.
+
+The closed existing-worktree picker now skips building its option list.
+Opening it builds a path lookup once, so rendering a row no longer scans
+all worktrees. The closed ref picker also skips filtering its branch or
+pull request list. The screen still prepares the selected ref and supporting
+catalog data. The changes remove specific passes over those catalogs.
+
+A targeted single-worker production Chromium rerun passed all 62 scenarios
+in the New Workspace entry, creation idempotency, and file editing specs.
+The click-to-next-frame p95s were 278.3 ms for the global New Workspace
+button (8 samples), 175.7 ms for the Agent menu item (9 samples), and
+47.8 ms for the file row (15 samples). The broad run continued on a separate
+worker, and the three groups vary by scenario and starting state.
+
+A follow-up New Workspace profile on the updated code observed
+224.2–327.2 ms to visible project controls. The same run also saw median
+repeat Settings renderer time rise from 70.9 to 213.5 ms. Both profiles
+ran alongside other workloads. These samples do not isolate a before-and-after
+effect of deferring picker rows.
+
+## Streaming 100 million worktree records
+
+The production porcelain parser retained all 100 million synthetic entries
+and verified the first path and last branch. Streaming input took 57.41 s
+wall, 121.31 s Bun CPU, and 40.02 GiB peak RSS. The command ran in a
+48 GiB memory-limited scope without swap while the browser suite was active.
+The measurement includes generating and encoding the input. It excludes
+Git, filesystem discovery, RPC, and client rendering. Streaming currently
+bounds input buffering while the complete parsed list stays in memory.
+
+## Checked-out branch lookup across 100 million worktrees
+
+The checkout guard now retains only the first matching worktree record.
+A 100 million-record synthetic stream located the final branch in 40.25 s
+wall and 67.60 s Bun CPU, with 402.72 MiB peak RSS. The previous guard
+materialized the full list before checking the branch, the path measured
+above at 57.41 s wall and 40.02 GiB peak RSS before the membership scan.
+
+The selected run used a 4 GiB memory-limited scope without swap. Both runs
+include synthetic stream generation and exclude Git execution. Git's output
+is still drained and its exit status is checked. The worst-case lookup
+remains linear in records streamed. All 42 worktree tests passed, including
+the fallback from failed NUL mode to a successful line-delimited listing.
+
+A separate 100 million-record scan for a missing branch correctly returned
+false. It also peaked at 402.72 MiB RSS and took 59.84 s wall and 89.01 s
+Bun CPU. The samples ran at different times on the shared host.
+
+## Branch name conflicts across 100 million packed refs
+
+Worktree creation now asks Git for one ref matching the candidate name or
+its descendants, then checks exact ancestors as needed. The previous path
+listed and retained every local branch and scanned the set again for each
+suffix attempt. Beyond the Git command runner's output cap, it could miss
+a conflict in the omitted tail.
+
+With one million packed fixture refs plus a conflicting descendant at the
+end, the old listing and collision check took 588 ms and missed the
+conflict because its output was truncated. The new check finished in
+11.0 ms and returned the expected suffixed name. With 100 million packed
+fixture refs in a 7.7 GB file, it returned the same result in 9.0 ms.
+Timings exclude fixture creation and use the filesystem cache warmed by
+writing the packed-refs file. The benchmark runs real Git processes and
+measures branch name resolution through the production helper.
+
+Suffix retries and exact ancestor checks can start additional Git processes.
+The packed-ref benchmark measures a collision at a flat branch name. It
+does not establish a speedup for deep names or small repositories.
+
+## Host picker open and search with 2,000 hosts
+
+The closed picker skips sorting its host options and building its option
+and appearance tables. Opening the desktop picker windows the host rows
+and requests active latency per mounted row. The old open effect requested
+a refresh for every supplied host in one batch.
+
+A Chromium test with 2,000 host options verified zero refresh calls while
+closed, fewer than 32 on initial open, and a refresh for the last host after
+filtering it into view. The test uses synthetic host options and counts
+refresh requests. It does not measure remote latency or wall-clock gains.
+
+Three production Chromium settings scenarios passed and recorded 333
+trusted events. The Settings picker trigger's three clicks took 22.2 ms
+median and 37.1 ms maximum to the next frame callback. These tests cover
+wide and compact Settings navigation, host selection, and return to the
+Settings list. They use a small number of configured hosts.
+
+Two more production Chromium scenarios passed for saving host appearance
+and for opening Add Host or Manage Hosts with keyboard and pointer input.
+
+## Repeated host latency refreshes
+
+When a host row remounts before its active latency probe finishes, the
+controller returns the same in-flight promise. On reconnect, the controller
+invalidates the old probe, and a late response cannot update the replacement
+connection or overwrite an available sample.
+
+A simulated host handled 100 million refresh calls in 905 ms against one pending
+probe. The test verifies promise identity on every call, exactly one network
+measurement request, successful retry after a transient failure, and the
+published latency sample after the probe completes. This stresses request
+coalescing for one controller using a mock, with no remote round trips or
+UI rendering.
+
+## Desktop combobox search focus on open
+
+Desktop combobox search now takes focus in the opening React commit, with
+scroll prevention. The explicit autofocus previously ran from a 50 ms
+timer. The shared overlay could focus the input earlier when it was the
+first focusable element, so removing the timer does not imply a 50 ms
+end-to-end speedup for every picker.
+
+Chromium verifies the active element immediately after opening, before
+waiting for a frame or timer. The combobox browser and option suites passed
+all 25 tests.
+
+Five production Chromium scenarios also passed, exercising project-search
+shortcuts, typing and selecting branches by keyboard, returning focus to
+the composer, and dismissing Settings dropdowns with Escape.
+
+## Command Center focus when the surface opens
+
+The web dialog uses its search input's autofocus, removing the additional
+zero-delay timer. The native sheet uses autofocus on mount and retries
+focus when the sheet reports its first open detent. This replaces the
+fixed 300 ms retry. Moving between detents does not repeat the fallback.
+
+All 19 sheet visibility tracker tests passed, including a check that the
+presentation callback fires once and is skipped if the sheet was hidden
+while opening. Twelve production Chromium scenarios passed for Command
+Center, workspace results, and overlay interactions. A separate compact
+web rerun verified that opening Search focuses the input and Escape
+returns to the open sidebar. These tests do not time the native keyboard.
+
+## Directory search with weak matches and a late exact result
+
+With 20,000 real files whose names match weakly and an exact match at the
+end, median search time fell from 1,472.7 ms to 249.6 ms over five
+samples per version. Both versions returned the same 30 ranked results.
+With 100,000 weak matches, the updated search took 1,003.0 ms median.
+
+The daemon now records whether it has seen a confident result as it ranks
+each match. It previously rescanned the accumulated matches after every
+entry past the confidence threshold. It also formats only the results
+that fit the response limit. This benchmark raises the scan budget to
+include the entire fixture, excludes file creation and transport, and
+uses the actual directory search function. Traversal and ranking can
+still grow with the number of entries. The directory test suite passed
+51 tests and skipped two that need a case-insensitive filesystem.
+
+## Browser sweep interruption checkpoint
+
+The interrupted sweep preserved 1,167 of 1,353 scenario recordings, with
+84,217 trusted events and 83,792 next-frame samples. The report identifies
+186 scenarios without recordings, 79 failures, 30 without a trusted event,
+eight without next-frame timing, one skipped scenario, and one interruption.
+The Android emulator, Gradle build, and browser sweep were stopped after
+the host memory-pressure report.
+
+## Command Center workspace matching with 100,000 agents
+
+A workspace whose own text matches in the closest class now skips scoring
+its agents, since an agent cannot outrank that result. On a workspace
+with 100,000 agent titles and the query `pay ref`, median ranking time
+fell from 582.48 ms to 0.036 ms. Five measured runs per version returned
+the same workspace object. Weaker and missing workspace matches can still
+scan agents. The timings exclude rendering and transport.
+
+Actions and Command Center sub-lists also skip preparing workspace rows
+and requesting workspace directory data. All 75 ranking and section tests
+passed. The full browser sweep remained stopped.
+
+## Command Center queries completed by an agent title
+
+For a workspace with 100,000 agents, a query combining the workspace title
+and the final agent's title fell from 1,164.52 ms to 102.96 ms median.
+Five measured runs per revision selected the same workspace and agent.
+The ranker now tokenizes once per query and scores each workspace's common
+fields once. Each agent adds only the scores from its own title.
+The search still scans agent titles when needed. These measurements cover
+ranking in Bun, with no rendering or transport. All 75 targeted tests passed.
+
+## Refining a selective Command Center agent query
+
+Appending the final digit of an agent query took 66.74 ms before and
+0.227 ms after, median over five samples against a 100,000-agent workspace.
+Both versions selected the same agent. Each run used a fresh ranker and
+issued the shorter query before starting the timer.
+
+The ranker retains at most 256 matching agents per large workspace.
+Extending the same token prefix can reuse those candidates in their
+original order. Edits that can introduce new candidates and searches
+with broader matches still use a full scan. The benchmark times the
+refinement only. It does not time the first scan or browser rendering.
+All 76 ranking and section tests passed.
+
+## Opening Command Center with a large workspace catalog
+
+The empty All tab selects three recent workspaces in one pass. The
+selection preserves input order on timestamp ties and excludes the
+open workspace and background rows. On a one-million-row fixture, the
+full sort and filter took 783.1 ms and the bounded selection took 83.4 ms
+in the same Bun process. Both returned identical ordered IDs.
+
+A separate lazy stream of 100 million synthetic rows returned the
+expected three IDs in 25.80 s under a 768 MiB memory cap. It includes
+fixture generation and excludes workspace loading and rendering.
+The selector keeps only its current top three rows. It still scans the
+workspace view on each call. All ten section tests passed.
+
+With an unchanged catalog, Command Center now keeps a weakly keyed
+shortlist of four recent rows. Changing the active workspace filters
+that shortlist and supplies the next eligible workspace. A new catalog
+still needs a scan. On one million rows, a fresh bounded selection took
+17.07 ms and a cached selection after changing the active workspace
+took 0.046 ms. The result order matched the reference sort in both cases.
+All 78 ranking and section tests passed.
+
+## Command Center project icons
+
+Project icon queries now come from mounted workspace result rows. Opening
+Command Center previously prepared icon queries for every project placement,
+including projects outside the visible list. A result keeps the selected
+icon target and renders the same fallback while its icon loads. Icon data
+changes update the row without rebuilding the catalog used for search.
+The browser row test verifies that a mounted workspace requests its target.
+All 81 targeted tests passed. No end-to-end timing was collected for this
+change.
+
+## Reusing query preparation across search highlights
+
+Highlighting fields for the same query now reuses its tokens and matching
+options. The cache retains one query and rebuilds its tokens when the
+query or matching policy changes. With 100,000 field evaluations using
+a typo-tolerant History query, median time fell from 113.57 ms to 95.85 ms
+across five measured runs, with identical spans. This measures span
+calculation in Bun, separately from UI painting. All 17 targeted tests
+passed.
+
+## History metadata matching
+
+The daemon prepares query tokens and typo policies once per History page.
+Each token can stop at the first matching field since the page preserves
+recency order and needs only a match decision.
+
+Across 100,000 predicate calls on a repeating fixture, the typo-tolerant
+query `stripe bulling` fell from 233.13 ms to 142.40 ms median. A query
+with no matches fell from 162.99 ms to 155.25 ms. Five measured runs per
+version verified identical match decisions and counts. These timings
+exclude placement lookup, storage, and transport. The 15 selected
+matcher and session tests passed with one test worker under a 4 GiB cap.
+
+History search now checks stored titles and workspace metadata before
+constructing agent snapshots. The pagination regression checks that a
+nonmatching stored row causes zero snapshot projections across two pages
+while the visible results retain their chronological order.
+All 16 targeted matcher, History, and agent-list tests passed.
+
+## Workspace-inclusive agent discovery
+
+When workspace visibility is inclusive, the daemon can skip workspace
+lookups while still hiding internal and agent-level background agents.
+In a generated one-million-conversation fixture spanning one million
+workspaces, lookups fell from one million to zero. Median wall time
+across five runs fell from 260.51 ms to 56.10 ms, and median peak RSS
+fell from 412,664 KiB to 262,244 KiB.
+
+A full 10-million-row fixture took 472.66 ms and peaked at 1,995,264 KiB.
+A scoped request against a simulated 100-million-row catalog selected
+100 workspaces and took 0.45 ms. The scoped fixture generated only the
+selected rows. Both used a 4 GiB memory cap with swap disabled. These
+measure discovery with synthetic storage, excluding persisted reads,
+sorting, transport, and UI rendering. All 48 directory tests passed.
+
+## Command Center split workspace and agent queries
+
+The ranker checks tokens absent from workspace text before checking
+whether the agent title can improve a token that already matched.
+In a one-million-agent fixture searching `ments 999999` in Payments,
+median time across five runs fell from 315.88 ms to 167.95 ms. Both
+versions selected the same final agent. A workspace-prefix control
+was 165.07 ms before and 168.21 ms after. Refining an already narrowed
+agent result set stayed below 0.1 ms in both versions.
+
+At ten million agents the same benchmark fell from 3,553.23 ms to
+2,466.91 ms median and returned the same agent. That run used a 3 GiB
+hard cap with swap disabled. These are in-process ranking timings.
+All 67 targeted Command Center tests passed.
+
+## Shared subsequence matching
+
+When contiguous matching misses, the shared scorer jumps to the first
+possible character of a subsequence. After a partial match ends at
+whitespace, it jumps to the next possible start. Case folding, match
+offsets, and the restriction to a single word are unchanged. A
+differential check compared 671,671 complete scores, including Unicode
+whitespace and case folding, with identical results.
+
+Against revision 58, the one-million-agent split-query median fell from
+161.38 ms to 91.01 ms. The workspace-prefix control fell from 168.25 ms
+to 72.51 ms. Both returned the same agent.
+The 10-million-agent split-query median fell from 1,921.39 ms to
+939.08 ms under a 3 GiB hard cap with swap disabled. These timings
+cover ranking in Bun and exclude browser event handling and paint.
+
+Revision 60 also bounds the subsequence scan by the last occurrence of
+the final required character. The matcher rejects a title immediately
+when the available span is too short. Compared with revision 59 in the
+same run, the one-million-agent split-query median fell from 72.60 ms to
+53.83 ms and the 10-million-agent median fell from 918.65 ms to 716.14 ms
+under the same 3 GiB cap. The one-million-agent workspace-prefix control
+fell from 72.61 ms to 52.80 ms. The selected agent and all 671,671
+differential scores were identical. All 110 targeted tests passed.
+
+## Shared substring matching
+
+The matcher stops at the first whole-word hit, which has the best
+substring tier and the earliest offset in that tier. It also skips the
+trailing boundary test when the leading boundary already failed and
+allocates only the final substring score.
+
+Five samples of one million evaluations each fell from 150.14 ms to
+81.04 ms median. A single sample of 100 million evaluations per version
+fell from 15.06 s to 8.09 s, with 52,336 KiB peak RSS across both versions
+on that run. The workload repeats four title strings and checks match
+tiers and offsets. A differential check over another 671,671 query/title
+pairs found identical complete scores. All 110 targeted tests passed.
+
+## Revision 61 browser coverage
+
+Thirteen production-mode Chromium scenarios passed with one worker, a
+5 GiB hard memory cap, and swap disabled. They recorded 942 trusted events
+and 933 next-frame samples. Four agent-profile cases filled gaps in the
+earlier inventory, bringing combined coverage to 1,171 of 1,353 scenarios
+with a recording. The combined inventory spans revisions and is used for
+coverage only.
+
+The sidebar scenario had 24 Git workspaces and eight chats. Workspace-title
+pointer entry reached the next animation-frame callback in 14.2 ms median
+and 270.3 ms p95 across 21 events. For 29 chat-tab entries, those values were
+14.7 ms and 38.1 ms. These callbacks are a proxy for frame scheduling and
+do not measure display presentation.
+
+Median renderer task time was 2.41 ms for workspace pointer entry (12
+samples), 3.84 ms for chat pointer entry (12), 14.08 ms for opening a workspace
+menu (4), 40.61 ms for switching chats (4), and 337.86 ms for switching
+workspaces (4). The global workspace picker trigger became visible after
+60.6 ms to 5,480.1 ms across four opens. The sidebar run exceeded its soft
+memory threshold while staying below the hard cap, so the wall-clock
+tails need a repeat before attributing them to application code.
+
+The sidebar repeat kept the 5 GiB hard cap and disabled swap, with no soft
+memory threshold. The picker trigger appeared in 64.1–87.1 ms over four
+opens. Median renderer task time was 2.32 ms for workspace pointer entry,
+4.26 ms for chat pointer entry, and 68.16 ms for switching workspaces.
+The repeat and four more agent-profile scenarios passed, bringing
+combined recording coverage to 1,175 of 1,353 scenarios. The change in
+test memory settings and prior scenario order makes this a repeat
+measurement, without an isolated application speedup estimate.
+
+## Equivalent project selection
+
+Selecting the preferred equivalent project now finds the minimum in one
+pass using the same name, local ID, and view key ordering. The resolver
+allocates no intermediate candidate list. Across five samples with
+100,000 synthetic equivalent projects, median selection time fell from
+341.42 ms to 14.59 ms and both versions chose the same object. All 30
+targeted project-model and project-picker tests passed. This fixture
+isolates selection and excludes route rendering.
+
+## Exact project fallback
+
+The resolver checks host placement and view identity in one pass while
+preserving placement precedence and first-view tie behavior. When a
+view match is at the end of a one-million-project catalog and the old
+host placement is absent, median time fell from 19.84 ms to 10.70 ms.
+All 31 targeted project tests passed.
+
+The next eight streamed-code Chromium scenarios passed with one worker,
+a 5 GiB cap, and swap disabled. Four produced trusted input samples and
+four validated rendering without trusted input. The combined inventory
+now contains recordings for 1,183 of 1,353 scenarios.
+
+## Initial workspace host selection
+
+The empty-host check now tests project eligibility once per project
+instead of repeatedly filtering and resolving the entire catalog.
+Initial selection stops at the first online host with an eligible
+project. With two online hosts and 5,000 projects on only the second,
+the median fell from 241.70 ms to 0.086 ms across five samples. A
+one-million-project catalog took 7.70 ms median after the change, and
+ten million took 80.66 ms under a 3 GiB cap with swap disabled.
+Both versions chose the populated host in the comparison. The
+benchmark excludes route rendering.
+
+The eight-scenario production browser batch finished with five passes,
+two missing React Profiler failures, and one pre-existing FIXME skip.
+Both streaming scenarios passed when rerun with development profiling,
+along with all six new-workspace preselection scenarios. The mixed
+browser inventory contains recordings for 1,190 of 1,353 scenarios.
+
+## Remembered workspace host
+
+New Workspace now checks the remembered project's eligibility directly
+before touching the project catalog. If the remembered placement is
+ineligible, one pass checks for an eligible placement or equivalent
+project. In a one-million-project fixture with an eligible remembered
+host, the median of five samples fell from 11.58 ms to 0.007 ms. Both
+versions chose the same host. All 40 targeted project and host selection
+tests passed.
+
+Eight production-mode Chromium compatibility scenarios passed against
+published daemons 0.2.5, 0.7.2, and 0.8.0 under the 5 GiB cap. Six were
+protocol-only checks, and two exercised browser input. The combined
+coverage inventory now contains recordings for 1,198 of 1,353 scenarios.
+
+## Diff model retention
+
+The diff model checks row ranges in place instead of copying them before
+looking for measured rows. A first build also skips the reuse index when
+there are no previous models. The synthetic retention fixture shares
+placeholder row objects and puts measured content at the beginning of
+the range. At one million row slots the median fell from 7.83 ms to
+0.011 ms, and at ten million from 81.01 ms to 0.023 ms under a 2 GiB cap.
+Both versions retained the same models. All 42 targeted model, cache,
+and measurement tests passed.
+
+The preceding Chromium batch recorded eight additional scenarios under
+a 5 GiB cap. Six passed. The review-editor scenario did not find the
+editor, and the continuous diff-scroll scenario recorded 240 React
+commits against its limit of 30. The 2,000-file header scenario passed
+with 41.1 ms p95 frame time and no blank header frames. Combined coverage
+reached 1,206 of 1,353 scenarios with recordings. The browser batch
+preceded the retention change.
+
+## Web diff scroll commits
+
+The web diff surface derives interactive file sections directly from the
+current model and scroll window. It skips duplicate window updates and
+the review-row scan when there are no comments or editor. On two
+production Chromium runs with the same large-diff fixture and CPU
+throttle, the measured scroll sequence produced 120 React commits each,
+down from 240. DOM additions and removals stayed at 34 each. The
+30-commit gate still failed. Measured-cycle p95 frame times were
+78.2–84.9 ms on the first run and 53.8–58.9 ms on the repeat, compared
+with 61.7–63.4 ms before the change. The frame timing did not reproduce
+consistently across runs.
+
+The review-opening measurement now hovers over a reviewable line and
+clicks the actual Add review comment control. The editor opened and the
+test passed with the same latency threshold.
+
+Revision 68 widens the web materialization window when the diff has four
+files or fewer. The scroll sequence used 24 React commits in unified
+unwrapped mode, down from 120 in revision 67. Under the existing CPU
+throttle, p95 frame times in the two measured unwrapped cycles were
+65.2 ms and 60.3 ms. The same scenario passed the 30-commit gate,
+frame budgets, and canvas checks in unified wrapped and split layouts.
+The review editor and 2,000-file header checks passed as well.
+The combined runner hit its 5 GiB memory cap during the last test.
+The wrap-toggle test passed when run alone in a fresh 5 GiB scope.
+
+## Import Session folder labels
+
+The host-wide import sheet indexes project roots once and resolves each
+row through its directory ancestors. Scoped and hidden sheets skip the
+catalog lookup used for folder labels. The indexed resolver keeps the
+deepest match and first-project precedence for duplicate roots.
+
+For 200 synthetic rows against 100,000 projects, median folder labeling
+fell from 836.10 ms to 9.21 ms, including index construction. The same
+operation at one million projects took 212.35 ms after the change. These
+are Bun timings and exclude React rendering. Match names and relative
+paths were identical, and all 82 targeted tests passed.
+
+The four-case resumed Chromium batch passed. Three additional
+production checks on the new code passed, covering host switching,
+import into a new workspace, and pagination through 200 rows in desktop
+and compact layouts. The combined browser inventory contains recordings
+for 1,213 of 1,353 scenarios.
+
+## Import Session entry ordering
+
+Import Session uses structurally shared provider entry pages as the
+dependency for sorting. Query status updates can reuse the ordered list.
+A changed list parses each entry's activity timestamp once before sorting.
+
+Across five samples, 1,000 synthetic entries took 2.59 ms before and
+0.34 ms after. At 100,000 entries the median fell from 524.06 ms to
+35.35 ms. At one million entries the new path took 675.91 ms. The
+before-and-after cases returned the same entry objects in the same
+order. The larger fixtures exceed the sheet's normal paging limits.
+
+Both four-case capped Chromium batches passed, including provider
+retry, import pagination, and New Workspace dictation checks. Six
+previously unrecorded cases brought browser recording coverage to 1,219
+of 1,353 scenarios.
+
+## Cold Import Session catalog lookup
+
+The daemon reads only active stored agents and looks up live agent
+records by ID to detect archived sessions still loaded in memory.
+An archived provider session remains eligible for reimport. Switch
+history and native-handle deduplication still use active records.
+
+On a cold SQLite fixture with 100,000 records and 32 active agents,
+listing fell from 392.91 ms to 2.60 ms in a single sample per version.
+Child peak RSS fell from 277,788 to 157,800 KiB. At one million rows
+with the same active set, the new run took 2.66 ms under the 3 GiB
+cap. Both variants requested 84 provider rows after counting the 64
+active current and previous handles. The benchmark excludes external
+provider listing and UI rendering. All 27 targeted server tests passed.
+
+Four additional capped Chromium workspace and terminal cases passed,
+bringing combined browser recording coverage to 1,223 of 1,353.
+
+Revision 72 streams only the persistence fields needed for import
+deduplication. With one million SQLite records and 250,000 active
+agents, a cold single-sample comparison fell from 991.05 ms to
+845.47 ms and peak child RSS fell from 468,468 to 327,584 KiB. Both
+runs requested 500,020 rows from the stub provider. The benchmark
+excludes provider access and UI rendering. All 30 targeted server
+checks passed, including the WebSocket request tests.
+
+Four more capped Chromium onboarding scenarios passed, bringing
+the combined browser recording inventory to 1,227 of 1,353.
+
+## Provider-scoped import catalog projection
+
+SQLite filters active persistence records by current or previous
+provider before returning them to the daemon. In a cold fixture with
+one million records and 250,000 active agents, most belonging to a
+different provider, a single sample fell from 438.09 ms to 245.44 ms.
+Both runs requested 37 rows from the provider stub, including allowance
+for a previously switched session. Peak RSS stayed near 190 MiB.
+A separate 100,000-record control with all active agents on the
+requested provider took 62.04 ms before and 62.81 ms after. These
+measurements exclude external provider access and rendering.
+
+All 30 targeted server checks and four capped Chromium onboarding
+scenarios passed. Combined recordings now cover 1,231 of 1,353
+browser scenarios.
+
+## Project suggestion directory checks
+
+Project suggestions share an in-flight directory check when multiple
+session directories resolve to the same repository root. When no usable
+root remains, the daemon skips the project registry read. In nine
+samples of 500 directories resolving to a shared root, median time fell
+from 5.09 ms to 4.55 ms and the suggestion was identical. The benchmark
+uses real filesystem checks and a stub checkout reader. All four
+targeted server tests passed.
+
+Six more capped Chromium onboarding scenarios passed. The combined
+inventory has recordings for 1,237 of 1,353 scenarios.
+
+## Browser timing with simulated clocks
+
+The recorder preserves the browser's native event timestamps and frame
+scheduler when Playwright replaces the page clock. After a simulated
+three-minute jump, the agent relative-time scenario passed with 41
+samples and a 36.6 ms maximum to the next frame. The older recorder
+reported a 180,007 ms maximum for this scenario. Both values measure
+the browser recorder's next-frame proxy.
+
+Three old-daemon and plugin file-panel scenarios and the plugin
+lifecycle scenario added frame recordings for four previously
+unrecorded cases. The lifecycle scenario passed after the npm registry
+fixture began reading all archives written by npm 12.
+
+Seven more Chromium plugin scenarios passed, including npm installs at
+390 px and 1,280 px and a reload held past its former request deadline.
+The combined inventory now has recordings for 1,248 of 1,353 scenarios.
+
+## File-panel path parsing
+
+The resolver extracts the filename and extension once for each open.
+In five samples of 1,000 lookups against 128 candidates, median
+resolution time fell from 41.01 ms to 1.91 ms. The fixture checks the
+selected panel and extension key for both Unix and mixed Windows paths.
+At 10,000 candidates and 10,000 opens, the new version took 1.55 s
+median for 100 million candidate checks per sample under a 512 MiB
+memory cap. These measurements cover panel selection before file reads
+and rendering. All 26 resolver and catalog tests passed.
+
+Eight provider scenarios and three recovery and empty-session scenarios
+added passing recordings. The PDF and Markdown plugin integration also
+passed on the updated resolver. The recovery retry used two Metro workers
+and peaked at 4.4 GiB under the 5 GiB cap.
+
+The opt-in replica-cache scenario exceeded its write and character
+budgets. A rerun attributed 141,128 of 151,538 serialized characters to
+11 timeline writes during an 11.1-second stream. The remaining 12 writes
+were agent, checkpoint, and workspace rows. Combined browser recordings
+cover 1,260 of 1,353 scenarios, including this failing measurement.
+
+## Deep timeline replica persistence
+
+The replica cache selects the most recent canonical items by walking
+backward to the retained turn boundary. The browser passes live stream
+items separately so it can queue persistence without copying the loaded
+history. On a synthetic history with one million older items and
+a 60-item recent turn, median cache commit and flush time fell from
+58.56 ms to 0.06 ms over five samples. With 100 million logical older
+items it took 0.09 ms under a 1 GiB cap. The fixture shares the older
+item's backing object and uses a stub row store, so it measures tail
+selection, serialization, and cache bookkeeping. All 135 targeted
+replica and timeline tests passed.
+
+The sustained-stream check still failed its storage budgets after the
+change, with 23 writes and 151,068 serialized characters. The change
+reduces work to select the tail before each write.
+
+Eight more browser scenarios passed and six recorded frame timings.
+The Welcome-screen module inventory ran with Metro's development
+bundle to obtain module names. The combined inventory has recordings
+for 1,268 of 1,353 scenarios.
+
+## Terminal output coalescing deadline
+
+Trailing PTY output waits for the remainder of the current coalescing
+window. A 100-million-byte fixture with output arriving four
+milliseconds after each leading flush scheduled a one-millisecond
+delay per pair, down from five milliseconds. Both implementations
+delivered one million frames and every input byte. The fixture uses
+a deterministic clock and measures the scheduled delay.
+Both implementations emitted 100 million frames totaling 10 billion
+bytes under a 512 MiB cap. The scheduled delay stayed at five
+milliseconds before and one millisecond after.
+
+The browser probes count JSON terminal input as well as binary frames
+and check the retained suffix after rendering 50,000 numbered lines.
+The concurrent terminal and agent load scenario opens both panes and
+waits for the agent timeline subscription before producing load.
+The large-payload fixture uses an assistant image because live tool
+details have a smaller wire budget. Its passing run observed a
+246,103-byte agent message and all 600 terminal inputs. The rebuilt
+daemon passed the 50,000-line throughput and keystroke tests at
+141 ms and 15.3 ms p95 respectively. Across the targeted server
+suites, 111 tests passed and one was skipped.
+Five additional terminal-profile and conversation scenarios passed,
+bringing recorded browser coverage to 1,276 of 1,353.
+
+## Replica cache byte accounting
+
+Replica writes charge the byte deltas of changed rows. When the result
+fits in the cache, the write also skips building an eviction order.
+Flushing 1,000 individual timeline changes against 100,000 existing
+rows took 833.45 ms before and 5.31 ms after in one sample per version.
+The fixture warms the index before timing, uses a stub row store, and
+checks the write count and final payload. All 72 cache tests passed.
+
+Five turn-collapse scenarios passed, bringing browser recordings to
+1,281 of 1,353. The streaming cache check still issued 23 writes,
+including 11 timeline rows. The isolated two-daemon subagent scenario
+reached its 5 GiB limit with one Metro worker and a 768 MiB Node
+old-generation heap limit.
+
+## Fragmented terminal worker frames
+
+The worker socket decoder grows partial payload storage as bytes arrive
+and reads complete frames directly from the input chunk. Decoding
+100 one-million-byte payloads in 16 KiB fragments fell from 251.68 ms
+to 33.52 ms. A single 100-million-byte payload decoded in 27.00 ms
+under a 1 GiB cap. In the small-frame control, one million complete
+32-byte payloads took 693.38 ms before and 698.56 ms after. These
+single-run decoder measurements include V8 deserialization and byte
+verification and exclude socket I/O.
+
+## Two-daemon browser fixture memory
+
+The fixture now uses mock providers on both daemons. Disabling
+unrelated provider discovery kept peak memory at 3.1 GiB for the three
+production-bundle fleet scenarios, all passing. The previous isolated
+retry reached the 5 GiB cap with the same Metro worker and Node heap
+settings. Five conversation and provider-usage scenarios also passed,
+bringing recorded browser coverage to 1,289 of 1,353.
+
+## Open-turn replica checkpoints
+
+The cache batches open-turn snapshots for up to 5.5 seconds. Settled
+updates use the regular one-second timer, and explicit cache flushes
+persist pending work immediately. Two browser runs of the
+sustained-stream check passed with 12 writes and 41,226–44,011
+serialized characters, down from 23 writes and 150,003 characters.
+Timeline writes fell from 11 to two. An abrupt exit can leave a
+partial-turn checkpoint up to 5.5 seconds behind the live state
+before the daemon catches the browser up. All 73 targeted cache tests
+passed.
+
+Seven usage scenarios passed and the freshness tooltip scenario failed.
+Combined browser recordings now cover 1,297 of 1,353 scenarios.
+
+## Usage card hover and keyboard focus
+
+Web Usage cards reveal the reorder handle through CSS hover and focus
+states. Moving the pointer no longer schedules a React update to
+reveal the grip. Chromium verified that the handle becomes visible
+without changing its class or inline style, and that keyboard reveal,
+drag order, and reload persistence still work.
+
+The freshness tooltip passed after its browser fixture advanced the
+mocked hover timer. The quota timeout test now targets the seeded
+account, allowing unrelated reports to appear in the same modal.
+Sixteen new scenarios passed, bringing recordings to 1,313 of 1,353.
+All three targeted draggable-list browser tests passed.
+
+## Indexed quota summary pins
+
+The sidebar uses indexed membership for source and window ID pairs, and
+default pin deduplication uses the same keys. Default pin discovery and
+matching now take linear time in the reports, windows, and pins examined.
+Visible reports still sort, and each visible window still needs formatting.
+
+Run the synthetic fixture with
+`bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/usage-pins.ts 10000`.
+Five timed runs after a warmup used two windows per source, one selected
+by default. The fixture verifies that every expected summary row appears.
+
+| Reports | Median before | Median after | Peak RSS after |
+| ---: | ---: | ---: | ---: |
+| 1,000 | 20.60 ms | 17.29 ms | 76 MiB |
+| 10,000 | 475.47 ms | 167.89 ms | 95 MiB |
+| 100,000 | — | 1,890.05 ms | 411 MiB |
+
+All 26 pin and preference tests passed. The eight restart and workspace
+setup browser scenarios also passed, bringing recorded coverage to
+1,321 of 1,353. The quota fixture measures data preparation and excludes
+browser paint.
+
+## Reusing the pin index across Usage cards
+
+Each Usage display builds its pin index on the first lookup and reuses it
+across cards until its report or preference input changes. Previously each
+card window recomputed the default selection and scanned it.
+
+In a fixture with 1,000 reports and 2,000 window lookups, half hits and
+half misses, the previous path took 187.11 ms and the indexed path took
+0.94 ms including index construction. A separate run served 100 million
+lookups against 10,000 reports in 5.28 s. The systemd scope peaked at
+41.3 MiB for that run. These are lookup timings without rendering.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/usage-pins.ts 1000 --lookup-baseline 2000
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/usage-pins.ts 1000 --lookup 2000
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/usage-pins.ts 10000 --lookup 100000000
+```
+
+All 38 targeted unit tests passed. The browser pin persistence test
+passed, and eight newly recorded workspace scenarios passed, bringing
+coverage to 1,329 of 1,353. The first browser scope hit its 5 GiB cap.
+The remaining tests passed in a fresh scope with one Metro worker.
+
+## Sparse quota summaries and allocation-free pin lookups
+
+The sidebar excludes sources without a selected pin and disabled cards
+before sorting. The selected window IDs are grouped by source ID, so
+checking a pin no longer constructs a serialized pair. A visible pinned
+window's percentage and translated label are each resolved once.
+
+One selected source among 100,000 reports with scrambled labels took
+0.88 ms at the median, down from 105.77 ms at revision 83. The
+one-million-report fixture took 13.85 ms after the change. Both
+comparisons exclude report creation. The separate benchmark of
+100 million lookups against 10,000 reports fell from 5.28 s in the
+revision 83 run to 1.07 s.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/usage-pins.ts 100000 '' --sparse
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/usage-pins.ts 10000 --lookup 100000000
+```
+
+All 38 targeted unit tests passed. Seven new workspace and archive
+scenarios passed with a production bundle. The workspace render-count
+check passed in a development bundle after its production run failed
+to record renders. Coverage reached 1,337 of 1,353 browser scenarios.
+
+Both focused production browser checks passed for pin persistence and pushed quota updates.
+
+## Batching streamed quota reports
+
+The first streamed report publishes immediately. Later arrivals are grouped
+in a 16 ms window, and completion or failure flushes any pending reports.
+Cancellation discards pending work. Each batch merges against the latest
+query contents, preserving display order and newer concurrent refreshes.
+
+In a synthetic burst of 20,000 reports, list updates took 2.33 ms as one
+merge, down from 607.07 ms using individual immutable upserts. One
+million reports merged in 207.83 ms under a 1 GiB scope. These timings
+cover the list update only, with prebuilt reports and no rendering.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/usage-pins.ts 20000 --merge-baseline
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/usage-pins.ts 20000 --merge
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/usage-pins.ts 1000000 --merge
+```
+
+All 53 usage-model tests and both focused quota browser checks passed.
+Eight newly recorded workspace and worktree scenarios also passed,
+bringing coverage to 1,345 of 1,353. The first sweep reached the 5 GiB
+scope limit, and two smaller scopes completed its remaining cases.
+
+## Bulk clearing workspace attention
+
+Clear-attention requests group eligible agent IDs by owning workspace in
+one pass. Each workspace then reads its own list directly. The daemon
+still checks workspace state and applies agent and terminal updates in
+request order.
+
+| Agents | Workspace lookups | Repeated scan | Indexed |
+| ---: | ---: | ---: | ---: |
+| 10,000 | 10,000 | 171.87 ms | 1.27 ms |
+| 1,000,000 | 100,000,000 | — | 5.10 s |
+
+The benchmark measures selection and checks each result. The baseline is
+a workspace-only scan over eligible agents. Timings exclude storage,
+terminal updates, network delivery, and browser paint.
+
+```sh
+bun benchmarks/workspace-attention.ts 10000 10000 --baseline
+bun benchmarks/workspace-attention.ts 10000 10000
+bun benchmarks/workspace-attention.ts 1000000 100000000
+```
+
+All 17 attention policy tests and seven targeted daemon tests passed,
+including independent subscribers and live and closed agents. The final
+eight worktree restore browser scenarios passed in three capped scopes.
+Rebuilding the browser ledger from the available raw artifacts recovered
+1,352 of 1,353 inventoried scenarios, including 1,292 passes, 59 failures,
+and one skip. One composer-attachments case remains marked fixme and has
+no available artifact. Among passes, 48 had no trusted UI event and
+eight lacked next-frame timing. The selected artifacts contained
+106,617 event samples, of which 106,061 had next-frame timings.
+
+## Direct terminal inventory reads
+
+Global terminal reads copy the manager's existing inventory instead of
+asking for every directory and scanning for descendants each time.
+Nested terminals appear once. Bulk clear-attention takes one inventory
+snapshot per request, groups terminals by owner, and checks each
+terminal's current attention reason before clearing it.
+
+A synthetic inventory with 2,000 directories and one terminal in
+each took 278.47 ms with repeated descendant queries and 0.055 ms
+with direct enumeration. One million inventory entries took 5.94 ms
+to enumerate. The benchmark excludes PTYs and worker startup.
+
+```sh
+bun benchmarks/terminal-inventory.ts 2000 --baseline
+bun benchmarks/terminal-inventory.ts 2000
+bun benchmarks/terminal-inventory.ts 1000000
+```
+
+All 35 terminal controller tests and eight focused workspace and worker
+tests passed. The Explorer resize profiling scenario also passed when
+rerun with the development bundle that exposes render counts. The
+rebuilt browser ledger now has 1,293 passes, 58 failures, and one skip,
+with 106,114 next-frame timings.
+
+## Workspace-owned terminal lookups
+
+The local and worker terminal managers maintain an index by workspace ID.
+Workspace-scoped listings, archive cleanup, and clearing finished
+terminal attention read that index. Ownership remains independent of
+the terminal's working directory, and the index removes entries on exit.
+
+Ten thousand workspace lookups across 10,000 terminals took 1.70 ms,
+down from 186.35 ms scanning the full inventory per lookup. The
+one-million-terminal fixture completed 100 million lookups in 12.35 s.
+These timings exclude index construction, PTYs, and RPC delivery.
+
+```sh
+bun benchmarks/terminal-inventory.ts 10000 --owned-baseline 10000
+bun benchmarks/terminal-inventory.ts 10000 --owned 10000
+bun benchmarks/terminal-inventory.ts 1000000 --owned 100000000
+```
+
+All 91 tests in the terminal controller, workspace archive, and
+auto-archive suites passed, along with 12 targeted worker, local-terminal,
+and attention tests. The composer recipient-menu scenario passed on
+production retry. The browser ledger now has 1,294 passes, 57 failures,
+and one skip, with 106,240 next-frame timings.
+
+## Owner-aware terminal directory subscriptions
+
+Workspace-scoped terminal requests check directory containment only for
+terminals owned by that workspace. Scoped subscriptions skip the global
+workspace-root lookup. Legacy directory-only clients still resolve the
+deepest matching workspace root.
+
+For 2,000 directory-scoped queries over 2,000 synthetic terminals,
+lookup time fell from 280.43 ms to 0.72 ms. A separate capped run
+completed 100 million directory-scoped queries over a one-million-terminal
+inventory in 32.99 s. The fixture excludes index construction, terminal
+processes, RPC delivery, and browser paint.
+
+```sh
+bun benchmarks/terminal-inventory.ts 2000 --scoped-baseline 2000
+bun benchmarks/terminal-inventory.ts 2000 --scoped 2000
+bun benchmarks/terminal-inventory.ts 1000000 --scoped 100000000
+```
+
+All 75 terminal controller and manager tests selected for this change
+passed. Production browser checks passed for terminal rename and the
+workspace isolation preference. The browser ledger includes 1,295
+passes, 56 failures, one skip, and 106,315 next-frame timings.
+
+## Routing terminal directory changes by workspace
+
+Terminal creation, exit, activity, and title events identify the owning
+workspace. The controller refreshes subscribers for that workspace and
+matching legacy directory subscriptions. Events without ownership
+metadata, such as a recovered worker's directory snapshot, retain
+directory-wide routing.
+
+In the same-directory test fixture, a single change fell from 2,000
+directory reads to one. Median controller delivery fell from 1.03 ms to
+0.003 ms. With 100,000 subscriptions, delivery still made one read and
+took 0.0057 ms at the median. The benchmark registers actual controller
+subscriptions and measures delivery to an in-process callback. It
+excludes subscription setup, terminal processes, network I/O, and paint.
+
+```sh
+bun benchmarks/terminal-event-fanout.ts 2000 --broadcast
+bun benchmarks/terminal-event-fanout.ts 2000
+bun benchmarks/terminal-event-fanout.ts 100000
+```
+
+The terminal controller and manager suites passed 141 tests with one
+skip. The production project removal retry passed. The latest browser
+ledger has 1,296 passes, 55 failures, one skip, and 106,344 next-frame
+timings.
+
+## Legacy subscription registration and release
+
+Legacy delivery indexes subscriptions by slot on each source. A new
+subscription checks only owners of the slot it replaces. Releasing a
+legacy slot also looks it up directly. Pending and failed teardowns
+remain registered so disconnect and close can report their outcome.
+
+| Legacy subscriptions | Register before | Register after | Release before | Release after |
+| ---: | ---: | ---: | ---: | ---: |
+| 20,000 | 565.25 ms | 15.20 ms | 1,193.23 ms | 32.09 ms |
+| 250,000 | — | 262.43 ms | — | 476.78 ms |
+| 1,000,000 | — | 1,314.53 ms | — | 2,223.47 ms |
+
+The benchmark registers distinct slots on a single legacy source and
+releases them in reverse order. It uses real delivery lifecycle code
+without network sends or terminal processes. The million-subscription
+run used a 3 GiB scope with swap disabled.
+
+```sh
+bun benchmarks/legacy-subscriptions.ts 20000
+bun benchmarks/legacy-subscriptions.ts 1000000
+```
+
+All 44 owned-delivery and terminal-controller tests passed. The production
+launch-target memory retry passed. The browser ledger now has 1,297
+passes, 54 failures, one skip, and 106,516 next-frame timings.
+
+## Releasing legacy subscriptions by response ID
+
+Legacy response aliases are indexed per source. Release by a server
+subscription ID still takes precedence, and duplicate aliases preserve
+registration order. Failed teardown stays registered for close to report.
+
+For 20,000 client-assigned aliases, release time fell from 1,213.80 ms
+to 35.49 ms. Registration rose from 17.49 ms to 21.29 ms. One million
+aliased registrations and releases took 1.69 s and 2.28 s respectively,
+peaking at 3 GiB in a 4 GiB scope. The fixture excludes network delivery
+and terminal processes.
+
+```sh
+bun benchmarks/legacy-subscriptions.ts 20000 '' --alias
+bun benchmarks/legacy-subscriptions.ts 1000000 '' --alias
+```
+
+All 45 targeted tests passed. The host restart browser scenario passed
+after the fixture waited for the Help menu's version text. It verified
+the new daemon version in both the host page and Help menu without
+reloading the page. The browser ledger now has 1,298 passes, 53 failures,
+one skip, and 106,583 next-frame timings.
+
+## Constant-time subscription demand checks
+
+The daemon tracks active subscriptions by family. Workspace and agent
+event delivery can check for demand without scanning connections and
+subscriptions. Release removes demand before invoking teardown, and
+detaching a source removes that source's demand before abort callbacks run.
+Failed teardown remains registered for cleanup diagnostics.
+
+With 10,000 subscriptions and 20,000 alternating hit and miss checks,
+the lookup loop dropped from 926.06 ms to 0.29 ms. With one million
+subscriptions registered, 100 million checks took 285.96 ms. The
+complete run peaked at 2.3 GiB in a 4 GiB scope. Timings exclude
+registration, teardown, event delivery, and UI work.
+
+```sh
+bun benchmarks/subscription-demand.ts 10000 20000
+bun benchmarks/subscription-demand.ts 1000000 100000000
+```
+
+All 55 owned-subscription tests passed, including live daemon tests.
+The production workspace composer spacing retry passed. The browser
+ledger now has 1,299 passes, 52 failures, and one skip.
+
+## Subscription family membership lookups
+
+Each session source indexes its subscriptions by family. Listing IDs
+reads only the requested family, and bulk release reads each source's
+matching family bucket. Pending cleanup stays available to teardown
+while inactive owners drop out of ID results. Detecting whether any
+legacy source is active also uses a count.
+
+With 10,000 distinct subscriptions and 20,000 alternating lookups for
+a one-member family and a missing family, ID lookup fell from 946.92 ms
+to 0.89 ms. With one million subscriptions, 100 million lookups took
+1.93 s. The complete run peaked at 2.6 GiB in a 4 GiB scope. Lookup
+timing excludes registration, teardown, and network delivery.
+
+```sh
+bun benchmarks/subscription-demand.ts 10000 20000 '' --ids
+bun benchmarks/subscription-demand.ts 1000000 100000000 '' --ids
+```
+
+The production live-workspace-pin retry passed. The browser ledger now
+has 1,300 passes, 51 failures, one skip, and 106,613 next-frame timings.
+
+All 56 owned-subscription tests passed, including the daemon suite.
+
+## Changes tree selection updates
+
+The Changes rail and compact Jump to file sheet subscribe to selection
+by path. Selecting a file updates its row and the previously selected
+row. Diff scroll requests use separate props and keep the tree's action
+configuration stable.
+
+With 10,000 simulated mounted rows and 20,000 selection changes, the
+notification benchmark fell from 200 million callbacks in a broadcast
+model to 39,999 keyed callbacks, or 428.79 ms versus 1.31 ms. The
+one-million-listener fixture completed 100 million changes in 11.45 s
+under a 1 GiB cap, with a 584 MiB peak. The fixture uses the actual
+selection store and synthetic listeners without rendering React rows.
+
+```sh
+bun benchmarks/changed-file-selection.ts 10000 20000 --broadcast
+bun benchmarks/changed-file-selection.ts 10000 20000
+bun benchmarks/changed-file-selection.ts 1000000 100000000
+```
+
+Production browser checks passed for tree selection and diff focus,
+compact Jump to file, and contextual file actions. The context-menu
+check waits for the anchored position before checking its coordinates.
+The click-to-next-frame samples in these runs were too sparse to establish
+an end-to-end speedup.
+
+## Changes collapse checks and directory totals
+
+The Collapse all control and diff document share a set of collapsed
+paths. The control recalculates only when the changed-file list or
+collapse state changes. The tree computes directory totals once for
+each tree and reuses them across folder toggles.
+
+Checking whether 20,000 files were collapsed took 1.87 ms, including
+set construction, down from 337.51 ms using array membership. One
+hundred checks across one million paths performed 100 million
+membership tests in 3.73 s, with a 282 MiB peak.
+
+For 500 projections of a collapsed folder holding 100,000 files,
+reusing totals cut projection time from 106.33 ms to 0.74 ms. The cached
+run excludes the one-time aggregation. Both fixtures exclude rendering.
+
+```sh
+bun benchmarks/diff-collapse.ts 20000 1 --files-baseline
+bun benchmarks/diff-collapse.ts 20000 1 --files
+bun benchmarks/diff-collapse.ts 100000 500 --folders-baseline
+bun benchmarks/diff-collapse.ts 100000 500 --folders
+bun benchmarks/diff-collapse.ts 1000000 100
+```
+
+All 45 targeted unit tests passed. Production browser checks passed
+for collapse and expand controls, recursive folder collapse, and the
+workspace composer draft retry. The browser ledger now has 1,301
+passes, 50 failures, one skip, and 106,646 next-frame timings.
+
+## Recursive Changes folder collapse
+
+The Changes tree records each compressed folder's contiguous subtree
+range. Recursive collapse reads just that range and preserves
+previously collapsed paths. A subtree that is already fully collapsed
+skips the state update.
+
+For 2,000 subtree lookups in a fixture with 100,000 sibling folders,
+lookup time fell from 880.62 ms to 0.48 ms. Preparing the path list or
+index took 1.22 ms and 13.64 ms respectively. With one million folders,
+100 million small-subtree lookups took 11.70 s after 246 ms of index
+construction. That run peaked at 607 MiB under a 1 GiB cap. These
+numbers exclude updating the persisted collapsed-path list and rendering.
+
+```sh
+bun benchmarks/diff-folder-index.ts 100000 2000 --scan
+bun benchmarks/diff-folder-index.ts 100000 2000
+bun benchmarks/diff-folder-index.ts 1000000 100000000
+```
+
+All 17 diff-tree tests and the production recursive collapse and compact
+Jump to file checks passed.
+
+The metadata model picker retry passed after scoping the provider
+click to its tab. The browser ledger has 1,302 passes, 49 failures, one
+skip, and 106,681 next-frame timings.
+
+## Ordering diffs without rendering intermediate rows
+
+Tree construction splits each path at its last separator instead of
+allocating an array of segments. Legacy diff snapshots walk the sorted
+tree directly to produce document order. That walk uses the same
+directory-first sort and avoids calculating display totals or allocating
+folder and file rows for a list that only needs file records.
+
+| Fixture | Before | After |
+| --- | ---: | ---: |
+| Build tree for 100,000 files | 31.29 ms | 16.21 ms |
+| Order 100,000 files | 44.15 ms | 17.91 ms |
+| Order one million files | 408.98 ms | 266.17 ms |
+
+One hundred ordering passes over the same million-file input took
+22.33 s at 1.2 GiB peak memory under a 2 GiB cap. That is 100 million
+file visits across passes. Timings exclude input creation, transfer,
+and rendering.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/diff-order.ts 100000 '' --tree
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/diff-order.ts 1000000
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/diff-order.ts 1000000 '' --order 100
+```
+
+All 41 targeted unit tests passed. Production browser scenarios passed
+for streamed changes, legacy comparisons, document and tree ordering,
+and the New agent tab transition retry. The browser ledger now has
+1,303 passes, 48 failures, one skip, and 106,679 next-frame timings.
+
+## Reusing streamed diff files on refresh
+
+The client matches a manifest entry to the previous file at the same
+position when their paths agree. It builds a path lookup only when
+positions differ. Inherited files with matching metadata reuse their
+file objects and hunks. Identical snapshots keep the previous files
+array, which lets the Changes tree retain its existing input.
+
+| Manifest | Refreshes | Before | After |
+| ---: | ---: | ---: | ---: |
+| 100,000 files | 5 | 104.67 ms | 34.00 ms |
+| 1,000,000 files | 5 | 2.89 s | 0.77 s |
+
+One hundred refreshes of a million-file manifest took 14.89 s at
+1.2 GiB peak memory under a 2 GiB cap. Each refresh supplied one changed
+body. Timing includes client manifest validation and assembly and
+excludes wire transport, the initial snapshot, and rendering.
+
+```sh
+bun benchmarks/diff-refresh.ts 1000000 5
+bun benchmarks/diff-refresh.ts 1000000 100
+```
+
+All ten client diff tests passed, including reorder, inherited metadata
+changes, and unchanged array identity. The two streamed Changes
+browser checks and the submitted draft retry passed. The browser
+ledger has 1,304 passes, 47 failures, one skip, and 106,731 next-frame timings.
+
+## Indexing streamed manifest chunks once
+
+The client tracks manifest paths and expected body paths as each chunk
+arrives. It reuses the entry index for duplicate checks across chunks
+and builds the body lookup from the candidate paths when the first
+body frame arrives. Omission-only diffs avoid building a body set.
+
+| Manifest | Chunked refreshes | Before | After |
+| ---: | ---: | ---: | ---: |
+| 100,000 files | 5 | 47.82 ms | 38.10 ms |
+| 1,000,000 files | 5 | 1.04 s | 0.76 s |
+
+One hundred refreshes of a million-entry manifest took 17.79 s and
+peaked at 1.1 GiB under a 2 GiB cap. Each refresh splits the manifest
+in two and supplies one changed body. Timing covers validation and
+assembly, excluding wire decoding and rendering.
+
+```sh
+bun benchmarks/diff-refresh.ts 100000 5 '' --chunks
+bun benchmarks/diff-refresh.ts 1000000 100 '' --chunks
+```
+
+All 12 targeted client tests passed, including duplicate manifests,
+duplicate bodies, and bodies without a corresponding manifest entry.
+Production browser checks passed for one-file streamed refresh, compact
+Changes reopening, and the fullscreen workspace creation retry. The
+browser ledger has 1,305 passes, 46 failures, one skip, and 106,777
+next-frame timings.
+
+### Revision 101 diff file retention
+
+Five passes over a million files with one changed file and stable path order
+took 1,508 ms before the change and 57 ms after it. The 2 GiB, swap-disabled
+Bun benchmark measured client-side structural sharing and verified that the
+updated file survived. The common case now avoids building a path index and
+allocates a replacement array only on the first changed file.
+
+### Revision 102 Changes tree refresh
+
+Run `bun benchmarks/diff-tree-refresh.ts 1000000 5 --baseline` and repeat
+without the flag. In separate Bun processes within a 3 GiB, swap-disabled
+scope, five body-only updates took 619 ms with five tree rebuilds and 127 ms
+with zero rebuilds. The timed loop includes file sharing and tree construction,
+folder totals, and row flattening when the file header array changes. One
+hundred updates of the same million-file fixture took 2.20 seconds with zero
+rebuilds. The fixture stays at one million resident files, and the benchmark
+excludes initial tree load and rendering.
+
+### Revision 103 Changes tree compression
+
+On 100 million resident file references spread across 100 leaf directories,
+compressing the tree took 258 ms before and 76 ms after. It previously copied
+all 100 million references and now reuses the child arrays. The processes ran
+separately with a 3 GiB cap and no swap. Each array uses a shared file node to
+isolate compression and keep memory bounded. This fixture excludes building
+the tree from distinct paths, row flattening, and browser painting.
+
+The desktop Changes rail now keeps its file menu mode stable during inline
+review edits. The compact Jump to file sheet uses the same stable header array
+as the rail, so body-only refreshes can skip its tree work too.
+
+### Revision 104 indexed Changes tree rows
+
+Twenty toggles of a small folder beside one million distinct file rows took
+320 ms with eager flattening and 0.40 ms with the visible-row index. One hundred
+toggles took 0.52 ms with the index. Run `bun benchmarks/diff-collapse.ts
+1000000 20 --flat-toggle` and repeat with `--indexed-toggle`. Both runs used a
+3 GiB cap with swap disabled. Timing includes row layout data construction and
+edge lookups, and excludes initial tree construction and browser rendering.
+
+The desktop/web list ranks file rows on demand instead of allocating one row
+per file on each toggle. Folder-heavy trees still pay work proportional to
+visible folders. Native mobile keeps its sheet-aware list.
+
+The shared-node fixture in `diff-tree-compression.ts 100000000` also measured
+100 folder toggles over 100 million resident file references in 1.56 ms.
+Each collapse hides one million rows. The timed portion excludes compression,
+folder totals, and painting.
+
+### Revision 105 initial Changes tree build
+
+The tree builder reuses the previous file's directory lookup and skips
+sorting sibling arrays already in order. With one million grouped,
+ascending paths, the median of three cold construction runs dropped from
+116 ms to 85 ms. With interleaved, descending paths, the corresponding
+median was 221 ms before and 222 ms after. Each process ran with a 3 GiB
+memory cap and swap disabled.
+
+One cold run with ten million distinct grouped paths took 2.27 seconds
+before and 1.87 seconds after, within a 4 GiB cap. Run
+`bun benchmarks/diff-order.ts 10000000 - --tree 1 --grouped` and pass a
+path to the previous diff-tree module in place of `-` for a baseline.
+Timings cover tree construction and exclude fixture creation and UI paint.
+
+### Revision 106 Changes toolbar on body-only refreshes
+
+Twenty body-only revisions of a million-file fixture with every file collapsed
+took 951 ms of toolbar computation before and 45 ms after. The new path
+computed the totals and collapse status once, including the initial scan.
+One hundred revisions took 49 ms with the same single scan. The 3 GiB,
+swap-disabled benchmark models the toolbar's reference dependencies, and
+excludes diff sharing, tree construction, and paint. Run
+`bun benchmarks/diff-toolbar.ts 1000000 20 --baseline` and repeat without
+`--baseline`.
+
+### Revision 107 diff viewport cache
+
+The viewport cache no longer sorts every collapsed path and serializes it
+into a key on scroll. It compares the immutable set reference first, then
+uses membership for distinct sets. Exact cache hits also reuse an unchanged
+source file array without checking each file reference.
+
+In a fixture with one live file and saved collapse paths from previous
+diffs, 20 viewport positions with one million saved paths took 1.41 s before
+and 1.02 ms after within a 3 GiB cap. Five positions with ten million saved
+paths took 5.27 s before and 0.69 ms after within a 4 GiB cap. Both caps
+disabled swap. These timings cover calls to the model cache after creating
+the saved set, and exclude drawing and large live-file model construction.
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json
+benchmarks/diff-viewport-cache.ts 1000000 20`. To compare a baseline, save
+the previous workspace cache module beside the current one and pass its
+absolute path as the third argument.
+
+### Revision 108 collapsed diff document builds
+
+Five rebuilds of a fully collapsed million-file model dropped from 2.42 s to
+0.61 s in a 4 GiB, swap-disabled scope. The fixture shares a 100-hunk array
+across the million file bodies, so it stresses 100 million logical hunk
+references per rebuild. The model skips reading hidden hunks, and only
+indexes reusable body rows when an expanded file needs them. The benchmark
+excludes the initial model, collapse-state persistence, and painting.
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json
+benchmarks/diff-viewport-cache.ts 1000000 5 - --collapsed-model`. For a
+baseline, place the previous model module beside the current one and pass
+its absolute path in place of `-`.
+
+### Revision 109 collapsed diff viewport reuse
+
+Five viewport changes on a fully collapsed million-file diff went from
+1,281 ms and five model rebuilds to 0.22 ms and no rebuilds. One hundred
+viewport changes took 0.46 ms with the initial model retained. The desktop
+and web cache can reuse that model because it contains no body rows to
+materialize. A file, collapse selection, typography, or review geometry
+change can still invalidate the model.
+
+The initial model is built before timing within a 4 GiB, swap-disabled
+scope. Run `bun --tsconfig-override paseo/packages/app/tsconfig.json
+benchmarks/diff-viewport-cache.ts 1000000 5 - --collapsed-viewport`, or
+supply the previous workspace cache module in place of `-`. These timings
+are model-cache calls and exclude painting.
+
+### Revision 110 project resolution for active conversation pages
+
+A warm registry with one million projects, 32 active projects, and 64 active
+workspaces took 127 ms before and 0.62 ms after for ten calls to the project
+placement prefilter. Project reads dropped from ten million to 320. The
+daemon now reads each distinct project referenced by an active workspace
+once, excluding archived or missing projects before querying conversations.
+
+A 100-million-project logical fixture generated records only for point
+lookups. It resolved 100 calls in 4.73 ms with 3,200 lookups. Both fixtures
+ran under a 3 GiB cap with swap disabled. Timings exclude registry loading,
+workspace discovery, and conversation ranking and delivery.
+
+Run `bun benchmarks/active-project-workspaces.ts 1000000 10 --baseline`
+and repeat without `--baseline`. Run
+`bun benchmarks/active-project-workspaces.ts 100000000 100 --logical`
+for the lazy fixture.
+
+### Revision 111 stored conversation recency ranking
+
+The daemon now retains the numeric timestamp when choosing between a
+stored conversation's metadata update and last activity. Ranking and
+snapshot projection can consume it directly, eliminating a third parse
+when both inputs differ. Invalid and legacy timestamp formats retain
+their existing Date.parse behavior.
+
+Three top-200 rankings over one million distinct records took 885 ms
+before and 802 ms after. A 100-million-record run took 28.55 s before and
+27.81 s after, with a 3 GiB cap and no swap. The harness generates
+million-row batches and merges their top 200 to verify the global result.
+It times ranking and merging, and excludes record generation, catalog
+reads, and delivery. This ascending fixture makes most rows challenge
+the rank boundary. Run `bun benchmarks/conversation-recency.ts 100000000
+1` and add `--baseline` to measure the previous timestamp calculation.
+
+### Revision 112 conversation history text matching
+
+History search caches which query terms are already satisfied by a project's
+workspace name, branch, and project name. It evaluates each conversation's
+title against the remaining terms. The cache is request-local, bounded to
+512 placements, and a placement must repeat before its computed matches are
+cached.
+
+With one million matches cycling through four placements, the median
+`stripe bulling` check fell from 1,112 ms to 494 ms and `missing result`
+fell from 1,108 ms to 489 ms. With 100,000 distinct placement objects the
+same checks rose from 114 ms to 122 ms and from 116 ms to 123 ms. At 100
+million checks cycling the four placements, `payments` took 27.12 s under
+a 3 GiB cap with swap disabled. The timings measure the predicate and
+exclude candidate discovery, ranking, and delivery.
+
+Run `bun benchmarks/agent-history-matching.ts 1000000
+--baseline=/tmp/previous-agent-history-search.ts --runs=4` with a copy of
+the previous matcher. Use `--distinct` for unique placement identities or
+`100000000 --query=payments --stress` to time a single stress pass.
+
+### Revision 113 conversation placement and scan fairness
+
+A page now uses resolved workspace placements directly. Cold placements
+still start in ordered batches of at most 25. Every 8,192 candidates the
+scan yields to the daemon event loop, and the collector stops after the
+next-page probe.
+
+In a 3 GiB, swap-disabled scope, a search that rejects 100 million distinct
+generated rows in one workspace before finding its sole match went from
+10.10 s to 3.88 s. A queued immediate callback ran after 2.17 ms instead
+of waiting about 10.10 s for the scan. There was one placement lookup.
+The benchmark includes row generation and the page collector. It excludes
+catalog discovery, ranking, and delivery. Run
+`bun benchmarks/conversation-page-placement.ts 100000000 --distinct` and
+add `--baseline` for the previous collector.
+
+### Revision 114 bounded conversation ranking and event-loop latency
+
+The daemon's large, single-key conversation pages now scan ranking candidates
+in batches of 8,192 and yield between batches. Ranking uses the same bounded
+prefix, timestamp ordering, ID tie-break and cursor checks.
+
+On one million candidates, a queued immediate callback ran after 3.73 ms
+with cooperative ranking and after 283.33 ms with synchronous ranking.
+Total ranking time was 296 ms and 283 ms, respectively. Across 100 million
+distinct candidates generated in million-row batches, total ranking and
+merge time was 29.56 s cooperative and 28.55 s synchronous. The global top
+200 matched in both cases. These were 3 GiB, swap-disabled runs.
+Fixture generation and discovery are outside the timed ranking work, and
+full-sort fallbacks stay synchronous.
+
+Run `bun benchmarks/conversation-recency.ts 1000000 1` and repeat with
+`--cooperative`. Use `100000000 1` for the batched stress run.
+
+### Revision 115 bounded conversation history search
+
+For large single-key searches, the daemon checks a bounded ranked prefix
+first. If that fills the page and next-page probe, the request skips the
+remaining candidates. Otherwise it scans the tail and only ranks matching
+rows, keeping at most twice the remaining page size in the rank buffer.
+Legacy invalid keys and multi-key sorts still use the existing full sort.
+
+On a million-row fixture with about one match per 10,003 rows, filtering
+and ranking dropped from 301 ms to 51 ms. A query matching every row went
+from 212 ms to 21 ms. For 100 million distinct generated rows in million-row
+batches, the sparse case dropped from 33.98 s to 4.13 s and returned the
+same global top 200. Runs were capped at 3 GiB with swap disabled. Timings
+exclude fixture generation, catalog discovery, global merge, and delivery.
+
+Run `bun benchmarks/conversation-search-page.ts 100000000` and repeat
+with `--baseline`. Use `1000000 --dense` to check the broad-query path.
+
+### Revision 116 deferred stored conversation snapshots
+
+Search tail filtering now uses stored visibility, label, status, attention,
+and project fields when the filter can be answered from those fields.
+It builds the full stored snapshots for the selected page and next-page
+probe. Filters with a thinking option still use the projected value.
+
+In a 3 GiB, swap-disabled scope, a million stored candidates with a
+nonmatching prefix and a dense matching tail went from 1,138 ms and
+999,500 snapshot projections to 296 ms and 201 projections. A
+100-million-candidate run in million-row batches took 32.96 s, projected
+201 rows per batch, and verified the global top 200. Timing covers
+filtering, ranking, and projection and excludes fixture generation,
+catalog reads, global merge, and delivery.
+
+Run `bun benchmarks/conversation-search-page.ts 1000000 --stored-tail`.
+For the previous bounded search, save the previous directory-page module
+beside the current module and pass its absolute path as `--previous=...`.
+
+### Revision 117 provider settings list rendering
+
+The provider list now renders directly from the ordered snapshot. It visits
+each entry once and skips building mode definitions that the list never reads.
+With 30,000 distinct providers, the previous list preparation performed
+450,015,000 provider comparisons. The current path visits 30,000 entries.
+A one-off Bun array benchmark of the previous lookup pattern took 650 ms at
+that size and verified identical output order. It excluded React rendering,
+installation probes, and daemon traffic.
+
+### Revision 118 split pane drag previews
+
+Split groups compute child visibility when the layout tree or maximized pane
+changes. Drag previews reuse those results instead of recursively traversing
+the same subtrees twice per update. Group rendering also reuses the first and
+last visible child indices for the window chrome.
+
+A synthetic Bun check ran the previous and current flex calculations for
+5,000 preview sizes against a subtree with 10,000 hidden leaves preceding a
+visible leaf. Both returned the same aggregate flex. Calculation time fell
+from 127 ms to 2.3 ms in a 256 MiB scope with swap disabled. The timed loop
+excludes the one-time visibility calculation, React, and browser layout.
+
+The divider-tracking browser cases passed. Across 162 pointer moves per run,
+p95 dispatch was 12.5 ms in the earlier recording and 13.6 ms after this change.
+The p95 next-frame measurement was 16.3 ms and 17.3 ms respectively.
+These single runs show no browser-level latency improvement.
+
+### Revision 119 qualified worktree base refs
+
+Explicit local and remote-tracking branch refs now use one exact Git lookup.
+At one million packed refs the lookup returned the requested branch in 6.1 ms.
+The listing-based path, exercised with the equivalent unqualified name,
+took 2.13 s and missed the branch near the end of the truncated output.
+At 100 million packed refs (7.70 GB), the exact lookup found the target in
+10.5 ms. Fixture generation and worktree creation were outside the timer.
+Both runs used a 3 GiB scope with swap disabled.
+
+Run `bun benchmarks/worktree-branch-name.ts 1000000 --exact-base --baseline`
+and `bun benchmarks/worktree-branch-name.ts 100000000 --exact-base`.
+
+Re-running the 100-million-ref lookup after the v0.20.1 rebase returned the
+same target in 9.7 ms under the same memory cap.
+
+### Paseo Bun 0.20.1-bun.2 named worktree base refs
+
+Unqualified branch names now use exact lookups for candidate refs and read
+upstream metadata only for the named local branch. A named local branch at
+the end of 100 million packed refs resolved in 11.5 ms under a 3 GiB memory cap
+with swap disabled. The timer excludes fixture generation and worktree creation.
+This fixture has no configured remotes. Automatic default-branch selection
+still enumerates refs.
+
+At one million refs, the named lookup took 8.1 ms. The original listing and
+ref-name extraction took 2.21 s and truncated before reaching the target.
+
+Run `bun benchmarks/worktree-branch-name.ts 100000000 --named-base` or
+`bun benchmarks/worktree-branch-name.ts 1000000 --named-base --baseline`.
+
+### Paseo Bun 0.20.1-bun.3 cached origin default branch
+
+Repositories with a valid cached origin HEAD now resolve the default branch
+through exact Git lookups. Checkout metadata also uses this path and reads
+tracking metadata for the relevant local branches only. Repositories without
+a valid cached origin HEAD still use the existing fallback.
+
+The cached origin default resolved in 7.9 ms with one million packed refs
+and 8.1 ms with 100 million packed refs. At one million refs the old listing
+and ref-name extraction took 2.23 s and truncated before the target.
+Runs used a 3 GiB cap with swap disabled. The timer excludes fixture
+generation, checkout metadata assembly, and worktree creation.
+
+Run `bun benchmarks/worktree-branch-name.ts 100000000 --origin-default` or
+`bun benchmarks/worktree-branch-name.ts 1000000 --origin-default --baseline`.
+
+### Paseo Bun 0.20.1-bun.4 workspace timestamp hover
+
+The web sidebar now applies timestamp contrast in the same CSS hover rule
+as the row background. The color no longer waits for the 60 ms action-button
+timer. The plugin theme regression reads both computed colors during the
+pointer-over event, and it also checks selected colors and theme overrides.
+
+With 48 seeded workspaces and six visible rows, Chromium reported up to
+4.65 ms of main-thread task time per sampled workspace pointer enter and
+7.16 ms per chat pointer enter across 12 samples each. The test used a
+development Metro bundle. It measured browser task time and did not compare
+against an earlier build or measure frame presentation.
+
+### UI timing recorder teardown
+
+The recorder now waits up to 100 ms for an already-pending animation frame
+before flushing a visible page at test teardown. If no frame arrives, the
+event keeps a null next-frame measurement.
+
+Nine focused Chromium tests passed. The rerun recovered next-frame evidence
+for all eight scenarios that previously had trusted events but no frame
+sample. The cumulative ledger has 109,784 events and 109,216 next-frame
+samples across recordings from multiple revisions. It still lists 48 scenarios
+without trusted events, one fixme, and one skip.
+
+### Paseo Bun 0.20.1-bun.5 divider hover feedback
+
+Fine-pointer web dividers now paint the accent highlight via CSS, removing
+the 150 ms timer and React hover state update. The browser regression checks
+opacity inside the pointer-over handler, before a delayed update could run.
+Native fine-pointer handlers now set the highlight on entry without a timer.
+
+Five Chromium cases passed across four-pane resize, fine and coarse pointer
+tracking, and the Explorer divider. The Explorer test verified no pane
+renders or shared stylesheet mutations during the drag preview. The 150 ms
+figure is the removed delay, with no claim about physical frame presentation.
+
+### Paseo Bun 0.20.1-bun.6 repeated divider previews
+
+A divider calculates the adjacent pane bounds once per drag. When the
+calculated size stays the same, it reuses the previous preview and skips
+the preview callback. A pointer returning to the movable range previews
+again, and release commits the final size.
+
+In a synthetic 32-pane workload with 100 million moves, all but the last
+beyond the clamp, preview callbacks dropped from 100 million
+to two. The loop went from 1.40 s to 0.49 s, with identical committed sizes.
+The alternating in-range workload retained every preview and went from
+1.44 s to 1.88 s, approximately 4.5 ns added per move. Both samples ran in
+512 MiB scopes with swap disabled and exclude DOM and layout work.
+Four Chromium drag cases and eight resize unit tests passed.
+
+Run `bun benchmarks/resize-handle-previews.ts 100000000` and repeat with
+`--moving` for the in-range case.
+
+### Paseo Bun 0.20.1-bun.7 terminal touch focus
+
+The terminal now attaches a passive move listener only while a primary touch
+can become a tap. It detaches at the drag threshold, on release or cancel,
+or when the terminal stream changes. Mouse moves and sustained drags no
+longer enter the React tap-to-focus handler.
+
+Across four matched Chromium touch scenarios, 98 terminal pointer moves per
+run had p95 dispatch of 39.4 ms before and 32.8 ms after. The p95 next-frame
+measurement was 40.7 ms before and 33.3 ms after. Both runs used one browser
+worker, a development Metro bundle, and a 7 GiB cap with swap disabled.
+This is one before-and-after run of the browser harness. Five terminal
+cases passed, including alternate-screen and mouse-mode input.
+
+### Paseo Bun 0.20.1-bun.8 terminal swipe tracking
+
+The terminal now attaches its swipe listener only during a candidate gesture.
+A recognized horizontal swipe, a vertical gesture, or pointer end removes
+the listener. Each move in the recognition window computes its horizontal
+and vertical distance once.
+
+Six focused Chromium cases passed, including new left and right swipes that
+move Explorer and the sidebar into the viewport. The four matched vertical
+scenarios recorded 98 terminal pointer-move samples per run. Their p95
+next-frame timing was 33.3 ms before and 33.0 ms after, with no established
+browser-level improvement from this single comparison.
+
+### Paseo Bun 0.20.1-bun.9 Import Session initialization
+
+The Import Session component defers mounting its provider, query, and list
+consumers until the sheet first opens. It stays mounted afterward so closing
+and reopening keeps its existing reset and cache-refresh behavior. The
+regression test renders an unopened sheet without query context to verify it
+never initializes those consumers.
+
+In paired 48-workspace Chromium profiles, task time to open History was
+143.6 ms before and 146.7 ms after for the first open. The median of three
+cached opens was 98.2 ms before and 103.5 ms after. These runs show no
+measured History navigation speedup. Twenty-eight unit tests and compact,
+desktop Command Center, and New Workspace import journeys passed.
+
+### Paseo Bun 0.20.1-bun.10 History date section index
+
+History uses the chronological ordering it already receives to find date
+section boundaries by binary search. The virtual list reads agents directly
+from the sorted array and inserts section headers by index. It saves a
+full date-classification pass and a second array of row objects.
+
+With 100 million generated sorted rows, section indexing took 104 row
+reads and 0.32 ms. The previous classification pass took 100 million
+reads and 3.81 s before materializing the rows. The fixture generates rows
+on access and uses a 512 MiB scope with swap disabled. Querying, sorting,
+fetching additional pages, and rendering were outside that timer.
+
+In one matched 48-workspace Chromium comparison, first History open
+took 146.7 ms before and 145.4 ms after in browser task time. The median of
+three cached opens was 103.5 ms and 99.0 ms. This small comparison does
+not establish a browser-level speedup. Nineteen unit tests and five
+History browser cases passed.
+
+Run `bun benchmarks/history-date-index.ts 100000000 --baseline`.
+
+### Paseo Bun 0.20.1-bun.11 chronological History page index
+
+History now indexes non-overlapping chronological pages without flattening
+or sorting their conversations. The virtual list reads rows from their
+original pages and applies current host labels on access. Overlapping page
+ranges still use a stable sort with the same tie order.
+
+In a generated fixture with 200 rows per page, one million rows took
+1.8 ms to index and 9,998 row reads. The earlier flatten-and-sort model
+took 78 ms and one million row reads. The 100-million-row fixture indexed
+500,000 pages in 61 ms with 999,998 boundary reads and verified row access
+across the page boundary. Both runs used a 512 MiB scope with swap disabled.
+The timer excludes fixture setup, network delivery, and rendering. The
+fixture creates rows on access, so this does not measure the memory needed
+to retain 100 million real session records.
+
+Twenty-one unit tests and five Chromium History cases passed. Run
+`bun benchmarks/history-page-rows.ts 1000000 --baseline` or
+`bun benchmarks/history-page-rows.ts 100000000`.
+
+### Paseo Bun 0.20.1-bun.12 overlapping History pages
+
+History merges intersecting chronological ranges and stable-sorts each
+affected group once. Pages outside those groups keep their original row
+arrays, and equal activity times keep the same order as the global sort.
+
+With one overlapping pair of 200-row pages in a one-million-row fixture,
+preparation took 2.5 ms and 10,400 row reads. Flattening and stable-sorting
+the complete fixture took 65.9 ms and one million row reads. At 100 million
+generated rows, the same overlap took 71 ms and 1,000,400 reads. The
+ordered 100-million-row control took 72 ms, versus 61 ms in the previous
+revision's single run. The extra indexing overhead is traded for keeping
+sparse overlaps from triggering a global sort.
+
+The fixture generates rows on access. The timer excludes fixture setup,
+network delivery, and UI rendering. All 22 unit tests and five Chromium
+History cases passed, and 10,000 generated page arrangements matched the
+global stable sort.
+
+Run `bun benchmarks/history-page-rows.ts 1000000 --overlap --baseline` or
+`bun benchmarks/history-page-rows.ts 100000000 --overlap`.
+
+### Paseo Bun 0.20.1-bun.13 History page index allocation
+
+The page index now builds one segment array. It retains boundary rows only
+for overlapping groups and materializes rows only in those groups.
+Updating host labels also reuses the page index.
+
+For 100 million generated rows in 500,000 pages, median index time across
+three runs fell from 73.5 ms to 61.8 ms for ordered pages and from 71.5 ms to
+65.2 ms with one overlapping page pair. Both paths ran under the same
+512 MiB cap with swap disabled. The timings exclude query delivery and
+rendering. Another 10,000 generated page arrangements matched a global
+stable sort, including the order of tied rows.
+
+### Paseo Bun 0.20.1-bun.14 History revisits
+
+Reopening History reuses the ordered page index while the query cache holds
+the same page snapshot. Overlapping groups remain scoped to the mounted
+screen so sorted row copies can be reclaimed on exit.
+
+With 100 million logical rows in 500,000 generated pages, the median of
+three runs was 75.0 ms to build the index and 0.22 µs per cached lookup.
+Each run performed 100 cached lookups with zero additional row reads.
+These measurements cover index work only under a 512 MiB memory cap
+with swap disabled. Run `bun benchmarks/history-page-rows.ts 100000000 --revisit`.
+
+### Paseo Bun 0.20.1-bun.15 History date boundaries
+
+Date headers now bound the search to the sections represented in the
+ordered snapshot. A 100-million-row history containing only older sessions
+dropped from 108 row reads to one. A snapshot entirely from today takes
+two reads. A fixture spanning all five date sections took 106 reads,
+up from 104 because the two endpoint reads establish the section range.
+Both 100-million-row fixtures ran under a 512 MiB memory cap with swap disabled.
+Run `bun benchmarks/history-date-index.ts 100000000 --older` and
+`bun benchmarks/history-date-index.ts 100000000`.
+
+### Paseo Bun 0.20.1-bun.16 History placement cache
+
+History search limits the per-request workspace placement cache to 4,096
+entries. Pending lookups can still be shared, and a completion after
+eviction cannot replace a newer result for the same workspace.
+
+With one million candidates in distinct synthetic workspaces and one
+final match, the collector went from 444 ms to 166 ms and from 197 MiB
+to 46.5 MiB peak cgroup memory. With 100 million candidates it returned
+the same expected result in 15.7 seconds and peaked at 471 MiB under
+a 512 MiB cap with swap disabled. The first scheduled heartbeat ran
+after 3.1 ms. The harness generates candidates lazily and returns mock
+workspace lookups, so these figures cover the scan and cache only.
+A workspace revisited after eviction can require another lookup.
+
+Run `bun benchmarks/conversation-page-placement.ts 100000000 --unique-workspaces`.
+
+### Paseo Bun 0.20.1-bun.17 archived catalog reads
+
+An archived listing from a reopened SQLite catalog no longer populates the
+daemon's mutable agent and workspace indexes. With 500,000 stored records
+and 32 active sessions, a single cold listing went from 1,348 to 887 ms
+and from 533 to 410 MiB peak process RSS. The follow-up active read went
+from 0.07 to 0.41 ms because it used the catalog instead of the previously
+hydrated in-memory state. Both runs used a 768 MiB cap with swap disabled.
+
+At one million records, the revised listing took 1.88 seconds and peaked at
+717 MiB RSS under a 1 GiB cap with swap disabled. The benchmark reads real
+SQLite records and measures the storage call. It excludes request ranking,
+placement, network, and rendering. Each archived listing still materializes
+the returned records and a repeat listing rereads them from SQLite.
+
+Run `bun benchmarks/agent-catalog.ts 500000 --mostly-archived --archived-listing`.
+
+### Paseo Bun 0.20.1-bun.18 archived search batches
+
+Archived History search reads the SQLite catalog in 2,048-row batches,
+yields between batches, and keeps only the best page between batches.
+The existing rank and cursor comparisons still break timestamp ties.
+An in-flight scan has an upper position bound. Edits and deletions can
+affect batches that have yet to be read.
+
+In a sparse search over 500,000 SQLite records, elapsed time fell from
+1,002 to 795 ms, peak process RSS fell from 426 to 214 MiB, and the first
+event-loop heartbeat fell from 930 to 10 ms. At one million records the
+search took 1.59 seconds and peaked at 217 MiB RSS. At ten million records
+it took 16.88 seconds, the first heartbeat ran after 10.35 ms, and peak
+RSS was 220 MiB. The benchmarks ran with a 1 GiB cap and swap disabled.
+They exercise real catalog reads, candidate filtering and page ranking
+with fixture workspace lookups. They exclude transport and UI rendering.
+
+Indexed candidate selection is still needed to reduce scan time at scale.
+An unfiltered History listing still uses the array-backed path.
+
+Run `bun benchmarks/agent-catalog.ts 10000000 --mostly-archived --archived-search`.
+For a matched baseline, use 500,000 records and add `--search-baseline`.
+
+### Paseo Bun 0.20.1-bun.19 unfiltered History batches
+
+Opening History without a query now uses the bounded SQLite scan as well.
+The daemon ranks each batch, stops resolving placements after collecting a
+page of eligible candidates from that batch, and merges it into the best
+page seen so far. Cursor ordering and placement filters still apply.
+
+In a cold 500,000-record SQLite fixture, the first-page request went from
+1,004 to 963 ms, peak process RSS from 430 to 216 MiB, and time to the first
+event-loop heartbeat from 951 to 11 ms. At ten million records, the scan
+took 17.26 seconds, peaked at 224 MiB RSS, and the first heartbeat took 10.6 ms.
+The fixture gives all rows the same activity timestamp and uses mock
+workspace placement. Runs used a 1 GiB cap with swap disabled.
+The first page still requires scanning the archive.
+
+Run `bun benchmarks/agent-catalog.ts 10000000 --mostly-archived --archived-page`.
+For a matched baseline, use 500,000 records and add `--search-baseline`.
+
+### Paseo Bun 0.20.1-bun.20 indexed History pages
+
+History's default newest-first order can now seek by the later of the stored
+update and activity timestamps. The daemon keeps SQLite positions internal to
+its scan and preserves the public cursor's locale-aware conversation-ID tie
+order. It stops after a complete page only once the next unread timestamps
+are strictly older than the last selected row. Catalogs with timestamps
+outside the supported UTC formats use the bounded scan.
+
+On a one-million-record SQLite fixture with distinct activity times, the
+first 200-row page plus lookahead took 5.39 ms and a page halfway through
+took 1.82 ms. Migrating that existing catalog took 1.82 seconds under a
+512 MiB cap with swap disabled. At ten million records, the first and
+midpoint pages took 5.46 and 3.49 ms, with 192 MiB peak process RSS under
+a 1 GiB cap. The fixture uses mock workspace placement. Timings exclude
+transport and rendering. Sparse queries and very large timestamp tie
+groups can still require a long scan.
+
+Run `bun benchmarks/agent-catalog.ts 10000000 --mostly-archived --archived-page --history-index`.
+To time index creation on an existing catalog, add `--history-migration`.
+
+### Paseo Bun 0.20.1-bun.21 History timestamp ties
+
+For catalogs of fixed-width lowercase UUIDs under the default en-US
+collation, SQLite now seeks within a timestamp tie by conversation ID.
+History still honors the public cursor and keeps the timestamp-only
+cutoff for catalogs or locales where binary ID order differs.
+
+At 500,000 records sharing one timestamp, the first and midpoint pages
+fell from 870 and 863 ms with the tie scan to 5.03 and 1.43 ms with the
+UUID seek. Both pages read 256 catalog rows instead of 500,000. At ten
+million tied records, the first and midpoint pages took 7.14 and 2.23 ms
+and still read 256 rows each. The ten-million-record run peaked at 192 MiB
+process RSS under a 1 GiB cap with swap disabled. The fixture uses mock
+workspace placements and excludes transport and UI rendering.
+
+Run `bun benchmarks/agent-catalog.ts 10000000 --mostly-archived --archived-page --history-ties`.
+For the matched 500,000-row tie scan, add `--scan-history-ties`.
