@@ -5749,3 +5749,13 @@ history directly and uses full preview updates only for the selected rows.
 The synthetic timings isolate the history loop. A concurrent full SQLite
 run showed substantial registry I/O variance, so these results do not
 establish a full-request speedup.
+
+### Workspace status ancestry in deep subagent chains
+
+`bun benchmarks/workspace-agent-ancestry.ts 10000` resolves every agent
+in a single same-workspace chain, starting with the deepest descendant.
+The harness uses the production resolver and verifies that each agent
+resolves to the same root. Uncached resolution took 1,370.10 ms, while
+reusing roots within the snapshot took 1.34 ms (about 1,025×). A
+one-million-agent cached-only run took 426.01 ms. These timings isolate
+ancestry resolution and exclude building the input snapshot and index.
