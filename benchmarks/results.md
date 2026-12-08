@@ -5774,3 +5774,18 @@ resolves to the same root. Uncached resolution took 1,370.10 ms, while
 reusing roots within the snapshot took 1.34 ms (about 1,025×). A
 one-million-agent cached-only run took 426.01 ms. These timings isolate
 ancestry resolution and exclude building the input snapshot and index.
+
+### Tab lookup before closing, moving, or splitting
+
+`PASEO_BENCH_TAB_LOOKUP=1 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-tab-focus.ts 100000 1000000`
+looks up the last tab in a normalized pane. It compares flattening the
+tab tree with the indexed pane lookup used by close, move, and split.
+Both strategies return the same tab, and the harness also checks a miss.
+
+| Tabs | Flatten and find, median | First indexed lookup | Repeated indexed lookup, median |
+| ---: | ---: | ---: | ---: |
+| 100,000 | 0.67 ms | 0.40 ms | <0.01 ms |
+| 1,000,000 | 14.38 ms | 3.61 ms | <0.01 ms |
+
+The lookup stage avoids allocating a full tab list. The numbers exclude
+the action's layout mutation, persistence, and rendering.

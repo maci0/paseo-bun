@@ -5,9 +5,11 @@ import {
   type PaneTabFocusHistory,
 } from "../paseo/packages/app/src/stores/workspace-tab-focus-policy.ts";
 import {
+  collectAllTabs,
   createTabInLayout,
   findPaneById,
   findPaneContainingTab,
+  findTabById,
   focusTabInLayout,
   normalizeLayout,
 } from "../paseo/packages/app/src/stores/workspace-layout-actions.ts";
@@ -127,6 +129,35 @@ for (const count of counts) {
   }
 
   const initial = normalizeLayout(initialInput);
+
+  if (process.env.PASEO_BENCH_TAB_LOOKUP === "1") {
+    const tabId = tabs.at(-1)!.tabId;
+    const flatten = () => collectAllTabs(initial.root).find((tab) => tab.tabId === tabId);
+    const lookup = () => findTabById(initial.root, tabId);
+    const baseline = flatten();
+    assert(baseline);
+    const coldStart = performance.now();
+    assert.equal(lookup(), baseline);
+    const coldLookupMs = performance.now() - coldStart;
+    const measurements = [flatten, lookup].map((find) => {
+      const samples = Array.from({ length: 12 }, () => {
+        const start = performance.now();
+        assert.equal(find(), baseline);
+        return performance.now() - start;
+      }).sort((left, right) => left - right);
+      return (samples[5]! + samples[6]!) / 2;
+    });
+    assert.equal(findTabById(initial.root, "missing-tab"), undefined);
+    console.log(
+      JSON.stringify({
+        tabs: count,
+        coldLookupMs,
+        flattenMedianMs: measurements[0],
+        lookupMedianMs: measurements[1],
+      }),
+    );
+    continue;
+  }
 
   if (process.env.PASEO_BENCH_TAB_CREATE === "1") {
     const baseline = process.env.PASEO_BENCH_TAB_CREATE_BASELINE;
