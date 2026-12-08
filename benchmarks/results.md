@@ -3889,3 +3889,22 @@ tab objects and excludes React rendering, reconciliation and input latency.
 bun benchmarks/workspace-pending-draft.ts 1000000 100 --compare
 bun benchmarks/workspace-pending-draft.ts 100000000 100
 ```
+
+## Focused browser lookup across split panes
+
+Browser focus reads the focused pane's tabs directly. On web and mobile,
+workspace focus skips browser synchronization, which is used by Electron.
+The lookup still scans the focused pane when it needs to find its active tab.
+
+In a Bun fixture with one browser tab in the focused pane and one million
+resident tab references in a different pane, 30 browser-focus lookups fell
+from 747.90 ms to 0.167 ms. Reads of the unrelated pane fell from 30 to zero.
+With 100 million resident references in the unrelated pane, 30 lookups took
+0.367 ms and still read that pane zero times. The fixture repeats a tab
+object to isolate the cost of copying and traversing tab references. The
+timer excludes allocation, React rendering and browser focus.
+
+```sh
+bun benchmarks/focused-browser.ts 1000000 30 --compare
+bun benchmarks/focused-browser.ts 100000000 30
+```
