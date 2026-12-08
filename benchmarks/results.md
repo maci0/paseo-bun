@@ -6108,3 +6108,21 @@ batch settles.
 ```sh
 bun benchmarks/explorer-refresh-cache.ts 10001 --batch
 ```
+
+## Publishing Explorer refresh replies while folders are still loading
+
+The first batch implementation waited for all child replies before publishing.
+The follow-up groups available replies on a 16 ms timer and flushes any
+remaining replies when the batch finishes. It keeps the eight-request cap and
+the checks for stale generations and newer individual listings.
+
+In a three-call paired Bun fixture, one folder was ready immediately and the
+other took a simulated 100 ms. The median time for the ready folder to reach
+state fell from 100.44 ms to 16.38 ms (6.13×). The 10,000-folder fixture with
+immediate replies still made one state update. These measurements cover
+client reply handling and exclude filesystem work and rendering.
+
+```sh
+PASEO_BENCH_EXPLORER_REFRESH_BASELINE=/absolute/path/to/baseline.ts \\
+  bun benchmarks/explorer-refresh-cache.ts 2 --staggered
+```

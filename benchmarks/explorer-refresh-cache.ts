@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { setTimeout } from "node:timers/promises";
 import {
   invalidateExplorerDirectoryListings,
   loadExplorerDirectory,
@@ -55,6 +56,42 @@ const initial: AgentFileExplorerState = {
   pendingRequest: null,
   lastError: null,
 };
+if (process.argv.includes("--staggered")) {
+  const variants: [string, typeof reloadExplorerDirectoryBatch][] = baseline
+    ? [
+        ["baseline", (await import(baseline)).reloadExplorerDirectoryBatch],
+        ["candidate", reloadExplorerDirectoryBatch],
+      ]
+    : [["candidate", reloadExplorerDirectoryBatch]];
+  for (const [variant, reload] of variants) {
+    const samples: number[] = [];
+    for (let run = 0; run < 3; run++) {
+      let state = initial;
+      let publishedMs: number | undefined;
+      const started = performance.now();
+      await reload({
+        paths: ["docs", "slow"],
+        getState: () => state,
+        updateState: (update) => {
+          state = update(state);
+          if (state.directories.get("docs") !== docs) publishedMs ??= performance.now() - started;
+          return state;
+        },
+        listDirectory: async (path) => {
+          if (path === "slow") await setTimeout(100);
+          return { path, entries: [] };
+        },
+        fallbackError: "Directory listing failed",
+      });
+      assert(publishedMs !== undefined);
+      assert(state.directories.has("slow"));
+      samples.push(publishedMs);
+    }
+    samples.sort((left, right) => left - right);
+    console.log(JSON.stringify({ variant, slowDelayMs: 100, readyFolderMedianMs: samples[1] }));
+  }
+  process.exit(0);
+}
 if (process.argv.includes("--batch")) {
   const paths = Array.from(directories.keys()).filter((path) => path !== ".");
   for (const batched of [false, true]) {
