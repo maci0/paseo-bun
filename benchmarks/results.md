@@ -3502,3 +3502,17 @@ the router with the pre-populated cache.
 cd paseo
 PASEO_BENCH_DIFF_PUSH=1 npm -w @getpaseo/app test -- src/data/push-router.test.ts
 ```
+
+The release-34 implementation passed all 64 isolated Chromium tests in
+`changes-first-edit.spec.ts` and `changes-pane.spec.ts`. A follow-up stores
+the first query for each destination directly and allocates a set only when
+a second query shares the destination. In five paired runs with 100,000
+retained diffs, median router mount fell from 136.29 to 126.00 ms, and
+median post-GC heap growth at mount fell from 67.62 to 54.04 MiB. The
+1,000-push loop remained free of full-cache reads in both variants.
+
+```sh
+cd paseo/packages/app
+PASEO_BENCH_DIFF_PUSH=1 node --expose-gc ../../node_modules/vitest/vitest.mjs \
+  run src/data/push-router.test.ts -t 'updates retained diff scopes' --maxWorkers=1
+```
