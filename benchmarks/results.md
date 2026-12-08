@@ -6481,3 +6481,21 @@ representative paths and measures the helper alone.
 bun benchmarks/explorer-path-visibility.ts 100000000 /absolute/path/to/baseline.ts
 bun benchmarks/explorer-path-visibility.ts 100000000 /absolute/path/to/baseline.ts --chromium
 ```
+
+## Discarding stale Explorer replies without copying workspace state
+
+When a reply leaves its workspace state unchanged, the Explorer now returns
+the original host cache. The existing store identity check then skips
+publication. A changed workspace or a newly accessed workspace still creates
+a new cache snapshot.
+
+In a paired Bun microbenchmark with one million workspace keys, the
+previous map clone took 16.37 ms and the unchanged update took 0.036 ms.
+The logical 100-million-workspace fixture preserved the same map and
+throws if the updater tries to iterate it. The benchmark isolates the
+cache update and excludes the request and React rendering.
+
+```sh
+bun benchmarks/explorer-refresh-cache.ts 1000000 --stale-workspace
+bun benchmarks/explorer-refresh-cache.ts 100000000 --logical --stale-workspace
+```

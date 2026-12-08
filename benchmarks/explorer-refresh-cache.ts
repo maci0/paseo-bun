@@ -4,6 +4,7 @@ import {
   invalidateExplorerDirectoryListings,
   loadExplorerDirectory,
   reloadExplorerDirectoryBatch,
+  updateExplorerWorkspaceEntry,
 } from "../paseo/packages/app/src/file-explorer/directory-listings.ts";
 import type {
   AgentFileExplorerState,
@@ -34,6 +35,37 @@ class LogicalDirectoryCache extends Map<string, ExplorerDirectory> {
   override [Symbol.iterator](): MapIterator<[string, ExplorerDirectory]> {
     throw new Error("Refresh enumerated the logical cache");
   }
+}
+
+if (process.argv.includes("--stale-workspace")) {
+  const snapshot = updateExplorerWorkspaceEntry(new Map(), "focus", (state) => state).get("focus")!;
+  const cache = logical
+    ? new (class extends Map<string, AgentFileExplorerState> {
+        override get size() {
+          return count;
+        }
+        override [Symbol.iterator](): MapIterator<[string, AgentFileExplorerState]> {
+          throw new Error("The host cache was copied");
+        }
+      })()
+    : new Map<string, AgentFileExplorerState>();
+  cache.set("focus", snapshot);
+  if (!logical) {
+    for (let index = 1; index < count; index++) cache.set(`workspace-${index}`, snapshot);
+  }
+  for (const baseline of logical ? [false] : [true, false]) {
+    const started = performance.now();
+    // The previous updater cloned the host map even if the workspace snapshot was unchanged.
+    const result = baseline
+      ? new Map(cache).set("focus", cache.get("focus")!)
+      : updateExplorerWorkspaceEntry(cache, "focus", (state) => state);
+    const elapsedMs = performance.now() - started;
+    assert.equal(result.get("focus"), snapshot);
+    assert.equal(result.size, count);
+    assert.equal(result === cache, !baseline);
+    console.log(JSON.stringify({ count, baseline, logical, elapsedMs, copied: result !== cache }));
+  }
+  process.exit(0);
 }
 
 const directories = logical ? new LogicalDirectoryCache() : new Map<string, ExplorerDirectory>();
