@@ -3071,3 +3071,20 @@ workspace lookups, so these figures cover the scan and cache only.
 A workspace revisited after eviction can require another lookup.
 
 Run `bun benchmarks/conversation-page-placement.ts 100000000 --unique-workspaces`.
+
+### Paseo Bun 0.20.1-bun.17 archived catalog reads
+
+An archived listing from a reopened SQLite catalog no longer populates the
+daemon's mutable agent and workspace indexes. With 500,000 stored records
+and 32 active sessions, a single cold listing went from 1,348 to 887 ms
+and from 533 to 410 MiB peak process RSS. The follow-up active read went
+from 0.07 to 0.41 ms because it used the catalog instead of the previously
+hydrated in-memory state. Both runs used a 768 MiB cap with swap disabled.
+
+At one million records, the revised listing took 1.88 seconds and peaked at
+717 MiB RSS under a 1 GiB cap with swap disabled. The benchmark reads real
+SQLite records and measures the storage call. It excludes request ranking,
+placement, network, and rendering. Each archived listing still materializes
+the returned records and a repeat listing rereads them from SQLite.
+
+Run `bun benchmarks/agent-catalog.ts 500000 --mostly-archived --archived-listing`.

@@ -20,6 +20,7 @@ const count = Number(process.argv[2] ?? 100_000);
 if (!Number.isSafeInteger(count) || count < 1) throw new Error("Expected a positive agent count");
 const mostlyArchived = process.argv.includes("--mostly-archived");
 const providerHandles = process.argv.includes("--provider-handles");
+const archivedListing = process.argv.includes("--archived-listing");
 const importList = process.argv.includes("--import-list");
 const mixedImportProviders = process.argv.includes("--mixed-import-providers");
 const importBaseline = process.argv
@@ -76,6 +77,22 @@ async function reopen(directory: string) {
     const catalog = new SqliteAgentCatalog(database);
     const storage = new AgentStorage(join(directory, "agents"), logger, catalog);
     await storage.initialize();
+    if (archivedListing) {
+      const started = performance.now();
+      const records = await storage.listActive({ includeArchived: true });
+      const archiveWallMs = performance.now() - started;
+      if (records.length !== count || records.at(-1)?.id !== String(count - 1)) {
+        throw new Error("Unexpected archive results");
+      }
+      const activeStarted = performance.now();
+      const active = await storage.listActive();
+      const activeWallMs = performance.now() - activeStarted;
+      if (active.length !== Math.min(count, 32)) throw new Error("Unexpected active results");
+      console.log(JSON.stringify({
+        count, archiveWallMs, activeWallMs, peakRssKiB: process.resourceUsage().maxRSS,
+      }));
+      return;
+    }
     if (importList) {
       const { listImportableProviderSessions: list } = (
         importBaseline
@@ -243,6 +260,7 @@ if (process.argv[3] === "--reopen" && process.argv[4]) {
         ...(providerHandles ? ["--provider-handles"] : []),
         ...(executionLookup ? ["--execution-lookup"] : []),
         ...(sparseWorkspaceRequest ? ["--sparse-workspace-request"] : []),
+        ...(archivedListing ? ["--archived-listing"] : []),
         ...(importList ? ["--import-list"] : []),
         ...(mixedImportProviders ? ["--mixed-import-providers"] : []),
         ...(importBaseline ? [`--import-baseline=${importBaseline}`] : []),
