@@ -5961,3 +5961,21 @@ The longest observed callback gap improved 44.07× in this paired run.
 The baseline stall was midway through the request. The timings do not
 attribute it to the initial directory read. Both variants verified one
 million entries in order.
+
+## Daemon-state filtering during directory enumeration
+
+The Explorer previously ran synchronous daemon-state checks over every result
+in one pass after listing and sorting. It now runs the same checks in existing
+64-entry metadata batches, before adding entries to the sort buffer.
+
+A paired Bun run created one million empty files and applied the real daemon-state
+guard with owner permissions. Both runs returned one million sorted entries.
+The longest queued callback gap fell from 12,329.37 ms to 619.56 ms (19.90×).
+Total listing and filtering time fell from 18.19 s to 17.10 s (1.06×).
+RSS sampled after listing fell from 768.0 MiB to 618.4 MiB. These measurements
+cover enumeration, sorting, and filtering. They exclude WebSocket encoding and
+rendering.
+
+```sh
+bun benchmarks/file-explorer-directory-listing.ts 1000000 --compare-guard
+```

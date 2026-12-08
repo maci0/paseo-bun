@@ -1,7 +1,7 @@
 # Paseo Bun performance improvements
 
 This table indexes the performance work recorded in [the benchmark results](benchmarks/results.md)
-through 0.20.2-bun.44. Each row uses the baseline and workload in its source
+through 0.20.2-bun.45. Each row uses the baseline and workload in its source
 section. Browser, storage, and synthetic measurements cover different scopes.
 “Baseline only” marks a diagnostic checkpoint and “No paired timing” marks a
 measurement without a comparable before sample. Successful scale checks,
@@ -107,6 +107,8 @@ explicitly and include regressions alongside improvements.
 | List one million actual files in one directory · Daemon metadata | No paired timing | 10.53 s | — | [Benchmark](benchmarks/results.md#bounded-metadata-reads-for-large-directory-listings) | [#12542](https://github.com/getpaseo/paseo/pull/12542) |
 | Longest daemon callback gap listing one million actual files · Cooperative sort | 2,459.00 ms | 32.28 ms paired run, 1,431.37 ms separate run | 76.17× paired run | [Benchmark](benchmarks/results.md#bounded-metadata-reads-for-large-directory-listings) | [#12542](https://github.com/getpaseo/paseo/pull/12542) |
 | Longest daemon callback gap listing one million actual files · Streaming directory enumeration | 1,282.50 ms | 29.10 ms | 44.07× | [Benchmark](benchmarks/results.md#streaming-directory-enumeration) | [#12542](https://github.com/getpaseo/paseo/pull/12542) |
+| Longest daemon callback gap listing one million files with daemon-state filtering | 12,329.37 ms | 619.56 ms | 19.90× | [Benchmark](benchmarks/results.md#daemon-state-filtering-during-directory-enumeration) | [#12542](https://github.com/getpaseo/paseo/pull/12542) |
+| List and filter one million files with the daemon-state guard | 18.19 s | 17.10 s | 1.06× | [Benchmark](benchmarks/results.md#daemon-state-filtering-during-directory-enumeration) | [#12542](https://github.com/getpaseo/paseo/pull/12542) |
 | First file Explorer tree build sorted by modified time · One million files | 8,154.64 ms | 957.62 ms | 8.52× | [Benchmark](benchmarks/results.md#expanding-a-folder-beside-a-large-file-listing) | [#12541](https://github.com/getpaseo/paseo/pull/12541) |
 | First name-sorted Explorer tree build · One million files · Filtered listing | 1,423–1,555 ms | 1,297–1,355 ms | 1.12× mean | [Benchmark](benchmarks/results.md#avoiding-a-second-copy-of-visible-explorer-entries) | — |
 | Update the file filter 10,000 times while retaining 100 displayed matches | 111.52–116.19 ms | 0.33–0.46 ms | 289× mean | [Benchmark](benchmarks/results.md#reusing-file-filter-matches-while-typing) | — |

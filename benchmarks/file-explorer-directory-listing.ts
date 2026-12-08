@@ -3,16 +3,43 @@ import { mkdtemp, opendir, rmdir, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { listDirectoryEntries } from "../paseo/packages/server/src/server/file-explorer/service.ts";
+import { DaemonStateGuard } from "../paseo/packages/server/src/server/daemon-state-guard.ts";
 
 const count = Number(process.argv[2] ?? 100_000);
 assert(Number.isSafeInteger(count) && count > 0);
 const baseline = process.env.PASEO_BENCH_DIRECTORY_LISTING_BASELINE;
-const variants: [string, typeof listDirectoryEntries][] = baseline
+const guard = new DaemonStateGuard({ paseoHome: tmpdir(), canAccessDaemonState: () => true });
+const compareGuard = process.argv.includes("--compare-guard");
+const variants: [string, typeof listDirectoryEntries][] = compareGuard
   ? [
-      ["baseline", (await import(baseline)).listDirectoryEntries],
-      ["candidate", listDirectoryEntries],
+      [
+        "post-filter",
+        async ({ root }) => {
+          const result = await listDirectoryEntries({ root });
+          return {
+            ...result,
+            entries: result.entries.filter(
+              (entry) => !guard.reachesDaemonState({ cwd: root, relativePath: entry.path }),
+            ),
+          };
+        },
+      ],
+      [
+        "batched-filter",
+        ({ root }) =>
+          listDirectoryEntries({
+            root,
+            includeEntry: (entry) =>
+              !guard.reachesDaemonState({ cwd: root, relativePath: entry.path }),
+          }),
+      ],
     ]
-  : [["candidate", listDirectoryEntries]];
+  : baseline
+    ? [
+        ["baseline", (await import(baseline)).listDirectoryEntries],
+        ["candidate", listDirectoryEntries],
+      ]
+    : [["candidate", listDirectoryEntries]];
 const root = await mkdtemp(join(tmpdir(), "paseo-list-directory-"));
 try {
   for (let start = 0; start < count; start += 128) {
