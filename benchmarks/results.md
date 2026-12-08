@@ -6699,3 +6699,21 @@ the final width. Mean elapsed JSON encoding time across two runs fell from
 272.34 ms to 66.04 ms (4.12×). This models a slow commit using an in-memory
 adapter. It excludes browser storage I/O and uses full JSON encoding for both
 variants.
+
+## Reusing encoded panel path buckets
+
+```sh
+git -C paseo show c603d1b3a:packages/app/src/stores/panel-store/path-catalog.ts > /tmp/paseo-panel-catalog-baseline.ts
+bun benchmarks/panel-bucket-encoding.ts /tmp/paseo-panel-catalog-baseline.ts 1000000
+```
+
+The fixture primes persistence, edits one workspace four times, and checks
+the full serialized payload's byte length and the final round trip. Across
+eight warm saves per variant, the flat rebuild averaged 1,735.28 ms. Reusing
+encoded buckets averaged 34.52 ms (50.27×). The first save averaged 1,332.40 ms
+before and 928.20 ms after in two samples per variant.
+
+This uses an in-memory adapter and excludes browser storage I/O and initial
+catalog construction. The existing flat JSON stays readable. Every save
+still assembles and transfers the full string, so its cost still depends on
+snapshot size.
