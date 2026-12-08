@@ -3482,3 +3482,23 @@ are outside the timed interval.
 cd paseo
 PASEO_BENCH_PUSH_ROUTER=1 npm -w @getpaseo/app test -- src/data/push-router.test.ts
 ```
+
+The isolated 200-workspace Chromium smoke run passed after this change.
+Median workspace-switch renderer task time was 117.32 ms in the preceding
+run and 114.86 ms with observed-query reconciliation. That small difference
+is within the run-to-run variation seen in this harness.
+
+### Checkout diff push delivery across retained workspaces
+
+The diff push router indexes cache destinations by normalized checkout and
+comparison, and by subscription ID for explicitly routed queries. Matching
+retained scopes still receive the snapshot. In a separate paired test, 1,000
+pushes with a cache containing 100,000 inactive diff queries took 17.25 s
+with full-cache scans and 6.83 ms with the index. The timed loop excludes the
+one-time index build. A separate candidate run measured 147.77 ms to mount
+the router with the pre-populated cache.
+
+```sh
+cd paseo
+PASEO_BENCH_DIFF_PUSH=1 npm -w @getpaseo/app test -- src/data/push-router.test.ts
+```
