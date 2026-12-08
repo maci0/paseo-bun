@@ -1,7 +1,7 @@
 # Paseo Bun performance improvements
 
 This table indexes the performance work recorded in [the benchmark results](benchmarks/results.md)
-through 0.20.2-bun.56. Each row uses the baseline and workload in its source
+through 0.20.2-bun.57. Each row uses the baseline and workload in its source
 section. Browser, storage, and synthetic measurements cover different scopes.
 “Baseline only” marks a diagnostic checkpoint and “No paired timing” marks a
 measurement without a comparable before sample. Successful scale checks,
@@ -128,6 +128,8 @@ explicitly and include regressions alongside improvements.
 | Return the first 200 entries from a directory with 100,000 real files · Serialized JSON | 11,277,867 bytes | 22,726 bytes | 496.25× smaller | [Benchmark](benchmarks/results.md#paging-large-directory-responses) | — |
 | Return the first 200 entries from a directory with 100,000 real files · Service time | 415.95 ms | 394.09 ms | 1.06× | [Benchmark](benchmarks/results.md#paging-large-directory-responses) | — |
 | Select the first 200 entries from 100 million generated candidates | No paired timing | 4.36 s · 86 MiB peak RSS | — | [Benchmark](benchmarks/results.md#paging-large-directory-responses) | — |
+| List 100,000 real files · Reuse directory path prefixes · Bun median | 300.65 ms | 262.63 ms | 1.14× | [Benchmark](benchmarks/results.md#reusing-the-directory-path-prefix) | [#12542](https://github.com/getpaseo/paseo/pull/12542) |
+| List 100,000 real files · Reuse directory path prefixes · PR A/B median | 560.37 ms | 421.36 ms | 1.33× | [Benchmark](benchmarks/results.md#reusing-the-directory-path-prefix) | [#12542](https://github.com/getpaseo/paseo/pull/12542) |
 | Enumerate and order a real 100,000-file directory | 455.56 ms | 443.27 ms | 1.03× | [Benchmark](benchmarks/results.md#reusing-the-daemons-requested-explorer-sort-order) | — |
 | Longest callback gap during enumeration and ordering of 100,000 real files | 12.64 ms | 4.29 ms | 2.94× | [Benchmark](benchmarks/results.md#reusing-the-daemons-requested-explorer-sort-order) | — |
 | First file Explorer tree build sorted by modified time · One million files | 8,154.64 ms | 957.62 ms | 8.52× | [Benchmark](benchmarks/results.md#expanding-a-folder-beside-a-large-file-listing) | [#12541](https://github.com/getpaseo/paseo/pull/12541) |

@@ -6257,3 +6257,26 @@ excludes filesystem I/O and transport.
 bun benchmarks/file-explorer-directory-listing.ts 100000 --compare-page
 bun benchmarks/explorer-directory-page.ts 100000000 200
 ```
+
+## Reusing the directory path prefix
+
+The daemon computes the parent-relative and canonical prefixes once per
+listing. Child names can reuse the parent-relative prefix on POSIX. Symlink
+targets still pass the workspace containment check, and names that require
+legacy normalization use the existing path routine.
+
+Across six paired Bun runs over 100,000 real files per variant, alternating
+which implementation ran first, median listing time fell from 300.65 ms to
+262.63 ms (1.14×). The median longest callback gap fell from 4.84 ms to
+4.76 ms. This measures a service call, including filesystem metadata reads and
+sorting. It excludes transport, serialization, and rendering.
+
+The same alternating test on the upstream PR branch measured 560.37 ms to
+421.36 ms (1.33×) and a median longest callback gap of 9.77 ms to 6.62 ms.
+
+```sh
+PASEO_BENCH_DIRECTORY_LISTING_BASELINE=/absolute/path/to/baseline.ts \
+  bun benchmarks/file-explorer-directory-listing.ts 100000
+PASEO_BENCH_DIRECTORY_LISTING_BASELINE=/absolute/path/to/baseline.ts \
+  bun benchmarks/file-explorer-directory-listing.ts 100000 --candidate-first
+```

@@ -80,6 +80,7 @@ if (comparePage) {
     ],
   );
 }
+if (baseline && process.argv.includes("--candidate-first")) variants.reverse();
 const root = await mkdtemp(join(tmpdir(), "paseo-list-directory-"));
 try {
   for (let start = 0; start < count; start += 128) {
