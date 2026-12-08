@@ -25,6 +25,7 @@ const agent: WorkspaceTab = {
   createdAt: 0,
 };
 let unfocusedReads = 0;
+let allowUnfocusedRead = false;
 const otherTabs = Array<WorkspaceTab>(count).fill(agent);
 const children: SplitNode[] = [
   {
@@ -34,6 +35,7 @@ const children: SplitNode[] = [
       tabIds: [],
       focusedTabId: null,
       get tabs() {
+        assert(allowUnfocusedRead, "This run needs the pane-local browser focus change");
         unfocusedReads++;
         return otherTabs;
       },
@@ -61,6 +63,7 @@ function measure(resolve: () => string | null | undefined) {
 
 console.log(JSON.stringify({ count, iterations, ...measure(() => getFocusedBrowserId(layout)) }));
 if (compare) {
+  allowUnfocusedRead = true;
   const baseline = measure(() => {
     const tab = collectAllTabs(layout.root).find(({ tabId }) => tabId === browser.tabId);
     return tab?.target.kind === "browser" ? tab.target.browserId : null;

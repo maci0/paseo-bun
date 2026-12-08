@@ -3902,7 +3902,8 @@ from 747.90 ms to 0.167 ms. Reads of the unrelated pane fell from 30 to zero.
 With 100 million resident references in the unrelated pane, 30 lookups took
 0.367 ms and still read that pane zero times. The fixture repeats a tab
 object to isolate the cost of copying and traversing tab references. The
-timer excludes allocation, React rendering and browser focus.
+timer excludes allocation, React rendering and browser focus. Run the fixture
+with a fork checkout that includes the pane-local lookup.
 
 ```sh
 bun benchmarks/focused-browser.ts 1000000 30 --compare
