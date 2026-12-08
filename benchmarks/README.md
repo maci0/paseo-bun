@@ -468,6 +468,11 @@ evaluations per version, run
 `bun benchmarks/text-substring.ts 100000000 /path/to/baseline/text-match.ts 1`.
 The last argument selects the number of timed samples.
 
+The field-scoring workload covers exact hits in early and late fields, mixed
+match tiers, and misses across four fields. Compare full scores and a streamed
+100-million-row checksum with
+`bun benchmarks/text-field-scoring.ts 100000000 /path/to/baseline/text-match.ts`.
+
 Run `bun benchmarks/command-center-recent-workspaces.ts 1000000` to
 compare the old full sort with bounded selection. Add `--stream` at
 100 million rows to generate the fixture lazily and verify the same

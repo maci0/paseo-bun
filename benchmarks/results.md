@@ -3236,3 +3236,16 @@ search and host filtering on desktop and mobile viewports.
 A separate shell memoization experiment was reverted after two runs in
 each order. Median cached History click-to-row time was 58.0 ms before
 and 59.3 ms after with the 48-workspace fixture.
+
+### Exact token matches in multi-field search
+
+The shared scorer can stop examining fields for a token once it finds an exact
+match. It still checks the other tokens. An exact score has offset zero and no
+spread, so a later field cannot outrank it.
+
+On Linux x64, one streaming run over 100 million rows with four fields each
+went from 29.40 s to 27.95 s. Both variants returned a checksum of
+475,000,000, and the four fixture scores matched individually. This measures
+text scoring only. It excludes ranking, rendering, and data retrieval.
+
+Run `bun benchmarks/text-field-scoring.ts 100000000 /path/to/baseline/text-match.ts`.
