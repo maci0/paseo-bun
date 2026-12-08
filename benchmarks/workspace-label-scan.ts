@@ -30,6 +30,9 @@ const matching = {
 };
 let reads = 0;
 const records = {
+  get(id: string) {
+    return id === matching.workspaceId ? matching : undefined;
+  },
   *values() {
     for (let index = 0; index < count; index++) {
       reads++;
@@ -46,21 +49,36 @@ class SyntheticRegistry extends FileBackedWorkspaceRegistry {
   ): Promise<T> {
     return read(generatedRecords);
   }
+
+  protected override async applyUpdates<T>(input: {
+    stage: (snapshot: ReadonlyMap<string, PersistedWorkspaceRecord>) => { result: T };
+  }): Promise<T> {
+    return input.stage(generatedRecords).result;
+  }
 }
 const registry = new SyntheticRegistry("unused.json", pino({ level: "silent" }));
 const labels = [{ name: "Blocked", color: "red" }] as const;
 const catalog = {
   countAssignments: (key: string) => registry.countLabelAssignments(key),
-  async commit(planner: Parameters<WorkspaceLabelCatalogStore["commit"]>[0]) {
-    const mutation = planner(labels, generatedRecords);
-    if (mutation.workspaceUpdates.length > 0) {
-      assert.equal(mutation.workspaceUpdates.length, 1);
-      const [updated] = mutation.workspaceUpdates;
-      assert(updated);
-      assert.equal(updated.workspaceId, matching.workspaceId);
-      assert.deepEqual(updated.labels, ["Other"]);
-    }
-    return mutation.result;
+  commit(planner: Parameters<WorkspaceLabelCatalogStore["commit"]>[0], labelKey?: string) {
+    return registry.commitWorkspaceLabelMutation({
+      labelKey,
+      stage(selected) {
+        const mutation = planner(labels, selected);
+        if (mutation.workspaceUpdates.length > 0) {
+          assert.equal(mutation.workspaceUpdates.length, 1);
+          const [updated] = mutation.workspaceUpdates;
+          assert(updated);
+          assert.equal(updated.workspaceId, matching.workspaceId);
+          assert.deepEqual(updated.labels, ["Other"]);
+        }
+        return { updates: mutation.workspaceUpdates, result: mutation.result, forcePersist: false };
+      },
+      beforeWorkspaceWrite: async () => {},
+      afterWorkspaceWrite: async () => {},
+      afterCommit: () => {},
+      publish: false,
+    });
   },
 };
 const service = new WorkspaceLabelService(catalog as unknown as WorkspaceLabelCatalogStore);
@@ -76,5 +94,5 @@ const repeatMs = performance.now() - repeated;
 const deleting = performance.now();
 assert.deepEqual(await service.delete("Blocked"), { affectedWorkspaceCount: 1 });
 const deleteMs = performance.now() - deleting;
-assert(reads === (count + 1) * 2 || reads === (count + 1) * (repeats + 2));
+assert([1, 2, repeats + 2].includes(reads / (count + 1)));
 console.log(JSON.stringify({ count, repeats, reads, countMs, repeatMs, deleteMs }));

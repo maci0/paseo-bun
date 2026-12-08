@@ -4143,3 +4143,11 @@ first count took 169.97 ms, ten warm counts took 0.049 ms, and peak process
 memory was 29 MiB. Label deletion still scans the catalog. The registry
 tests cover count updates after deletion, a direct assignment with duplicate
 normalized names, and workspace removal.
+
+The assignment index now retains workspace IDs, so rename and delete stage
+only records assigned the requested label. In the warm fixture with one
+matching archived record, deletion planning fell from 11.24 ms to 1.11 ms
+at 1M entries and took 1.21 ms at 100M entries. The first count at 100M
+still scanned the generator and took 186.68 ms. The 100M run peaked at
+28.3 MiB. The fixture measures one indexed assignment and excludes durable
+writes. Memory for the ID index grows with the number of assignments.
