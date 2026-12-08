@@ -1,7 +1,7 @@
 # Paseo Bun performance improvements
 
 This table indexes the performance work recorded in [the benchmark results](benchmarks/results.md)
-through 0.20.2-bun.25. Each row uses the baseline and workload in its source
+through 0.20.2-bun.26. Each row uses the baseline and workload in its source
 section. Browser, storage, and synthetic measurements cover different scopes.
 “Baseline only” marks a diagnostic checkpoint and “No paired timing” marks a
 measurement without a comparable before sample. Successful scale checks,
@@ -29,10 +29,16 @@ explicitly and include regressions alongside improvements.
 
 | Improvement or workload | Before | After | Speedup | Details | Upstream PR |
 | --- | --- | --- | --- | --- | --- |
-| Switch chats with stable tab chips, 512 chats · Renderer task medians | 171.39–195.52 ms | 141.85–142.29 ms · experimental | 1.20×–1.38× | [Benchmark](benchmarks/results.md#stable-desktop-tab-chips-during-focus-updates) | — |
-| Resize Explorer with stable tab chips, 512 chats · Renderer task medians | 353.09–368.77 ms | 244.02–257.46 ms · experimental | 1.37×–1.51× | [Benchmark](benchmarks/results.md#stable-desktop-tab-chips-during-focus-updates) | — |
-| Hover a workspace with stable tab chips, 512 chats · Renderer task medians | 3.04–3.62 ms | 4.16–4.50 ms · experimental | 0.68×–0.87× | [Benchmark](benchmarks/results.md#stable-desktop-tab-chips-during-focus-updates) | — |
-| Open a workspace menu with stable tab chips, 512 chats · Renderer task medians | 24.56–25.09 ms | 28.52–30.66 ms · experimental | 0.80×–0.88× | [Benchmark](benchmarks/results.md#stable-desktop-tab-chips-during-focus-updates) | — |
+| Switch chats with stable tab chips, 512 chats · Renderer task medians | 171.39–195.52 ms | 141.85–142.29 ms · three reloads | 1.20×–1.38× | [Benchmark](benchmarks/results.md#stable-desktop-tab-chips-during-focus-updates) | — |
+| Resize Explorer with stable tab chips, 512 chats · Renderer task medians | 353.09–368.77 ms | 244.02–257.46 ms · three reloads | 1.37×–1.51× | [Benchmark](benchmarks/results.md#stable-desktop-tab-chips-during-focus-updates) | — |
+| Hover a workspace with stable tab chips, 512 chats · Renderer task medians | 3.04–3.62 ms | 4.16–4.50 ms · three reloads | 0.68×–0.87× | [Benchmark](benchmarks/results.md#stable-desktop-tab-chips-during-focus-updates) | — |
+| Open a workspace menu with stable tab chips, 512 chats · Renderer task medians | 24.56–25.09 ms | 28.52–30.66 ms · three reloads | 0.80×–0.88× | [Benchmark](benchmarks/results.md#stable-desktop-tab-chips-during-focus-updates) | — |
+| Switch chats with stable tab chips, single reload · Renderer task median | 267.37 ms | 144.96 ms | 1.84× | [Benchmark](benchmarks/results.md#stable-desktop-tab-chips-during-focus-updates) | — |
+| Resize Explorer with stable tab chips, single reload · Renderer task median | 772.70 ms | 320.88 ms | 2.41× | [Benchmark](benchmarks/results.md#stable-desktop-tab-chips-during-focus-updates) | — |
+| Hover a workspace with stable tab chips, single reload · Renderer task median | 12.28 ms | 4.03 ms | 3.05× | [Benchmark](benchmarks/results.md#stable-desktop-tab-chips-during-focus-updates) | — |
+| Open a workspace menu with stable tab chips, single reload · Renderer task median | 41.97 ms | 24.96 ms | 1.68× | [Benchmark](benchmarks/results.md#stable-desktop-tab-chips-during-focus-updates) | — |
+| Open cached History in the stable chips build, single reload · Renderer task median | 171.42 ms | 248.79 ms | 0.69× | [Benchmark](benchmarks/results.md#stable-desktop-tab-chips-during-focus-updates) | — |
+| Open New Chat in the stable chips build, single reload · Renderer task time | 240.21 ms | 431.40 ms | 0.56× | [Benchmark](benchmarks/results.md#stable-desktop-tab-chips-during-focus-updates) | — |
 | Render the external drag rail with 14,142 synthetic tabs, Node static markup | 692.04 ms median | 152.20 ms median | 4.55× | [Benchmark](benchmarks/results.md#shared-measurements-for-externally-dragged-tabs) | [#12519](https://github.com/getpaseo/paseo/pull/12519) |
 | Peak unit memory for the 14,142-tab external drag render | 238.3 MiB | 182.7 MiB | 1.30× memory | [Benchmark](benchmarks/results.md#shared-measurements-for-externally-dragged-tabs) | [#12519](https://github.com/getpaseo/paseo/pull/12519) |
 | Restore selection with 256 chats and 10,000 saved layouts in Chromium, individual runs | 0.93 s median | 1.35 s median | 0.69× median | [Benchmark](benchmarks/results.md#shared-measurements-for-externally-dragged-tabs) | [#12519](https://github.com/getpaseo/paseo/pull/12519) |

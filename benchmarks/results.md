@@ -4977,5 +4977,40 @@ the two run medians for each action. All four runs reached these actions.
 One baseline run and one candidate run passed, at 2.6 and 2.5 GiB peak
 respectively. The other run for each build was killed at the 3 GiB cap
 during the second Settings Back attempt. Renderer task time includes all
-work in the measured window and can vary with garbage collection. The
-changes are under evaluation.
+work in the measured window and can vary with garbage collection.
+
+A separate comparison used one reload before the timed sweep. Both builds
+completed the interaction sweep at 2.7 GiB peak with the same 128 workspaces,
+512 chats, 10,000 layouts, and normal browser garbage collection. These are
+one run per build. Reload-to-selection took 3,955.90 ms and 1,575.10 ms.
+At the first hover the builds reported five documents and 385 and 373 MiB
+of JavaScript heap respectively.
+
+| Action | Samples per build | Baseline renderer task median, ms | Candidate renderer task median, ms | Ratio |
+| --- | ---: | ---: | ---: | ---: |
+| Enter workspace row | 12 | 12.28 | 4.03 | 3.05× |
+| Enter chat tab | 12 | 21.11 | 9.26 | 2.28× |
+| Enter chat close button | 12 | 12.29 | 5.81 | 2.12× |
+| Leave chat close button | 12 | 9.17 | 5.46 | 1.68× |
+| Open workspace menu | 4 | 41.97 | 24.96 | 1.68× |
+| Close workspace menu | 4 | 38.01 | 30.58 | 1.24× |
+| Switch chat | 4 | 267.37 | 144.96 | 1.84× |
+| Drag Explorer resize handle | 4 | 772.70 | 320.88 | 2.41× |
+| Switch workspace | 4 | 239.17 | 102.95 | 2.32× |
+| Open History for the first time | 1 | 400.48 | 373.81 | 1.07× |
+| Open cached History | 3 | 171.42 | 248.79 | 0.69× |
+| Scroll History | 1 | 108.47 | 67.51 | 1.61× |
+| Open Settings for the first time | 1 | 545.41 | 186.22 | 2.93× |
+| Return from Settings | 4 | 231.18 | 332.23 | 0.70× |
+| Reopen Settings | 3 | 198.28 | 223.80 | 0.89× |
+| Open global New Workspace for the first time | 1 | 211.04 | 284.08 | 0.74× |
+| Reopen global New Workspace | 3 | 154.08 | 133.76 | 1.15× |
+| Reveal project New Workspace | 4 | 13.26 | 17.49 | 0.76× |
+| Open project New Workspace | 1 | 402.00 | 158.78 | 2.53× |
+| Open New Chat | 1 | 240.21 | 431.40 | 0.56× |
+
+Chat switching and Explorer dragging improved under both reload protocols.
+Workspace hover and workspace menu timings reversed direction between the
+three-reload and one-reload runs. The isolated baseline test unit reported a
+failure in the separate tooltip test because OpenCode was unavailable. The
+candidate passed that test after changing its fixture to the existing mock provider.

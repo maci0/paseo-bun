@@ -333,6 +333,10 @@ Use the default collection schedule for timing comparisons. The diagnostic
 was added to the fork after the .25 release pin.
 [Harness commit](https://github.com/maci0/paseo/commit/70c3b749e)
 
+Set `PASEO_SIDEBAR_INTERACTION_LAYOUT_RELOADS=1` to run the interaction
+sweep after a single saved-layout restore with normal garbage collection.
+The default is three reloads for repeated-restore stress.
+
 The `explorer-resize-drag` action uses four 12-step pointer drags by default.
 Set `PASEO_EXPLORER_RESIZE_STEPS=120` to exercise finer pointer input. After
 each drag the scenario verifies that the visible width changed and that
