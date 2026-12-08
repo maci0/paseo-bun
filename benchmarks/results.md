@@ -3816,3 +3816,31 @@ batch. Focus, rendering, and catalog setup are outside these timers.
 ```sh
 bun benchmarks/new-tab-focus.ts
 ```
+
+## Collapsed project status during workspace updates
+
+The sidebar now folds workspace status lazily and stops at `needs_input`,
+the highest-priority badge. It also reuses the last badge across store
+notifications when the project's workspace and agent-activity maps are
+unchanged. A new project or pending-create snapshot starts a new selector.
+
+The Bun fixture generated distinct workspace IDs and modeled direct hits in
+the workspace index. It did not hold 100 million workspace objects in memory.
+For one million placements, a first-row `needs_input` reduced workspace reads
+from 1,000,000 to 1 and elapsed time from 141.10 ms to 0.229 ms. With no urgent
+row, all one million statuses still had to be checked, in 73.86 ms compared
+with 122.97 ms before. A first-row match at 100 million placements read one
+workspace in 0.224 ms. A cold scan with no urgent row took 7.57 s.
+
+In the warmed test, 100 unrelated notifications for a project with one
+million all-done workspaces used 100 million workspace reads and 9.63 s
+before caching. With caching, they used zero reads and 0.058 ms. At 100
+million generated placements, the same warmed notifications used zero reads
+and 0.064 ms. The warmed timings exclude the initial project scan and
+selector setup. These are single synthetic runs, and changes to a relevant
+host map can still trigger a project scan.
+
+```sh
+bun benchmarks/sidebar-project-status.ts 1000000 first
+bun benchmarks/sidebar-project-status.ts 100000000 none 100
+```
