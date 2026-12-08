@@ -6881,3 +6881,21 @@ At ten million background workspaces, the median fell from 6,701.51 ms to
 0.013866 ms across three checks per variant. Reopening the indexed fixture
 yielded a 0.010901 ms median. Building the additional index on the 5.91 GB
 fixture took 7,840.18 ms once.
+
+## Precomputing workspace observation sort keys
+
+Run `bun benchmarks/workspace-observer-order.ts 1000000`. The server now
+parses each candidate's activity timestamps once and sorts compact numeric
+keys, preserving input order for ties. The observer also builds its
+retention map directly from the input iterator.
+
+Across two runs per variant at one million shuffled candidates, the mean
+fell from 10,742.65 ms to 519.64 ms (20.67×). With `--ordered`, the mean
+fell from 372.59 ms to 231.80 ms (1.61×). The harness checked identical IDs
+in the same order.
+
+A ten-million-candidate run with `--cached-only` took 4,992.18 ms and
+checked the entire result against the existing comparator. The isolated
+unit peaked at 1.7 GiB, including fixture construction and verification.
+These timings cover ordering. Fetching candidates and registering
+filesystem observers are outside the measured interval.
