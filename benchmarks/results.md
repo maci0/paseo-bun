@@ -4090,3 +4090,12 @@ from one million to zero. With the idle iterator sized to 100M entries,
 ten candidate reads took 0.26 ms with ten store calls and zero idle visits.
 The 100M entries were available through a generator. This isolates the
 manager's dispatch and excludes database I/O and the cost of retaining agents.
+
+The `--scoped` variant reads one parent while the running index exposes
+100,000 other active parents. Ten scoped calls fell from 479.38 ms to
+0.52 ms, with store requests falling from 1,000,010 to 10 and peak memory
+falling from 251.6 MiB to 71.8 MiB. With 100M other active parents available
+through the synthetic iterator, ten calls took 0.26 ms and made ten store
+requests. Scoped workspace refreshes derive parent IDs from the same agent
+payloads they use to aggregate activity. Unscoped refreshes still read the
+full running index. The fixture uses a store stub and excludes database I/O.
