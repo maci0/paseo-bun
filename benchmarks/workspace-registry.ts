@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { mkdtemp, open, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -14,6 +15,8 @@ import {
 
 const count = Number(process.argv[2] ?? 100_000);
 const sqlite = process.argv.includes("--sqlite");
+const labelRewrite = process.argv.includes("--label-rewrite");
+if (labelRewrite && !sqlite) throw new Error("--label-rewrite requires --sqlite");
 if (!Number.isSafeInteger(count) || count < 1)
   throw new Error("Expected a positive workspace count");
 const directory = await mkdtemp(join(tmpdir(), "paseo-workspace-registry-"));
@@ -122,6 +125,39 @@ try {
       throw new Error("Expected to archive an active workspace");
     }
     const archiveWallMs = performance.now() - archiveStarted;
+    let labelRewriteTimings;
+    if (labelRewrite) {
+      const coldCount = performance.now();
+      assert.equal(await labels.countAffectedWorkspaces("benchmark"), 1);
+      const coldCountMs = performance.now() - coldCount;
+
+      const warmCount = performance.now();
+      for (let sample = 0; sample < 10; sample++) {
+        assert.equal(await labels.countAffectedWorkspaces("benchmark"), 1);
+      }
+      const tenWarmCountsMs = performance.now() - warmCount;
+
+      const rename = performance.now();
+      const renamed = await labels.update({ name: "Benchmark", newName: "Reviewed" });
+      assert.equal(renamed.affectedWorkspaceCount, 1);
+      const renameMs = performance.now() - rename;
+      assert.deepEqual((await registry.get("workspace-0"))?.labels, ["Reviewed"]);
+
+      const deletion = performance.now();
+      assert.deepEqual(await labels.delete("Reviewed"), { affectedWorkspaceCount: 1 });
+      const deleteMs = performance.now() - deletion;
+      assert.equal(await labels.countAffectedWorkspaces("reviewed"), 0);
+
+      database.close();
+      database = openDatabase();
+      registry = new FileBackedWorkspaceRegistry(file, logger, { database });
+      globalThis.Bun?.gc(true);
+      const reopenedWorkspace = await registry.get("workspace-0");
+      assert(reopenedWorkspace?.archivedAt);
+      assert.equal(reopenedWorkspace.labels, undefined);
+      assert.equal(await registry.countLabelAssignments("reviewed"), 0);
+      labelRewriteTimings = { coldCountMs, tenWarmCountsMs, renameMs, deleteMs };
+    }
     console.log(
       JSON.stringify({
         count,
@@ -136,6 +172,7 @@ try {
         lookupWallMs,
         archiveWallMs,
         labelWallMs,
+        labelRewriteTimings,
         peakRssKiB: process.resourceUsage().maxRSS,
       }),
     );

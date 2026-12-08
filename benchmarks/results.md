@@ -4151,3 +4151,21 @@ at 1M entries and took 1.21 ms at 100M entries. The first count at 100M
 still scanned the generator and took 186.68 ms. The 100M run peaked at
 28.3 MiB. The fixture measures one indexed assignment and excludes durable
 writes. Memory for the ID index grows with the number of assignments.
+
+The durable variant `bun benchmarks/workspace-registry.ts 1000000 --sqlite
+--label-rewrite` imports 1M distinct workspace IDs and paths into SQLite,
+assigns a label, archives that workspace, and times the durable rename and
+delete. It reopens the registry after deletion and verifies the archived
+workspace and its empty assignment list.
+
+| Operation | Count index only | Assignment ID index |
+| --- | ---: | ---: |
+| First affected-workspace count | 11.93 ms | 10.09 ms |
+| Ten warm counts | 0.096 ms | 0.112 ms |
+| Rename one label assignment | 14.04 ms | 4.12 ms |
+| Delete one label assignment | 15.64 ms | 2.04 ms |
+
+These are single-run samples, including the label catalog's compound
+transaction and workspace persistence. Both full workload processes used
+2.3 GiB peak cgroup memory while importing and reopening the catalog. The
+100M timing above still describes the synthetic planner fixture.

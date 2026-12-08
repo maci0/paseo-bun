@@ -20,6 +20,7 @@ bun benchmarks/workspace-pages.ts
 bun benchmarks/workspace-pages.ts 10000000 --synthetic
 bun benchmarks/workspace-registry.ts 10000000
 bun benchmarks/workspace-registry.ts 10000000 --sqlite
+bun benchmarks/workspace-registry.ts 1000000 --sqlite --label-rewrite
 bun benchmarks/git-tree-changes.ts 1000 10000
 bun benchmarks/git-tree-changes.ts 1000 10000 --file-only
 bun benchmarks/git-tree-changes.ts 10000 10000 --file-only
