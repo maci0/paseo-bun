@@ -3867,3 +3867,25 @@ still needs an index build even when very few rows subsequently read it.
 ```sh
 bun benchmarks/pending-workspace-status.ts 1000000 128
 ```
+
+## Pending draft notifications on the workspace screen
+
+The screen subscribes to whether one of its draft tabs has an active create
+attempt on the current host. It reuses the draft ID list when focus changes
+keep the same tab snapshot. Unrelated draft updates leave the selected
+boolean unchanged. Tab reconciliation still runs when that boolean changes.
+
+In a Bun fixture with one million generated tab positions and one draft,
+100 unrelated notifications previously changed the selected snapshot
+identity 100 times. Rechecking the active draft scanned 100 million tab
+positions in 311.10 ms. The new selector changed its result zero times and
+took 0.253 ms across the notifications. The initial tab pass took 11.08 ms.
+
+At 100 million generated tab positions, the new selector took 0.352 ms
+across 100 notifications after a 239.58 ms setup pass. The fixture reuses
+tab objects and excludes React rendering, reconciliation and input latency.
+
+```sh
+bun benchmarks/workspace-pending-draft.ts 1000000 100 --compare
+bun benchmarks/workspace-pending-draft.ts 100000000 100
+```
