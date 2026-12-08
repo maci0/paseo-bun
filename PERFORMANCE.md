@@ -1,7 +1,7 @@
 # Paseo Bun performance improvements
 
 This table indexes the performance work recorded in [the benchmark results](benchmarks/results.md)
-through 0.20.2-bun.34. Each row uses the baseline and workload in its source
+through 0.20.2-bun.35. Each row uses the baseline and workload in its source
 section. Browser, storage, and synthetic measurements cover different scopes.
 “Baseline only” marks a diagnostic checkpoint and “No paired timing” marks a
 measurement without a comparable before sample. Successful scale checks,
@@ -280,8 +280,8 @@ explicitly and include regressions alongside improvements.
 | Build diagnostics and bootstrap metadata for a workspace response with no buffered updates | One diagnostic row and timestamp record per entry | 0 rows or records | — | [Work counts](benchmarks/results.md#workspace-response-logging-and-subscription-bootstrap) | — |
 | Read one change after a recent directory cursor in a million-entity collection | 143.165 ms · median | 0.001733 ms · median | 82,611× | [Benchmark](benchmarks/results.md#recent-directory-sync-cursor-reads) | [#12534](https://github.com/getpaseo/paseo/pull/12534) |
 | Read one change after a recent directory cursor in a ten-million-entity collection | No paired timing | 0.962 µs · median | — | [Benchmark](benchmarks/results.md#recent-directory-sync-cursor-reads) | [#12534](https://github.com/getpaseo/paseo/pull/12534) |
-| Merge one content-equal descriptor into a million-workspace app store | 17.825 ms · median | 0.003597 ms · median, next revision | 4,956× | [Benchmark](benchmarks/results.md#content-equal-workspace-store-updates) | [#12535](https://github.com/getpaseo/paseo/pull/12535) |
-| Replace a million-workspace app snapshot containing the same ordered descriptor references | 305.37 ms · median | 21.37 ms · median, next revision | 14.29× | [Benchmark](benchmarks/results.md#unchanged-workspace-snapshots-in-the-app-store) | — |
+| Merge one content-equal descriptor into a million-workspace app store | 17.825 ms · median | 0.003597 ms · median | 4,956× | [Benchmark](benchmarks/results.md#content-equal-workspace-store-updates) | [#12535](https://github.com/getpaseo/paseo/pull/12535) |
+| Replace a million-workspace app snapshot containing the same ordered descriptor references | 305.37 ms · median | 21.37 ms · median | 14.29× | [Benchmark](benchmarks/results.md#unchanged-workspace-snapshots-in-the-app-store) | — |
 | List 10 active workspaces among 1 million disk-backed records | 3,816.88 ms with hydration | 0.747 ms indexed | 5,112× | [Benchmark](benchmarks/results.md#cold-active-workspace-lists-and-point-writes) | — |
 | List 100 active workspaces among 10 million disk-backed records | No paired timing | 7.554 ms indexed | — | [Benchmark](benchmarks/results.md#cold-active-workspace-lists-and-point-writes) | — |
 | Read a 100,000-record legacy workspace registry | 174–196 ms | 160 ms | 1.09×–1.23× elapsed range | [Benchmark](benchmarks/results.md#large-workspace-registries) | — |
