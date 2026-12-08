@@ -4487,3 +4487,18 @@ The cooperative scan recorded 2,392 samples from a 5 ms timer. Lateness
 was 2.22 ms at p95 and 34.88 ms at the maximum. Both runs used a 512 MiB
 memory cap and a one-CPU quota. These are synthetic ranking workloads
 that exclude record loading, network, and browser rendering.
+
+### Yield cadence over 100 million conversation candidates
+
+Two matched comparisons used the same lazy cursor page, a one-CPU quota,
+and a 512 MiB memory cap. Each scan verified the exact 201 returned IDs.
+
+| Yield experiment | Baseline / candidate wall time | Baseline / candidate timer p95 lateness | Baseline / candidate timer max lateness |
+| --- | ---: | ---: | ---: |
+| 2 ms adaptive slice | 7.13 / 6.91 s | 0.63 / 2.33 ms | 1.44 / 3.99 ms |
+| 0.75 ms adaptive slice | 8.29 / 8.25 s | 0.80 / 1.25 ms | 13.03 / 5.71 ms |
+
+The adaptive variants kept the first yield and checked cancellation each
+batch. The two timing budgets both raised measured p95 timer lateness.
+The existing 8,192-row yield cadence remains in the build. Each table
+entry is a single scan, under host load that varied between pairs.

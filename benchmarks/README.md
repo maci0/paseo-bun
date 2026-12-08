@@ -83,6 +83,8 @@ The lazy conversation fixture generates each row on indexed access and
 verifies the exact cursor page independently. It uses numeric timestamps
 and works with bounded ranking modes. The cooperative mode runs the same
 bounded ranking with scheduled yields and records lateness of a 5 ms timer.
+Set `PASEO_BENCH_CONVERSATION_PAGER` to the absolute path of another
+`sortable-pager.ts` to compare implementations with the same fixture.
 
 - History hydrates a canonical transcript with prompts, tool calls, and replies.
   It accepts optional turn counts, for example `benchmarks/history.ts 100 1000 5000`.

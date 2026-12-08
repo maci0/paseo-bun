@@ -46,7 +46,11 @@ const rows: readonly ConversationRow[] = lazy
 const sortValue = (row: ConversationRow) =>
   typeof row.updatedAt === "number" ? row.updatedAt : Date.parse(row.updatedAt);
 
-const pager = new SortablePager({
+const pagerSource = process.env.PASEO_BENCH_CONVERSATION_PAGER;
+const Pager: typeof SortablePager = pagerSource
+  ? (await import(pagerSource)).SortablePager
+  : SortablePager;
+const pager = new Pager({
   validKeys: ["updated_at"],
   defaultSort: [{ key: "updated_at", direction: "desc" }],
   label: "fetch_agents",
