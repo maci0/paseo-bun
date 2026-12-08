@@ -3185,6 +3185,15 @@ and fixed-width decimal IDs (`--decimal-history-ties`), the pages took 6.18 and
 Each run used a 1 GiB cgroup with swap disabled. These timings exclude seeding,
 transport, and rendering.
 
+At 100 million persisted records with distinct timestamps, the first page
+took 7.65 ms and the midpoint page took 4.57 ms. Each read 256 SQLite rows and
+returned all 201 expected IDs in order. The fresh fixture took 37.5 minutes
+to seed and the reopened process peaked at 359 MiB RSS. The whole run stayed
+within a 1 GiB cgroup with swap disabled. The request measurements exclude
+fixture creation, transport, and rendering.
+
+Run `bun benchmarks/agent-catalog.ts 100000000 --mostly-archived --archived-page --history-index`.
+
 ### Paseo Bun 0.20.1-bun.22 fuzzy History scoring
 
 The shared fuzzy matcher limits edit-distance work to the permitted band,
