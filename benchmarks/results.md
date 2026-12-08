@@ -4030,3 +4030,19 @@ Workspace seeding took 45.89 seconds. The test passed and peaked at 2.3 GiB.
 Renderer task time includes background activity during the sample. The
 workspace launcher became visible 116.40 to 151.40 ms after the click. This
 run provides a baseline for the production bundle without an A/B comparison.
+
+### Reusing the launcher project filter
+
+`bun benchmarks/launcher-project-filter.ts 100000000 10` uses a catalog
+with repeated remote project references and one eligible local project.
+Ten repeated filters fell from 5083.68 ms to 0.023 ms after memoizing
+the latest host and eligibility policy for each immutable catalog.
+The first filter still scans the catalog and took 230.38 ms, compared to
+215.12 ms in the baseline. The fixture also checks that a changed policy or
+catalog returns fresh results.
+
+The production Chromium scenario with 100 workspaces and 1,000 saved
+layouts passed with the change. Repeat launcher click-to-visible median
+was 180.10 ms in this run versus 140.20 ms in the earlier baseline, with
+three repeat samples per run. These runs show no browser speedup from the
+isolated filter improvement.
