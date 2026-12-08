@@ -409,6 +409,7 @@ explicitly and include regressions alongside improvements.
 
 | Improvement or workload | Before | After | Speedup | Details | Upstream PR |
 | --- | --- | --- | --- | --- | --- |
+| Diagnose heap after three reloads at 512 chats and 10,000 saved layouts | 722 MiB JS heap · eight documents | 191 MiB · two documents after forced collection | — | [Benchmark](benchmarks/results.md#browser-heap-after-cached-layout-reloads) | — |
 | Pointer and navigation baseline at 100 workspaces | Baseline only | 3.86 ms workspace hover · 57.09 ms chat switch · 87.56 ms workspace switch (renderer task medians) | — | [Benchmark](benchmarks/results.md#pointer-entry-and-navigation-in-production-chromium) | — |
 | Browser-wide input trace inventory | Baseline only | 1,730 events across 33 scenarios in first checkpoint | — | [Benchmark](benchmarks/results.md#browser-wide-input-timing) | — |
 | Browser action checkpoint | Baseline only | 761 of 1,353 scenarios recorded | — | [Benchmark](benchmarks/results.md#browser-action-sweep-checkpoint) | — |

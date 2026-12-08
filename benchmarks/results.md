@@ -4930,3 +4930,31 @@ checkpoints and CDP heap, document, and node counts so those measurements
 survive a later OOM. The keyboard pickup and reorder probes failed on
 both the previous release and the candidate. See
 [upstream PR #12519](https://github.com/getpaseo/paseo/pull/12519).
+
+### Browser heap after cached layout reloads
+
+The production .25 Chromium sweep with 128 workspaces, 512 chats, and
+10,000 same-host cached layouts reached its second Settings Back attempt
+before the isolated 3 GiB unit was killed. Heap usage rose from 736 MiB at
+the first workspace hover to about 1,120 MiB at the second Settings open.
+The browser reported eight documents throughout these samples.
+
+A rerun of the same build used
+`PASEO_SIDEBAR_INTERACTION_GC_CHECKPOINTS=1` to collect garbage outside
+timed actions. The sweep completed in 1.5 minutes at a 2.4 GiB unit
+peak with swap disabled. CDP reported the following values immediately
+before and after collection at each checkpoint.
+
+| Checkpoint | JavaScript heap, MiB | DOM nodes | Documents |
+| --- | ---: | ---: | ---: |
+| Ready after three measured reloads | 722 → 191 | 93,830 → 23,504 | 8 → 2 |
+| First Explorer resize | 326 → 211 | 24,469 → 24,006 | 2 → 2 |
+| First workspace switch | 292 → 214 | 24,281 → 24,228 | 2 → 2 |
+| First History scroll | 317 → 230 | 32,307 → 27,113 | 2 → 2 |
+| First Settings Back | 253 → 226 | 27,246 → 25,062 | 2 → 2 |
+
+Most of the heap at the first checkpoint was collectible. Later checkpoints
+kept two documents and at most 230 MiB of post-collection JavaScript heap.
+These snapshots exclude memory outside the reported JavaScript heap. This
+diagnostic changes the browser's garbage collection schedule and does not
+measure a product speedup.

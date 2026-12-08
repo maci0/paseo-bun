@@ -326,6 +326,11 @@ Set `PASEO_SIDEBAR_INTERACTION_PROFILE_ACTION=workspace-switch` to capture
 one CPU profile per workspace switch. The value can be any action name in
 `byAction`. This option replaces whole-run CPU profiling for that run.
 
+Set `PASEO_SIDEBAR_INTERACTION_GC_CHECKPOINTS=1` to record Chromium heap,
+DOM node, and document counts immediately before and after forced garbage
+collection. The harness writes `interaction-memory-checkpoints.jsonl`.
+Use the default collection schedule for timing comparisons.
+
 The `explorer-resize-drag` action uses four 12-step pointer drags by default.
 Set `PASEO_EXPLORER_RESIZE_STEPS=120` to exercise finer pointer input. After
 each drag the scenario verifies that the visible width changed and that
