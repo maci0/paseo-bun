@@ -17,7 +17,8 @@ import {
   type AgentDirectoryCandidate,
 } from "../paseo/packages/server/src/server/agent/directory.ts";
 import {
-  collectAgentDirectorySearchBatches,
+  collectAgentDirectoryBatches,
+  collectAgentDirectoryPage,
   collectAgentDirectorySearchPage,
 } from "../paseo/packages/server/src/server/agent/directory-page.ts";
 import { SortablePager } from "../paseo/packages/server/src/server/pagination/sortable-pager.ts";
@@ -33,6 +34,7 @@ const count = Number(process.argv[2] ?? 100_000);
 if (!Number.isSafeInteger(count) || count < 1) throw new Error("Expected a positive agent count");
 const mostlyArchived = process.argv.includes("--mostly-archived");
 const providerHandles = process.argv.includes("--provider-handles");
+const archivedPage = process.argv.includes("--archived-page");
 const archivedSearch = process.argv.includes("--archived-search");
 const searchBaseline = process.argv.includes("--search-baseline");
 const archivedListing = process.argv.includes("--archived-listing");
@@ -93,7 +95,7 @@ async function reopen(directory: string) {
     const catalog = new SqliteAgentCatalog(database);
     const storage = new AgentStorage(join(directory, "agents"), logger, catalog);
     await storage.initialize();
-    if (archivedSearch) {
+    if (archivedSearch || archivedPage) {
       const agents = new AgentDirectory({
         manager: { listAgents: () => [] },
         storage,
@@ -121,27 +123,44 @@ async function reopen(directory: string) {
         projectName: "Fixture",
         checkout: { currentBranch: "main" },
       } as ProjectPlacementPayload;
-      const options = { getPlacement: () => placement, search: "needle", limit: 200, pager, sort };
+      const options = {
+        getPlacement: () => placement,
+        search: archivedPage ? undefined : "needle",
+        filter,
+        limit: 200,
+        pager,
+        sort,
+      };
       const started = performance.now();
       const heartbeat = new Promise<number>((resolve) =>
         setImmediate(() => resolve(performance.now() - started)),
       );
-      const result = searchBaseline
-        ? await collectAgentDirectorySearchPage({
-            ...options,
-            candidates: await agents.listCandidates(filter),
-          })
-        : await collectAgentDirectorySearchBatches({
-            ...options,
-            batches: (await agents.archivedCandidateBatches(filter))!,
-          });
+      let result;
+      if (searchBaseline) {
+        const candidates = await agents.listCandidates(filter);
+        result = archivedPage
+          ? await collectAgentDirectoryPage({
+              ...options,
+              candidates: await pager.prepareOrdered(candidates, sort, (options.limit + 1) * 2),
+            })
+          : await collectAgentDirectorySearchPage({ ...options, candidates });
+      } else {
+        result = await collectAgentDirectoryBatches({
+          ...options,
+          batches: (await agents.archivedCandidateBatches(filter))!,
+        });
+      }
       const searchWallMs = performance.now() - started;
-      if (result.length !== 1 || result[0]!.agent.id !== "0") {
+      if (
+        result.length !== (archivedPage ? Math.min(count, options.limit + 1) : 1) ||
+        result[0]!.agent.id !== "0"
+      ) {
         throw new Error("Unexpected archive search results");
       }
       console.log(
         JSON.stringify({
           count,
+          archivedPage,
           searchBaseline,
           searchWallMs,
           heartbeatMs: await heartbeat,
@@ -338,6 +357,7 @@ if (process.argv[3] === "--reopen" && process.argv[4]) {
         ...(providerHandles ? ["--provider-handles"] : []),
         ...(executionLookup ? ["--execution-lookup"] : []),
         ...(sparseWorkspaceRequest ? ["--sparse-workspace-request"] : []),
+        ...(archivedPage ? ["--archived-page"] : []),
         ...(archivedSearch ? ["--archived-search"] : []),
         ...(searchBaseline ? ["--search-baseline"] : []),
         ...(archivedListing ? ["--archived-listing"] : []),

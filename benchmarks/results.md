@@ -3111,3 +3111,21 @@ An unfiltered History listing still uses the array-backed path.
 
 Run `bun benchmarks/agent-catalog.ts 10000000 --mostly-archived --archived-search`.
 For a matched baseline, use 500,000 records and add `--search-baseline`.
+
+### Paseo Bun 0.20.1-bun.19 unfiltered History batches
+
+Opening History without a query now uses the bounded SQLite scan as well.
+The daemon ranks each batch, stops resolving placements after collecting a
+page of eligible candidates from that batch, and merges it into the best
+page seen so far. Cursor ordering and placement filters still apply.
+
+In a cold 500,000-record SQLite fixture, the first-page request went from
+1,004 to 963 ms, peak process RSS from 430 to 216 MiB, and time to the first
+event-loop heartbeat from 951 to 11 ms. At ten million records, the scan
+took 17.26 seconds, peaked at 224 MiB RSS, and the first heartbeat took 10.6 ms.
+The fixture gives all rows the same activity timestamp and uses mock
+workspace placement. Runs used a 1 GiB cap with swap disabled.
+The first page still requires scanning the archive.
+
+Run `bun benchmarks/agent-catalog.ts 10000000 --mostly-archived --archived-page`.
+For a matched baseline, use 500,000 records and add `--search-baseline`.
