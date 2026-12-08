@@ -49,6 +49,7 @@ const select = createWorkspaceAgentVisibilitySelector({
   serverId: "host",
   workspaceId: "open",
   lookupForeignAgents,
+  foreignAgentCandidates: lookupForeignAgents ? new Set([local.id]) : undefined,
 });
 const stateFor = (agents: Map<string, Agent>) => ({
   sessions: { host: { agents, agentDetails: new Map<string, Agent>() } },

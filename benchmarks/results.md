@@ -4717,3 +4717,11 @@ and retry for managed subagents, detaching a child into a workspace tab,
 and panning and revealing overflowing tabs. The harness served the
 candidate bundle at a dedicated port. The app unit suites also passed all
 221 tests covering agent visibility and layout reconciliation.
+
+The follow-up scopes the visibility snapshot to pinned agent IDs. An
+unrelated ownership change now reuses the previous visibility when the
+active workspace and pinned membership are unchanged. Reconciliation
+still checks live ownership of the actual pinned tabs. The updated
+100-million-agent synthetic run peaked at 65.3 MiB and read no directory
+rows during 1,000 usage-only updates. Its first scan was 10.57 s in this
+run. Both samples are single runs under varying host load.
