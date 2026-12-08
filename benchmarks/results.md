@@ -3665,3 +3665,8 @@ bun benchmarks/agent-catalog.ts 1000000 --mostly-archived --archived-search --sc
 bun benchmarks/agent-catalog.ts 1000000 --mostly-archived --archived-search
 bun benchmarks/agent-catalog.ts 1000000 --mostly-archived --archived-search --title-index-migration
 ```
+
+With ten million records, the pruned search read one candidate and took
+3.90 ms after a 1.34 ms reopen. Catalog import and close took 118.82 s
+under a 2 GiB cgroup limit. The optimized 100-million-record run was
+started separately under the same 1 GiB limit as its baseline.
