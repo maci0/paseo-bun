@@ -70,6 +70,7 @@ if (
   throw new Error("Preflight cancellation requires indexed archived search");
 }
 const archivedListing = process.argv.includes("--archived-listing");
+const catalogUpserts = process.argv.includes("--catalog-upserts");
 const importList = process.argv.includes("--import-list");
 const mixedImportProviders = process.argv.includes("--mixed-import-providers");
 const importBaseline = process.argv
@@ -153,6 +154,31 @@ async function reopen(directory: string) {
     const catalog = new SqliteAgentCatalog(database);
     const storage = new AgentStorage(join(directory, "agents"), logger, catalog);
     await storage.initialize();
+    if (catalogUpserts) {
+      let reads = 0;
+      const find = catalog.find.bind(catalog);
+      catalog.find = (id) => {
+        reads++;
+        return find(id);
+      };
+      const writes = Math.min(10_000, count);
+      let completed = 0;
+      const started = performance.now();
+      const cpuStarted = process.cpuUsage();
+      for (const record of fixture()) {
+        await storage.upsert({ ...record, title: "Replaced" });
+        if (++completed === writes) break;
+      }
+      const upsertWallMs = performance.now() - started;
+      const cpu = process.cpuUsage(cpuStarted);
+      const upsertCpuMs = (cpu.user + cpu.system) / 1000;
+      const upsertReads = reads;
+      if ((await storage.get(fixtureId(writes - 1)))?.title !== "Replaced") {
+        throw new Error("Expected a persisted replacement");
+      }
+      console.log(JSON.stringify({ count, writes, reads: upsertReads, upsertWallMs, upsertCpuMs }));
+      return;
+    }
     if (archivedSearch || archivedPage) {
       let indexedRows = 0;
       let unrankedRows = 0;
@@ -605,6 +631,7 @@ if (process.argv[3] === "--reopen" && process.argv[4]) {
         ...(abortArchivedSearch ? ["--abort-archived-search"] : []),
         ...(abortArchivePreflight ? ["--abort-archive-preflight"] : []),
         ...(archivedListing ? ["--archived-listing"] : []),
+        ...(catalogUpserts ? ["--catalog-upserts"] : []),
         ...(importList ? ["--import-list"] : []),
         ...(mixedImportProviders ? ["--mixed-import-providers"] : []),
         ...(importBaseline ? [`--import-baseline=${importBaseline}`] : []),

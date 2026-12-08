@@ -3768,3 +3768,25 @@ Compare fork commits `afcfbce23` and `9f65f11aa` with the same harness.
 bun benchmarks/agent-catalog.ts 1000000 --mostly-archived --archived-search \
   --abort-archive-preflight
 ```
+
+## Replacing existing agent catalog records
+
+A full upsert supplies the entire record. It now uses the existing per-agent
+write queue without selecting and decoding the previous row. Snapshot merges
+and title edits still read the latest queued record.
+
+In three paired Bun runs, replacing 10,000 records in a cold, pre-seeded
+100,000-record catalog made 10,000 previous-row reads before the change and
+zero after it. Median wall time fell from 387.10 ms to 296.98 ms. The
+verified replacement after the timed loop is excluded from the read count.
+Compare fork commits `afcfbce23` and `fb6a950e6` with the same harness.
+
+At one million records, three alternating pairs again went from 10,000
+previous-row reads to zero. Median process CPU time fell from 376.56 ms to
+274.99 ms, and median wall time fell from 395.40 ms to 361.63 ms. An earlier
+single pair had a slower candidate wall time, 928.41 ms versus 457.68 ms,
+so the wall-clock result varies with system activity.
+
+```sh
+bun benchmarks/agent-catalog.ts 100000 --mostly-archived --catalog-upserts
+```
