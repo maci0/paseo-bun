@@ -5482,3 +5482,21 @@ bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-st
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-store-merge.ts 1000000 --snapshot
 unlink "$baseline"
 ```
+
+### Prompt timestamp hydration for dense workspace pages
+
+Project indexes help when projects each own a small fraction of the
+workspace catalog. To exercise a different bottleneck, the dense fixture
+puts all one million active SQLite records under the same project and
+requests the first 200 rows. With the earlier pager, the benchmark took
+2.97 s in one run and reported about 1 GiB process RSS.
+
+The workspace preview now requests last-user-message timestamps only
+after selecting the page. In a before/after check, the prompt timestamp
+reader received 1,000,000 workspace IDs before and 200 after (5,000× fewer).
+The fixture counts IDs with an empty prompt reader. It isolates request
+scope, and the pager still processes the matching workspace records.
+
+```sh
+bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page --single-project
+```

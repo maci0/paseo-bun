@@ -19,7 +19,7 @@ const projectPage = process.argv.includes("--project-page");
 const project = projectPage || process.argv.includes("--project");
 const batch = process.argv.includes("--batch");
 const warm = process.argv.includes("--warm");
-const activeStride = 100_000;
+const activeStride = project && process.argv.includes("--single-project") ? 1 : 100_000;
 assert(Number.isSafeInteger(count) && count > 1);
 const home = await mkdtemp(join(tmpdir(), "paseo-registry-cold-"));
 const file = join(home, "workspaces.sqlite");
@@ -122,6 +122,7 @@ try {
     const projectId = "project-0";
     if (warm) await registry.listAll();
     if (projectPage) {
+      let promptWorkspaceIds = 0;
       const projectRecord = createPersistedProjectRecord({
         projectId,
         rootPath: "/workspace",
@@ -141,7 +142,11 @@ try {
         },
         getArchivingAt: () => null,
         listAgentPayloads: async () => [],
-        workspaceLastUserMessageTimes: async () => new Map(),
+        workspaceLastUserMessageTimes: async (ids) => {
+          promptWorkspaceIds +=
+            ids instanceof Set ? ids.size : Array.isArray(ids) ? ids.length : count;
+          return new Map();
+        },
         listProviderSubagentActivity: async () => [],
         listTerminalActivityContributions: async () => [],
         isProviderVisibleToClient: () => true,
@@ -180,9 +185,11 @@ try {
         JSON.stringify({
           action: "project-page",
           count,
+          matching: Math.ceil(count / activeStride),
           hydrate,
           warm,
           resultCount: result.entries.length,
+          promptWorkspaceIds,
           elapsedMs,
           indexBuildMs,
           rssBytes: process.memoryUsage.rss(),

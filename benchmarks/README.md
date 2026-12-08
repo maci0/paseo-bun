@@ -807,6 +807,13 @@ bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page --hydra
 bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page
 ```
 
+Add `--single-project` to place every active row in the selected project
+and measure paging when the project filter is broad.
+
+```sh
+bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page --single-project
+```
+
 ### Recent directory sync cursor reads
 
 Read one changed entity from a million-entry versioned collection. Pass
