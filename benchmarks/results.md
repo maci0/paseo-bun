@@ -6527,18 +6527,19 @@ In an isolated Chromium development build, the test added 10,000 real files
 to a seeded local workspace. It measured from the browser input event to
 the frame after an expected DOM or style change. Expand and collapse used
 a warmed folder. Refresh verified a newly created file appeared. The
-single-sample results include browser frame scheduling. Refresh can also
-include daemon work.
+two recorded samples include browser frame scheduling. Refresh can also
+include daemon work. The samples come from separate development sessions
+and are a diagnostic baseline for subsequent work.
 
-| Action | Input to observed frame |
+| Action | Input to observed frame, two samples |
 | --- | ---: |
-| Hover a folder | 8.8 ms |
-| Expand a cached folder | 415.7 ms |
-| Collapse the folder | 319.5 ms |
-| Switch to modified order | 483.0 ms |
-| Hide dot files | 196.3 ms |
-| Show dot files | 346.5 ms |
-| Refresh after creating a file | 819.0 ms |
+| Hover a folder | 8.8 / 29.8 ms |
+| Expand a cached folder | 415.7 / 177.3 ms |
+| Collapse the folder | 319.5 / 149.1 ms |
+| Switch to modified order | 483.0 / 305.8 ms |
+| Hide dot files | 196.3 / 215.0 ms |
+| Show dot files | 346.5 / 204.5 ms |
+| Refresh after creating a file | 819.0 / 478.3 ms |
 
 ```sh
 cd paseo
