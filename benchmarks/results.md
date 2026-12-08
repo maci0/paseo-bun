@@ -3693,3 +3693,40 @@ bun benchmarks/agent-catalog.ts 1000000 --mostly-archived --archived-search \
 At ten million records, the same mixed title and workspace-name search read
 two candidates and returned both in 4.86 ms. The database reopened in
 1.63 ms after a 120.08 s import and close under a 2 GiB cgroup limit.
+
+## Tied History pages with decimal conversation IDs
+
+Canonical UUIDs and decimal IDs can use the same SQL seek under standard
+en-US collation. The catalog checks a partial index for IDs outside that
+set. With an unsupported ID or collation, History keeps the existing
+timestamp-tie fallback.
+
+At one million records sharing the same timestamp, each optimized page
+read 256 rows. The fallback read one million rows per page. Both paths
+returned matching first and midpoint pages.
+
+| Workload | First page before | After | Midpoint before | After |
+| --- | ---: | ---: | ---: | ---: |
+| Archived History listing | 2,368.71 ms | 5.21 ms | 2,310.54 ms | 1.51 ms |
+| Dense workspace-name search | 2,543.88 ms | 7.84 ms | 2,324.08 ms | 2.72 ms |
+
+```sh
+bun benchmarks/agent-catalog.ts 1000000 --mostly-archived --archived-page \
+  --decimal-history-ties --scan-history-ties
+bun benchmarks/agent-catalog.ts 1000000 --mostly-archived --archived-page \
+  --decimal-history-ties
+bun benchmarks/agent-catalog.ts 1000000 --mostly-archived --archived-search \
+  --decimal-history-ties --dense-archived-search
+```
+
+At ten million tied decimal-ID records, the first page took 7.10 ms and the
+midpoint page took 2.85 ms. Both still read exactly 256 rows.
+
+Reopening a previously seeded one-million-record catalog took 160.10 ms
+including creation of the new partial index. The first and midpoint
+pages still read 256 rows each.
+
+```sh
+bun benchmarks/agent-catalog.ts 1000000 --mostly-archived --archived-page \
+  --decimal-history-ties --decimal-id-index-migration
+```

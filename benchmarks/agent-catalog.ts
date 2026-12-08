@@ -36,16 +36,26 @@ const mostlyArchived = process.argv.includes("--mostly-archived");
 const providerHandles = process.argv.includes("--provider-handles");
 const historyMigration = process.argv.includes("--history-migration");
 const titleIndexMigration = process.argv.includes("--title-index-migration");
+const decimalIdIndexMigration = process.argv.includes("--decimal-id-index-migration");
 const scanHistoryTies = process.argv.includes("--scan-history-ties");
-const historyTies = process.argv.includes("--history-ties");
+const decimalHistoryTies = process.argv.includes("--decimal-history-ties");
+const historyTies = decimalHistoryTies || process.argv.includes("--history-ties");
 const historyIndex = historyTies || process.argv.includes("--history-index");
 const fixtureId = (index: number) =>
-  historyTies ? `00000000-0000-4000-8000-${index.toString(16).padStart(12, "0")}` : String(index);
+  decimalHistoryTies
+    ? String(index).padStart(12, "0")
+    : historyTies
+      ? `00000000-0000-4000-8000-${index.toString(16).padStart(12, "0")}`
+      : String(index);
 const archivedPage = process.argv.includes("--archived-page");
 const archivedSearch = process.argv.includes("--archived-search");
 const archivedPlacementSearch = process.argv.includes("--archived-placement-search");
+const denseArchivedSearch = process.argv.includes("--dense-archived-search");
 if (archivedPlacementSearch && (!archivedSearch || count < 2)) {
   throw new Error("A placement match needs an archived search with at least two records");
+}
+if (denseArchivedSearch && (!archivedSearch || archivedPage || archivedPlacementSearch)) {
+  throw new Error("A dense search requires --archived-search without another archive mode");
 }
 const searchBaseline = process.argv.includes("--search-baseline");
 const scanUntitled = process.argv.includes("--scan-untitled");
@@ -145,7 +155,7 @@ async function reopen(directory: string) {
           return rows;
         };
       }
-      if (scanHistoryTies) catalog.hasNonUuidHistoryIds = () => true;
+      if (scanHistoryTies) catalog.hasUnorderedHistoryIds = () => true;
       const agents = new AgentDirectory({
         manager: { listAgents: () => [] },
         storage,
@@ -169,7 +179,7 @@ async function reopen(directory: string) {
       const sort = pager.normalizeSort(undefined);
       const filter = { includeArchived: true };
       const placement = {
-        workspaceName: "Fixture",
+        workspaceName: denseArchivedSearch ? "Needle" : "Fixture",
         projectName: "Fixture",
         checkout: { currentBranch: "main" },
       } as ProjectPlacementPayload;
@@ -183,6 +193,11 @@ async function reopen(directory: string) {
         pager,
         sort,
       };
+      const indexedSearch =
+        options.search && !scanUntitled
+          ? { query: options.search, getPlacement: options.getPlacement }
+          : undefined;
+      const fillsPage = archivedPage || denseArchivedSearch;
       const started = performance.now();
       const heartbeat = new Promise<number>((resolve) =>
         setImmediate(() => resolve(performance.now() - started)),
@@ -202,9 +217,7 @@ async function reopen(directory: string) {
           batches: (await agents.archivedCandidateBatches(
             filter,
             historyIndex ? {} : undefined,
-            options.search && !scanUntitled
-              ? { query: options.search, getPlacement: options.getPlacement }
-              : undefined,
+            indexedSearch,
           ))!,
         });
       }
@@ -212,11 +225,8 @@ async function reopen(directory: string) {
       const firstPageRowsRead = indexedRows + unrankedRows;
       if (
         result.length !==
-          (archivedPage
-            ? Math.min(count, options.limit + 1)
-            : 1 + Number(archivedPlacementSearch)) ||
-        result[0]!.agent.id !==
-          fixtureId(archivedPage && historyIndex && !historyTies ? count - 1 : 0)
+          (fillsPage ? Math.min(count, options.limit + 1) : 1 + Number(archivedPlacementSearch)) ||
+        result[0]!.agent.id !== fixtureId(fillsPage && historyIndex && !historyTies ? count - 1 : 0)
       ) {
         throw new Error("Unexpected archive search results");
       }
@@ -228,20 +238,21 @@ async function reopen(directory: string) {
       }
       let deepPageMs: number | undefined;
       let deepPageRowsRead: number | undefined;
-      if (archivedPage && historyIndex && !searchBaseline && count > 402) {
+      if (fillsPage && historyIndex && !searchBaseline && count > 402) {
         const middle = Math.floor(count / 2);
         const through = Date.parse("2026-01-01T00:00:00.000Z") + (historyTies ? 0 : middle * 1000);
         const deepStarted = performance.now();
         const deep = await collectAgentDirectoryBatches({
           ...options,
-          batches: (await agents.archivedCandidateBatches(filter, {
-            through,
-            id: fixtureId(middle),
-          }))!,
+          batches: (await agents.archivedCandidateBatches(
+            filter,
+            { through, id: fixtureId(middle) },
+            indexedSearch,
+          ))!,
           cursor: { id: fixtureId(middle), sort, values: { updated_at: through } },
         });
         deepPageMs = performance.now() - deepStarted;
-        deepPageRowsRead = indexedRows - firstPageRowsRead;
+        deepPageRowsRead = indexedRows + unrankedRows - firstPageRowsRead;
         if (
           deep.length !== options.limit + 1 ||
           deep[0]?.agent.id !== fixtureId(historyTies ? middle + 1 : middle - 1)
@@ -253,7 +264,8 @@ async function reopen(directory: string) {
         historyTies &&
         !scanHistoryTies &&
         !searchBaseline &&
-        archivedPage &&
+        fillsPage &&
+        (archivedPage || count > 4096) &&
         count > 512 &&
         new Intl.Collator().resolvedOptions().locale === "en-US" &&
         (firstPageRowsRead !== 256 || deepPageRowsRead !== 256)
@@ -264,6 +276,7 @@ async function reopen(directory: string) {
         JSON.stringify({
           count,
           archivedPage,
+          denseArchivedSearch: denseArchivedSearch || undefined,
           historyIndex,
           historyTies,
           scanHistoryTies,
@@ -486,14 +499,14 @@ if (process.argv[3] === "--reopen" && process.argv[4]) {
   try {
     const started = performance.now();
     const migrations = agentCatalogSchema.migrations;
-    const database = open(
-      directory,
-      historyMigration
-        ? migrations.slice(0, 5)
-        : titleIndexMigration
-          ? migrations.slice(0, 6)
-          : migrations,
-    );
+    const seedSchemaVersion = historyMigration
+      ? 5
+      : titleIndexMigration
+        ? 6
+        : decimalIdIndexMigration
+          ? 7
+          : migrations.length;
+    const database = open(directory, migrations.slice(0, seedSchemaVersion));
     try {
       new SqliteAgentCatalog(database).importSnapshot(fixture());
     } finally {
@@ -517,10 +530,12 @@ if (process.argv[3] === "--reopen" && process.argv[4]) {
         ...(historyMigration ? ["--history-migration"] : []),
         ...(scanHistoryTies ? ["--scan-history-ties"] : []),
         ...(historyTies ? ["--history-ties"] : []),
+        ...(decimalHistoryTies ? ["--decimal-history-ties"] : []),
         ...(historyIndex ? ["--history-index"] : []),
         ...(archivedPage ? ["--archived-page"] : []),
         ...(archivedSearch ? ["--archived-search"] : []),
         ...(archivedPlacementSearch ? ["--archived-placement-search"] : []),
+        ...(denseArchivedSearch ? ["--dense-archived-search"] : []),
         ...(searchBaseline ? ["--search-baseline"] : []),
         ...(scanUntitled ? ["--scan-untitled"] : []),
         ...(archivedListing ? ["--archived-listing"] : []),
