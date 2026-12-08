@@ -7026,3 +7026,12 @@ from 5,052.45 to 263.71 ms for distinct projects (19.16×), and from
 The revised distinct path also completed one million placements in a
 median 3.66 s. The revised unit peaked at 2.8 GiB with a 3,500 MiB memory
 limit. The fixtures use projects without workspaces and exclude rendering.
+
+## Resolving legacy workspace keys
+
+Run `bun benchmarks/workspace-switcher-identity.ts 20000`. All fixture
+workspace IDs use alias keys. The mean across two alternating samples
+fell from 1,807.05 to 5.57 ms (324.5×), including index construction and
+verification of every result. At one million rows, the indexed-only
+path finished in a median 820.44 ms over three runs. The unit peaked
+at 522.9 MiB. Canonical keys still use direct lookup.
