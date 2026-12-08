@@ -329,7 +329,9 @@ one CPU profile per workspace switch. The value can be any action name in
 Set `PASEO_SIDEBAR_INTERACTION_GC_CHECKPOINTS=1` to record Chromium heap,
 DOM node, and document counts immediately before and after forced garbage
 collection. The harness writes `interaction-memory-checkpoints.jsonl`.
-Use the default collection schedule for timing comparisons.
+Use the default collection schedule for timing comparisons. The diagnostic
+was added to the fork after the .25 release pin.
+[Harness commit](https://github.com/maci0/paseo/commit/70c3b749e)
 
 The `explorer-resize-drag` action uses four 12-step pointer drags by default.
 Set `PASEO_EXPLORER_RESIZE_STEPS=120` to exercise finer pointer input. After
