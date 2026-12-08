@@ -8,6 +8,7 @@ import { DaemonStateGuard } from "../paseo/packages/server/src/server/daemon-sta
 const count = Number(process.argv[2] ?? 100_000);
 assert(Number.isSafeInteger(count) && count > 0);
 const baseline = process.env.PASEO_BENCH_DIRECTORY_LISTING_BASELINE;
+const compareProbe = process.argv.includes("--compare-probe");
 const guard = new DaemonStateGuard({ paseoHome: tmpdir(), canAccessDaemonState: () => true });
 const compareGuard = process.argv.includes("--compare-guard");
 const variants: [string, typeof listDirectoryEntries][] = compareGuard
@@ -40,6 +41,9 @@ const variants: [string, typeof listDirectoryEntries][] = compareGuard
         ["candidate", listDirectoryEntries],
       ]
     : [["candidate", listDirectoryEntries]];
+if (compareProbe) {
+  variants.push(["probe", ({ root }) => listDirectoryEntries({ root, probeOnly: true })]);
+}
 const root = await mkdtemp(join(tmpdir(), "paseo-list-directory-"));
 try {
   for (let start = 0; start < count; start += 128) {
@@ -69,8 +73,10 @@ try {
       const elapsedMs = performance.now() - started;
       sample();
       assert.equal(result.path, ".");
-      assert.equal(result.entries.length, count);
-      assert(result.entries.some((entry) => entry.path === `file-${count - 1}.txt`));
+      assert.equal(result.entries.length, variant === "probe" ? 0 : count);
+      if (variant !== "probe") {
+        assert(result.entries.some((entry) => entry.path === `file-${count - 1}.txt`));
+      }
       for (let index = 1; index < result.entries.length; index++) {
         const previousEntry = result.entries[index - 1]!;
         const current = result.entries[index]!;

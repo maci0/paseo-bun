@@ -5979,3 +5979,21 @@ rendering.
 ```sh
 bun benchmarks/file-explorer-directory-listing.ts 1000000 --compare-guard
 ```
+
+## Probing an inline link before opening the Explorer
+
+Inline path links can point to files or directories. The client previously
+requested a complete directory listing to distinguish the two. The probe now
+checks the target and opens the directory to verify read access, then uses the
+existing list response with zero entries. Older daemons can still return a
+complete listing to the probe request.
+
+In one paired Bun run against a directory with one million actual files, the
+listing service took 15,525.96 ms to read and sort the entries. The probe took
+5.29 ms (2,932× faster using unrounded times). This measures the service calls
+before link routing. It excludes daemon-state filtering, network transfer,
+and loading the Explorer after the folder opens.
+
+```sh
+bun benchmarks/file-explorer-directory-listing.ts 1000000 --compare-probe
+```
