@@ -6658,3 +6658,15 @@ Across two runs per variant, the first save averaged 2,243.30 ms before and
 686.20 ms after (3.27×). Both variants still encode and write the entire
 snapshot on the first save. Read timings varied from 1.27 to 2.04 seconds
 across the four runs.
+
+## Skipping unchanged workspace panel paths
+
+Run `bun benchmarks/panel-path-update.ts 10000000`. The fixture replays a
+fresh array with the same paths for an existing workspace. The previous setter
+copied the entire catalog. The new path compares only the saved workspace's
+paths and skips the state update and persistence entirely.
+
+Across four samples, the baseline copy averaged 1,361.32 ms at 10 million
+workspaces and 129.29 ms at one million. The average equality check was under
+one microsecond at both sizes. This measures the update decision and catalog
+copy in Bun. Actual path changes still copy the catalog.
