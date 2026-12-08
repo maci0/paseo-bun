@@ -1,7 +1,7 @@
 # Paseo Bun performance improvements
 
 This table indexes the performance work recorded in [the benchmark results](benchmarks/results.md)
-through 0.20.2-bun.66. Each row uses the baseline and workload in its source
+through 0.20.2-bun.67. Each row uses the baseline and workload in its source
 section. Browser, storage, and synthetic measurements cover different scopes.
 “Baseline only” marks a diagnostic checkpoint and “No paired timing” marks a
 measurement without a comparable before sample. Successful scale checks,
@@ -147,6 +147,8 @@ explicitly and include regressions alongside improvements.
 | Reveal a file past one million unrelated size-sorted rows · Bun unrelated reads | 1,000,000 | 0 | Scan removed | [Benchmark](benchmarks/results.md#revealing-a-file-without-scanning-unrelated-explorer-folders) | [#12541](https://github.com/getpaseo/paseo/pull/12541) |
 | Reveal a file past one million unrelated size-sorted rows · Upstream lookup | 14.38 ms | 0.25 ms | 57.01× | [Benchmark](benchmarks/results.md#revealing-a-file-without-scanning-unrelated-explorer-folders) | [#12541](https://github.com/getpaseo/paseo/pull/12541) |
 | Reveal a file past 100 million unrelated logical rows · Bun | — | 0 unrelated reads | — | [Benchmark](benchmarks/results.md#revealing-a-file-without-scanning-unrelated-explorer-folders) | [#12541](https://github.com/getpaseo/paseo/pull/12541) |
+| Check 100 million Explorer paths for hidden components · Bun mean | 2,126.76 ms | 1,288.66 ms | 1.65× | [Benchmark](benchmarks/results.md#checking-hidden-explorer-path-components-without-splitting) | [#12562](https://github.com/getpaseo/paseo/pull/12562) |
+| Check 100 million Explorer paths for hidden components · Chromium mean | 2,153.05 ms | 1,551.95 ms | 1.39× | [Benchmark](benchmarks/results.md#checking-hidden-explorer-path-components-without-splitting) | [#12562](https://github.com/getpaseo/paseo/pull/12562) |
 | Return the first 200 entries from a directory with 100,000 real files · Serialized JSON | 11,277,867 bytes | 22,726 bytes | 496.25× smaller | [Benchmark](benchmarks/results.md#paging-large-directory-responses) | — |
 | Return the first 200 entries from a directory with 100,000 real files · Service time | 415.95 ms | 394.09 ms | 1.06× | [Benchmark](benchmarks/results.md#paging-large-directory-responses) | — |
 | Select the first 200 entries from 100 million generated candidates | No paired timing | 4.36 s · 86 MiB peak RSS | — | [Benchmark](benchmarks/results.md#paging-large-directory-responses) | — |

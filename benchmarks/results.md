@@ -6464,3 +6464,20 @@ PASEO_BENCH_FILE_EXPLORER_BASELINE=/absolute/path/to/baseline.ts \
   bun benchmarks/file-explorer-expansion.ts 1000000 --logical-scoped-reveal
 bun benchmarks/file-explorer-expansion.ts 100000000 --logical-scoped-reveal
 ```
+
+## Checking hidden Explorer path components without splitting
+
+Refresh, reveal, and filter results use the same hidden-path check. The new
+check matches dot-prefixed components directly and treats `.` and `..` as
+navigation components.
+
+Two samples per variant, in alternating order, checked 100 million paths
+per sample. The mean fell from 2,126.76 ms to 1,288.66 ms in Bun (1.65×) and
+from 2,153.05 ms to 1,551.95 ms in headless Chromium (1.39×). Every sample
+reported the same 37.5 million hidden paths. The benchmark repeats eight
+representative paths and measures the helper alone.
+
+```sh
+bun benchmarks/explorer-path-visibility.ts 100000000 /absolute/path/to/baseline.ts
+bun benchmarks/explorer-path-visibility.ts 100000000 /absolute/path/to/baseline.ts --chromium
+```
