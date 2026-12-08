@@ -4233,3 +4233,23 @@ renderer spent less time on tasks during cached open, and the first row
 appeared later. Seven Chromium tests covered History search, including
 two-host results and the mobile-width layout. A separate run with the same
 workload scrolled to an older chat and verified it entered the viewport.
+
+### Chat selection with overflowing web tabs
+
+Chromium sampled four chat selections per build with 128 backend chats,
+64 backend workspaces, and 2,000 cached layouts. The previous build spent
+54.76 ms across the four profiles in geometry reads called by the tab strip's
+layout effect. The candidate had 3.17 ms of geometry-read samples across
+all callers within the same selection measurement.
+
+| Chat selection metric | Before | After |
+| --- | ---: | ---: |
+| Renderer task time, median | 83.62 ms | 80.89 ms |
+| Renderer task time, maximum | 87.07 ms | 85.53 ms |
+| Automation wall time, median | 82.87 ms | 80.25 ms |
+
+The action sample ends when the new tab is selected. The candidate gives
+the selection a frame to paint before measuring and revealing an offscreen
+tab, so the action sample excludes some deferred scroll work. The populated
+scenario and two existing overflow tests passed, including wheel panning,
+keyboard wrapping, and revealing a newly opened tab after a resize.
