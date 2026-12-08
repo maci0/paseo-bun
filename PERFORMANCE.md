@@ -1,7 +1,7 @@
 # Paseo Bun performance improvements
 
 This table indexes the performance work recorded in [the benchmark results](benchmarks/results.md)
-through 0.20.2-bun.62. Each row uses the baseline and workload in its source
+through 0.20.2-bun.63. Each row uses the baseline and workload in its source
 section. Browser, storage, and synthetic measurements cover different scopes.
 “Baseline only” marks a diagnostic checkpoint and “No paired timing” marks a
 measurement without a comparable before sample. Successful scale checks,
@@ -126,6 +126,8 @@ explicitly and include regressions alongside improvements.
 | 64 concurrent cold queries per 100,000-file directory · Bun elapsed | 2,030.12 ms | 72.12 ms | 28.15× | [Benchmark](benchmarks/results.md#sharing-the-sorted-listing-across-overlapping-cold-searches) | [#12559](https://github.com/getpaseo/paseo/pull/12559) |
 | 64 concurrent cold queries per 100,000-file directory · Bun peak RSS | 581.3 MiB | 92.6 MiB | 6.28× smaller | [Benchmark](benchmarks/results.md#sharing-the-sorted-listing-across-overlapping-cold-searches) | [#12559](https://github.com/getpaseo/paseo/pull/12559) |
 | 64 concurrent cold queries per 100,000-file directory · Upstream elapsed | 1,902.06 ms | 301.10 ms | 6.32× | [Benchmark](benchmarks/results.md#sharing-the-sorted-listing-across-overlapping-cold-searches) | [#12559](https://github.com/getpaseo/paseo/pull/12559) |
+| Resolve ordinary entries synchronously · 100,000 files, workspace budget · Bun median | 27.16 ms | 22.51 ms | 1.21× | [Benchmark](benchmarks/results.md#resolving-ordinary-search-entries-synchronously) | — |
+| Resolve ordinary entries synchronously · One million files, wide scan · Bun median | 1,526.59 ms | 1,335.28 ms | 1.14× | [Benchmark](benchmarks/results.md#resolving-ordinary-search-entries-synchronously) | — |
 | Restore a collapsed Explorer across 100 million logical rows | 377.94 ms · 100 million reads | 0.78 ms · zero reads | 487× | [Benchmark](benchmarks/results.md#skipping-unnecessary-explorer-restore-scans) | [#12545](https://github.com/getpaseo/paseo/pull/12545) |
 | Restore a saved Explorer folder in the first of 100 million logical rows | 694.21 ms · 100 million reads | 0.28 ms · one read | 2,463× | [Benchmark](benchmarks/results.md#skipping-unnecessary-explorer-restore-scans) | [#12545](https://github.com/getpaseo/paseo/pull/12545) |
 | Reveal a file through 15 cached ancestors · Simulated 10 ms per listing | 163.18 ms · 16 requests | 10.93 ms · one request | 14.92× | [Benchmark](benchmarks/results.md#reusing-cached-ancestors-when-revealing-files) | [#12546](https://github.com/getpaseo/paseo/pull/12546) |

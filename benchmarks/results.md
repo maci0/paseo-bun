@@ -6384,3 +6384,23 @@ the 64-query burst, with peak RSS falling from 223.4 MiB to 153.4 MiB.
 bun benchmarks/directory-suggestion-cache.ts 4 100000 /absolute/path/to/baseline.ts 8
 bun benchmarks/directory-suggestion-cache.ts 2 100000 /absolute/path/to/baseline.ts 64
 ```
+
+## Resolving ordinary search entries synchronously
+
+The fuzzy tree walk iterates loaded children directly and awaits resolution
+only for symlinks. When an ordinary entry's displayed parent matches its
+resolved parent, the walk reuses the resolved child path.
+
+Across five paired workspace-budget runs on 100,000 real files, the Bun
+search median fell from 27.16 ms to 22.51 ms (1.21×). In a separate
+one-million-file wide scan it fell from 1,526.59 ms to 1,335.28 ms (1.14×).
+The first 30 results matched their respective baselines in both fixtures.
+
+The smaller upstream variant that kept the child generator gave mixed
+results across repeated workspace-budget runs. This change ships in Bun
+while that variant remains unsubmitted.
+
+```sh
+bun benchmarks/directory-suggestions.ts 100000 /absolute/path/to/baseline.ts --workspace
+bun benchmarks/directory-suggestions.ts 1000000 /absolute/path/to/baseline.ts
+```
