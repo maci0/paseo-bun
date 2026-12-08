@@ -6777,3 +6777,26 @@ were 20,047.20 ms and 11,900.40 ms in those runs. Heartbeat gaps measure timer
 scheduling during synthetic restore. They are not click-to-paint latency.
 The browser still reads every fragment, and parsing an individual fragment
 can exceed the slice target.
+
+## Opening saved panel groups on demand
+
+Use the same `--baseline-sources` procedure as the responsiveness benchmark,
+with `5935de60a` as the baseline fork commit. Run both variants at five million
+workspaces with `--restore-parts-only`. The fixture uses a fresh adapter,
+opens one saved workspace, and then edits it and waits for commit.
+
+In one Chromium run per variant, catalog availability improved from
+7,914.00 ms to 153.90 ms (51.42×). The first lookup went from 0.10 ms after
+eager decoding to 11.40 ms with on-demand decoding. The first edit went
+from 2,204.60 ms to 18.90 ms. The benchmark unit peaked at 2.2 GiB before
+and 1.3 GiB after.
+
+The browser still fetches all encoded fragments during restore. The first
+lookup parses its group and validates the requested workspace's paths. An
+edit decodes and validates the rest of that group before rebuilding it.
+Snapshots saved by older builds lack routing metadata and retain the eager
+upgrade path until the next save.
+
+In a separate optimized-only run at ten million workspaces, the catalog was
+available in 242.70 ms. The first lookup took 18.10 ms and the first edit
+committed in 27.90 ms. The isolated benchmark peaked at 2.2 GiB.
