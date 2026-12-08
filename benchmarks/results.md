@@ -4557,3 +4557,15 @@ transient unit with swap disabled. This run collected an individual CPU
 profile for each drag.
 
 The finer input option is available in the [fork benchmark branch](https://github.com/maci0/paseo/commit/6cd6388c3).
+
+Using the web resize observer's width for the desktop tab container removes
+one React Native Web offset measurement per container resize. The first
+candidate run reduced median renderer task time from 1,191.28 to 1,045.51 ms
+and scripting from 531.54 to 462.98 ms. A repeat after extracting the
+observer into a local hook measured 1,117.72 ms of task time and 470.79 ms
+of script time. The same four widths persisted in both runs. Wheel panning
+and active-tab reveal passed, as did the drag preview check for pane renders
+and shared stylesheet mutations. The preview test now resets the reason
+counters directly so it also works with production React, where the
+Profiler commit callback is disabled. These are complete drag samples
+from one baseline and two candidate runs on Linux Chromium.
