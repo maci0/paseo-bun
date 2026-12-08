@@ -4958,3 +4958,24 @@ kept two documents and at most 230 MiB of post-collection JavaScript heap.
 These snapshots exclude memory outside the reported JavaScript heap. This
 diagnostic changes the browser's garbage collection schedule and does not
 measure a product speedup.
+
+### Stable desktop tab chips during focus updates
+
+An experimental web build memoized tab chips, presentation slots, and hidden
+label measurements, and kept the external drag-handle props stable. Four
+Chromium runs used the 128-workspace, 512-chat, 10,000-layout fixture with
+normal garbage collection and a 3 GiB unit cap. The table gives the range of
+the two run medians for each action. All four runs reached these actions.
+
+| Renderer task time | .25 baseline | Candidate |
+| --- | ---: | ---: |
+| Chat switch | 171.39–195.52 ms | 141.85–142.29 ms |
+| Explorer resize drag | 353.09–368.77 ms | 244.02–257.46 ms |
+| Workspace pointer entry | 3.04–3.62 ms | 4.16–4.50 ms |
+| Workspace menu open | 24.56–25.09 ms | 28.52–30.66 ms |
+
+One baseline run and one candidate run passed, at 2.6 and 2.5 GiB peak
+respectively. The other run for each build was killed at the 3 GiB cap
+during the second Settings Back attempt. Renderer task time includes all
+work in the measured window and can vary with garbage collection. The
+changes are under evaluation.

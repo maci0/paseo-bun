@@ -29,6 +29,10 @@ explicitly and include regressions alongside improvements.
 
 | Improvement or workload | Before | After | Speedup | Details | Upstream PR |
 | --- | --- | --- | --- | --- | --- |
+| Switch chats with stable tab chips, 512 chats · Renderer task medians | 171.39–195.52 ms | 141.85–142.29 ms · experimental | 1.20×–1.38× | [Benchmark](benchmarks/results.md#stable-desktop-tab-chips-during-focus-updates) | — |
+| Resize Explorer with stable tab chips, 512 chats · Renderer task medians | 353.09–368.77 ms | 244.02–257.46 ms · experimental | 1.37×–1.51× | [Benchmark](benchmarks/results.md#stable-desktop-tab-chips-during-focus-updates) | — |
+| Hover a workspace with stable tab chips, 512 chats · Renderer task medians | 3.04–3.62 ms | 4.16–4.50 ms · experimental | 0.68×–0.87× | [Benchmark](benchmarks/results.md#stable-desktop-tab-chips-during-focus-updates) | — |
+| Open a workspace menu with stable tab chips, 512 chats · Renderer task medians | 24.56–25.09 ms | 28.52–30.66 ms · experimental | 0.80×–0.88× | [Benchmark](benchmarks/results.md#stable-desktop-tab-chips-during-focus-updates) | — |
 | Render the external drag rail with 14,142 synthetic tabs, Node static markup | 692.04 ms median | 152.20 ms median | 4.55× | [Benchmark](benchmarks/results.md#shared-measurements-for-externally-dragged-tabs) | [#12519](https://github.com/getpaseo/paseo/pull/12519) |
 | Peak unit memory for the 14,142-tab external drag render | 238.3 MiB | 182.7 MiB | 1.30× memory | [Benchmark](benchmarks/results.md#shared-measurements-for-externally-dragged-tabs) | [#12519](https://github.com/getpaseo/paseo/pull/12519) |
 | Restore selection with 256 chats and 10,000 saved layouts in Chromium, individual runs | 0.93 s median | 1.35 s median | 0.69× median | [Benchmark](benchmarks/results.md#shared-measurements-for-externally-dragged-tabs) | [#12519](https://github.com/getpaseo/paseo/pull/12519) |
