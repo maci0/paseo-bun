@@ -5938,3 +5938,8 @@ to 32.28 ms. Both variants returned a million entries in the same
 timestamp and name order. Full listing times were 9.77 s and 7.19 s,
 respectively. These single-run figures include filesystem and runtime
 scheduling variance. The paired run used a preallocated merge buffer.
+
+A separate run of the committed sorter with a growing merge buffer
+returned all one million entries in order in 9.14 s. Its longest
+callback gap was 1,431.37 ms. The 32.28 ms result from the paired run
+therefore does not establish a bound on listing stalls.
