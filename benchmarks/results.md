@@ -4791,3 +4791,12 @@ median over nine Vitest samples for the same workload fell from 53.65 to
 capped at 512 MiB. These runs measure repeated restores, without storing a
 million distinct layouts or running a browser. The patch was submitted as
 [getpaseo/paseo#12510](https://github.com/getpaseo/paseo/pull/12510).
+
+A follow-up production web run with 128 workspaces, 256 chats, and 10,000
+saved layouts confirmed that the explorer visibly resized but its saved
+width did not update. The isolated unit peaked at 2.4 GiB. In a store
+reproduction the first resize after restore grew the saved JSON from
+2,088,935 to 6,728,053 ASCII characters. At 4,096 layouts the equivalent
+write was 2,754,661 characters. A separate Chromium storage check accepted
+the smaller values and rejected the 6,728,053-character value with
+`QuotaExceededError`, leaving the previous snapshot in place.
