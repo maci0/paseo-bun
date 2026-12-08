@@ -3268,3 +3268,17 @@ returned the same existing option and suppressed a duplicate custom row.
 This times the refinement after candidate selection is already cached. Opening
 a new catalog or starting an unrelated query still searches the catalog.
 Run `bun benchmarks/combobox-options.ts 100000000 /absolute/path/to/baseline/combobox-options.ts --refine-custom`.
+
+### Search result highlight spans
+
+History rows without a query skip highlight preparation. With a query, the
+renderer returns zero or one span directly and merges longer span lists in
+place. Exact and substring ranges avoid lowercasing the display text again.
+
+On Linux x64, a single warmed run across 100 million mixed fields went from
+9.14 s to 7.47 s under a 512 MiB cgroup cap. Median times across five pairs at
+one million fields were 93.1 to 76.2 ms for mixed matches and 459.4 to 430.0 ms
+for the typo-tolerant fixture. The comparison checked each fixture's spans
+and the aggregate span count. It measures computation before DOM rendering.
+
+Run `bun benchmarks/search-highlights.ts 100000000 /absolute/path/to/baseline/highlighted-text-segments.ts --mixed --single-sample`.

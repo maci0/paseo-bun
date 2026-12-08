@@ -487,6 +487,10 @@ Run `bun benchmarks/search-highlights.ts 100000` to measure repeated match
 highlighting for History search. An optional second argument points to a
 baseline copy of `highlighted-text-segments.ts` beside the production file.
 
+For an end-to-end scorer comparison, point the baseline module at the old
+protocol matcher. Use `--mixed` for exact, overlapping and disjoint spans and
+misses. At 100 million fields, add `--single-sample` for a warmed pair of runs.
+
 Run `bun benchmarks/agent-history-matching.ts 100000` to compare History
 metadata matching with query preparation per row and per request.
 
