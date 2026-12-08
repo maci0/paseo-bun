@@ -7096,3 +7096,17 @@ request time was 1,714.72 ms before and 1,344.82–1,941.38 ms after. The
 longest callback gap was 297.60 ms before and 278.04–365.65 ms after.
 These samples establish an ending RSS reduction in this fixture. Latency
 varied with the SQLite read, and the page still scans every candidate.
+
+## Validating project projection identity in SQLite
+
+Run `bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page --single-project --second-page`.
+The projected row carries the ID validation result instead of a second
+ID string. The check preserves exact type matching. A registry test
+covers a corrupt numeric JSON ID next to a matching string row ID.
+
+The second page took 2,011.04 ms in the baseline and 1,573.55–1,663.81 ms
+in two revised runs. Its longest callback gap fell from 291.77 ms to
+160.05–201.89 ms. First-page latency was mixed at 1,553.61–1,855.83 ms
+against 1,801.68 ms before. Each page still projected one million rows
+and hydrated 200 records. These are preliminary measurements from one
+baseline run and two revised runs.
