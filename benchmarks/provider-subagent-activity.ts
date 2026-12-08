@@ -7,6 +7,70 @@ assert(Number.isSafeInteger(idleCount) && idleCount > 0);
 assert(Number.isSafeInteger(repeats) && repeats > 0);
 const scoped = process.argv.includes("--scoped");
 
+if (process.argv.includes("--inactive-scope")) {
+  const runningProviderSubagents = new Map();
+  const manager = { runningProviderSubagents } as unknown as AgentManager;
+  for (const eager of idleCount > 10_000_000 ? [false] : [true, false, false, true]) {
+    let parentReads = 0;
+    function* parents() {
+      for (let index = 0; index < idleCount; index++) {
+        parentReads++;
+        yield String(index);
+      }
+    }
+    const start = performance.now();
+    if (eager) for (const id of parents()) runningProviderSubagents.get(id);
+    else
+      assert.deepEqual(
+        await AgentManager.prototype.listProviderSubagentActivity.call(manager, parents()),
+        [],
+      );
+    const elapsedMs = performance.now() - start;
+    assert.equal(parentReads, eager ? idleCount : 0);
+    console.log(JSON.stringify({ idleCount, eager, parentReads, elapsedMs }));
+  }
+  process.exit(0);
+}
+
+if (process.argv.includes("--active-parents")) {
+  const parents = Array.from({ length: idleCount }, (_, index) => String(index));
+  const running = new Set(["child"]);
+  for (const eager of [true, false, false, true]) {
+    let inFlight = 0;
+    let peakInFlight = 0;
+    const store = {
+      async list(parentAgentId: string) {
+        peakInFlight = Math.max(peakInFlight, ++inFlight);
+        await Promise.resolve();
+        inFlight--;
+        return [{ id: "child", parentAgentId }];
+      },
+    };
+    const manager = {
+      agents: { get: () => ({ internal: false }) },
+      runningProviderSubagents: { get: () => running, size: idleCount },
+      providerSubagents: store,
+    } as unknown as AgentManager;
+    const start = performance.now();
+    const result = eager
+      ? (
+          await Promise.all(
+            parents.map((id) =>
+              store.list(id).then((listed) => listed.filter((child) => running.has(child.id))),
+            ),
+          )
+        ).flat()
+      : await AgentManager.prototype.listProviderSubagentActivity.call(manager, parents);
+    const elapsedMs = performance.now() - start;
+    assert.equal(result.length, idleCount);
+    for (let index = 0; index < result.length; index++)
+      assert.equal(result[index]!.parentAgentId, parents[index]);
+    assert.equal(peakInFlight, eager ? idleCount : Math.min(idleCount, 128));
+    console.log(JSON.stringify({ idleCount, eager, peakInFlight, elapsedMs }));
+  }
+  process.exit(0);
+}
+
 let idleReads = 0;
 const idle = { id: "idle", internal: false };
 const parent = { id: "parent", internal: false };
@@ -19,6 +83,7 @@ const indexedParents = new Map([
 ]);
 const otherRunning = new Set(["other-child"]);
 const runningProviderSubagents = {
+  size: indexedParents.size,
   get(id: string) {
     return indexedParents.get(id) ?? (scoped && id.startsWith("other-") ? otherRunning : undefined);
   },

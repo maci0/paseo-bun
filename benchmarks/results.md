@@ -7144,3 +7144,17 @@ median fell from 49.42 to 0.0093 ms. All samples verified the same prompt
 timestamps. The logical 100-million-ID scope passed without being iterated
 in both modes, taking 0.0294 ms cold and 0.0233 ms loaded. These are
 storage lookup timings with a prepared scope.
+
+## Bounding provider subagent activity reads
+
+Run `bun benchmarks/provider-subagent-activity.ts 100000 1 --active-parents`.
+Two alternating samples per variant returned the same 100,000 child
+descriptors in the same order. Peak in-flight store calls fell from
+100,000 to 128. Wall time overlapped at 33.07–49.60 ms eager and
+19.87–64.74 ms batched. The store is a mock with one child per parent.
+
+The `--inactive-scope` fixture consumed all ten million generated
+parent IDs in the baseline and zero in the revised path. At 100 million
+logical parents, the revised path made zero visits and zero store
+requests. Workspace activity supplies parent IDs lazily, so an empty
+running index also avoids building a parent-ID array.
