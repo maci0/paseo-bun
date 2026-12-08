@@ -6591,3 +6591,25 @@ PASEO_BENCH_FILE_EXPLORER_BASELINE=/absolute/path/to/baseline.ts \
   bun benchmarks/file-explorer-expansion.ts 1000000 --restore --last-name-ordered
 bun benchmarks/file-explorer-expansion.ts 100000000 --restore --last-name-ordered
 ```
+
+## Deferring browser panel-state serialization
+
+Browser panel updates reuse the existing deferred persistence adapter.
+Rapid changes coalesce, and page hide initiates a write of the latest
+snapshot. Validation and serialization still occur at flush, and the
+persisted format stays the same.
+
+In two alternating samples of eight updates with saved folders for
+100,000 workspaces, synchronous work on the input path averaged 500.57 ms
+before and 0.057 ms after. The deferred flush averaged 81.00 ms. Each
+deferred sample wrote one value instead of eight and read back the same
+final state. The harness uses an in-memory backing store, so these are
+validation and JSON encoding measurements rather than browser storage I/O.
+
+The updated 10,000-file Chromium Explorer scenario passed. The development
+build recorded 15.4 ms for hover, 73.0 ms for cached expand, and 274.9 ms for
+refresh in this diagnostic run.
+
+```sh
+bun benchmarks/panel-persistence.ts 100000
+```
