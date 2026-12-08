@@ -4852,3 +4852,11 @@ ancestor offsets. The tab rail now reads only the required border-box
 width using a shared ResizeObserver and publishes the measurements in a
 single map update per batch. The microtask batch alone, still behind React
 Native Web's per-label timers, also hit the 3 GiB limit at 512 chats.
+
+With the shared observer, the matched 128-workspace, 512-chat,
+10,000-layout run passed at a 2.5 GiB unit peak. It restored all 512 tabs,
+retained all saved layouts, and persisted all four explorer resizes.
+The reload-to-selected-tab samples were 3.17, 5.15, and 8.71 seconds.
+New Workspace was visible after 143–167 ms across four attempts.
+These browser timings remain far above the isolated map timings.
+See [upstream PR #12515](https://github.com/getpaseo/paseo/pull/12515).
