@@ -7188,3 +7188,14 @@ write. With ten million descriptors, the revised path measured 0.0369 ms
 median using `--scoped-close-only`. That unit peaked at 2.3 GiB with zero
 swap, including seeding. Runtime shutdown outside child cancellation is
 outside the measurement.
+
+## Caching provider subagent membership
+
+Run `bun benchmarks/provider-subagent-parent-index.ts 1000000`.
+The fixture verifies one selected child in a map containing one million
+descriptor keys. Two full scans took 5.73 and 17.08 ms, while two warm
+reads took 0.0062 and 0.0054 ms. The first indexed read took 7.07 ms.
+A status-only descriptor replacement reused the cached membership with
+registry iteration disabled in the fixture. This isolates parent
+membership lookup. The first lookup still scans the descriptor map, and
+descriptor copying, row projection, and rendering are outside the timing.
