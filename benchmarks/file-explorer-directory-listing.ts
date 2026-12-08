@@ -38,6 +38,15 @@ try {
       assert.equal(result.path, ".");
       assert.equal(result.entries.length, count);
       assert(result.entries.some((entry) => entry.path === `file-${count - 1}.txt`));
+      for (let index = 1; index < result.entries.length; index++) {
+        const previousEntry = result.entries[index - 1]!;
+        const current = result.entries[index]!;
+        assert(
+          previousEntry.modifiedAt > current.modifiedAt ||
+            (previousEntry.modifiedAt === current.modifiedAt &&
+              previousEntry.name.localeCompare(current.name) <= 0),
+        );
+      }
       console.log(
         JSON.stringify({
           variant,

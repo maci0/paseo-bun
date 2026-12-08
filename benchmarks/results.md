@@ -5930,3 +5930,11 @@ The candidate also listed one million actual files under a 1,200 MiB
 unit cap with swap disabled. Listing took 10.53 s with a longest
 callback gap of 430.84 ms and 502.53 MiB process RSS after the list.
 This was a candidate-only run and excludes fixture creation and removal.
+
+A paired one-million-file run compared the bounded metadata path with a
+cooperative stable sort. Sorting 8,192-entry runs and yielding while
+merging reduced the longest scheduled callback gap from 2,459.00 ms
+to 32.28 ms. Both variants returned a million entries in the same
+timestamp and name order. Full listing times were 9.77 s and 7.19 s,
+respectively. These single-run figures include filesystem and runtime
+scheduling variance. The paired run used a preallocated merge buffer.
