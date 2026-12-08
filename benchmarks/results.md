@@ -4569,3 +4569,11 @@ and shared stylesheet mutations. The preview test now resets the reason
 counters directly so it also works with production React, where the
 Profiler commit callback is disabled. These are complete drag samples
 from one baseline and two candidate runs on Linux Chromium.
+
+A follow-up replaced both scroll-shade layout measurements with web resize
+observer entries. The same fixture passed all four Chromium scenarios,
+including the visible overflow shade. Median renderer task time rose from
+1,117.72 to 1,125.92 ms and script time from 470.79 to 486.35 ms. The
+experiment was dropped. The profile after the tab container width change
+still attributed 865.63 ms across four drags to React Native Web's offset
+reads, down from 1,040.05 ms in the baseline.
