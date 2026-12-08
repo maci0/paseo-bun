@@ -6068,3 +6068,24 @@ enumeration, and rendering.
 PASEO_BENCH_FILE_EXPLORER_BASELINE=/absolute/path/to/baseline.ts \\
   bun benchmarks/file-explorer-expansion.ts 16 --reveal-cached
 ```
+
+## Retaining only the requested Explorer listings on refresh
+
+Refresh advances the listing generation and retains cached listings for the
+root and expanded paths. It now looks up those keys directly when the retained
+path list is smaller than the old cache. When the cache is smaller, it scans the
+cache once without allocating intermediate entry arrays.
+
+In a five-call paired Bun test with one million cached directories and two to
+retain, median invalidation fell from 135.85 ms to 2.52 µs. Both versions
+retained the original two listing objects and advanced the generation. A
+separate 100-million-key logical cache test observed two lookups per call with
+no iteration and a 3.72 µs median. The logical cache advertises its size
+without materializing the collapsed entries. These timings cover invalidation
+and exclude daemon fetches, rendering, and later garbage collection.
+
+```sh
+PASEO_BENCH_EXPLORER_REFRESH_BASELINE=/absolute/path/to/baseline.ts \\
+  bun benchmarks/explorer-refresh-cache.ts 1000000
+bun benchmarks/explorer-refresh-cache.ts 100000000 --logical
+```

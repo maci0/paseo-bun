@@ -1,7 +1,7 @@
 # Paseo Bun performance improvements
 
 This table indexes the performance work recorded in [the benchmark results](benchmarks/results.md)
-through 0.20.2-bun.49. Each row uses the baseline and workload in its source
+through 0.20.2-bun.50. Each row uses the baseline and workload in its source
 section. Browser, storage, and synthetic measurements cover different scopes.
 “Baseline only” marks a diagnostic checkpoint and “No paired timing” marks a
 measurement without a comparable before sample. Successful scale checks,
@@ -114,7 +114,8 @@ explicitly and include regressions alongside improvements.
 | Browse for 30 suggestions with streaming reads in a million-file directory | 1,792.62 ms | 1,299.06 ms | 1.38× | [Benchmark](benchmarks/results.md#streaming-explicit-directory-browse-suggestions) | — |
 | Restore a collapsed Explorer across 100 million logical rows | 377.94 ms · 100 million reads | 0.78 ms · zero reads | 487× | [Benchmark](benchmarks/results.md#skipping-unnecessary-explorer-restore-scans) | [#12545](https://github.com/getpaseo/paseo/pull/12545) |
 | Restore a saved Explorer folder in the first of 100 million logical rows | 694.21 ms · 100 million reads | 0.28 ms · one read | 2,463× | [Benchmark](benchmarks/results.md#skipping-unnecessary-explorer-restore-scans) | [#12545](https://github.com/getpaseo/paseo/pull/12545) |
-| Reveal a file through 15 cached ancestors · Simulated 10 ms per listing | 163.18 ms · 16 requests | 10.93 ms · one request · next revision | 14.92× | [Benchmark](benchmarks/results.md#reusing-cached-ancestors-when-revealing-files) | [#12546](https://github.com/getpaseo/paseo/pull/12546) |
+| Reveal a file through 15 cached ancestors · Simulated 10 ms per listing | 163.18 ms · 16 requests | 10.93 ms · one request | 14.92× | [Benchmark](benchmarks/results.md#reusing-cached-ancestors-when-revealing-files) | [#12546](https://github.com/getpaseo/paseo/pull/12546) |
+| Invalidate an Explorer cache with one million listings while retaining two | 135.85 ms · median | 2.52 µs · two lookups | ~53,800× | [Benchmark](benchmarks/results.md#retaining-only-the-requested-explorer-listings-on-refresh) | [#12547](https://github.com/getpaseo/paseo/pull/12547) |
 | First file Explorer tree build sorted by modified time · One million files | 8,154.64 ms | 957.62 ms | 8.52× | [Benchmark](benchmarks/results.md#expanding-a-folder-beside-a-large-file-listing) | [#12541](https://github.com/getpaseo/paseo/pull/12541) |
 | First name-sorted Explorer tree build · One million files · Filtered listing | 1,423–1,555 ms | 1,297–1,355 ms | 1.12× mean | [Benchmark](benchmarks/results.md#avoiding-a-second-copy-of-visible-explorer-entries) | — |
 | Update the file filter 10,000 times while retaining 100 displayed matches | 111.52–116.19 ms | 0.33–0.46 ms | 289× mean | [Benchmark](benchmarks/results.md#reusing-file-filter-matches-while-typing) | — |
