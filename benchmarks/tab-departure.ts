@@ -73,6 +73,7 @@ for (const [name, change] of [
   ],
 ] as const) {
   const start = performance.now();
+  let firstMs = 0;
   for (let index = 0; index < iterations; index++) {
     const result = change();
     assert(result);
@@ -82,12 +83,14 @@ for (const [name, change] of [
       name === "close" ? parentTabIdByTabId : layout.parentTabIdByTabId,
     );
     assert.equal(findPaneById(result.root, "unrelated"), findPaneById(layout.root, "unrelated"));
+    if (index === 0) firstMs = performance.now() - start;
   }
   console.log(
     JSON.stringify({
       name,
       count,
       iterations,
+      firstMs,
       parentLinks: Object.keys(layout.parentTabIdByTabId ?? {}).length,
       ms: performance.now() - start,
     }),

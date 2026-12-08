@@ -3993,3 +3993,10 @@ Each result covers ten actions. The 100M run peaked at 1.5 GiB. The
 tab and verifies that closing it removes the link. With 100M entries, ten
 closes took 2609.91 ms because a missing endpoint still requires a full scan.
 Ten moves took 0.60 ms and ten splits took 0.44 ms in that case.
+
+For one unresolved endpoint, validation uses the pane's membership lookup.
+Each large immutable tab ID list retains its latest miss, so subsequent
+operations can skip a repeated lookup. In the 100M
+`--removed-parent-link` case, the first close fell from 316.12 ms to
+46.98 ms. Ten closes fell from 3202.56 ms to 47.39 ms. The first uncached
+miss still scans the list. Peak memory was 1.5 GiB in both runs.
