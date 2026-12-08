@@ -6613,3 +6613,7 @@ refresh in this diagnostic run.
 ```sh
 bun benchmarks/panel-persistence.ts 100000
 ```
+
+## Caching panel path validation
+
+Run `bun benchmarks/panel-persistence.ts 100000 --compare-validation`. Each run primes storage, queues eight sidebar-width updates, and times the deferred flush against an in-memory storage adapter. Both variants write once and verify the restored state. The mean of two runs fell from 47.41 ms to 3.67 ms (12.9×). The flush still serializes the full panel state as JSON. This benchmark excludes browser storage I/O and first-write validation.

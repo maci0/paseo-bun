@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { PanelPersistedStateSchema } from "../paseo/packages/app/src/stores/panel-store/state.ts";
+import { createPanelWriteSchema, PanelPersistedStateSchema } from "../paseo/packages/app/src/stores/panel-store/state.ts";
 import { deferWebPersistWrites } from "../paseo/packages/app/src/storage/deferred-web-persist-storage.ts";
 import { createValidatedPersistStorage } from "../paseo/packages/app/src/storage/validated-persist-storage.ts";
 
@@ -10,7 +10,11 @@ const paths = [".", "src", "src/components", "docs"];
 const expandedPathsByWorkspace = Object.fromEntries(
   Array.from({ length: workspaces }, (_, index) => [`workspace:${index}`, paths]),
 );
-for (const deferred of [false, true, true, false]) {
+const compareValidation = process.argv.includes("--compare-validation");
+const runs = compareValidation
+  ? [false, true, true, false].map((cachedValidation) => ({ deferred: true, cachedValidation }))
+  : [false, true, true, false].map((deferred) => ({ deferred, cachedValidation: false }));
+for (const { deferred, cachedValidation } of runs) {
   let serialized = "";
   let writes = 0;
   const page = new EventTarget();
@@ -26,9 +30,16 @@ for (const deferred of [false, true, true, false]) {
       },
     },
     PanelPersistedStateSchema,
-    { skipUnchanged: true },
+    { skipUnchanged: true, writeSchema: cachedValidation ? createPanelWriteSchema() : undefined },
   );
   const persistence = deferred ? deferWebPersistWrites(storage, page) : storage;
+  if (compareValidation) {
+    await storage.setItem("panel-state", {
+      state: { expandedPathsByWorkspace, sidebarWidth: 319 },
+      version: 17,
+    });
+    writes = 0;
+  }
   const started = performance.now();
   for (let update = 0; update < updates; update++) {
     void persistence.setItem("panel-state", {
@@ -47,5 +58,5 @@ for (const deferred of [false, true, true, false]) {
     restored?.state.expandedPathsByWorkspace?.[`workspace:${workspaces - 1}`],
     paths,
   );
-  console.log(JSON.stringify({ workspaces, deferred, updates, eventMs, flushMs, writes }));
+  console.log(JSON.stringify({ workspaces, deferred, cachedValidation, updates, eventMs, flushMs, writes }));
 }
