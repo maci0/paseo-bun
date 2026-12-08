@@ -4520,3 +4520,19 @@ The oldest-first cooperative scan took 6.74 s, peaked at 49.1 MiB in a
 512 MiB transient unit, and recorded 0.65 ms p95 and 2.43 ms maximum
 lateness on the 5 ms timer. It used one CPU and excludes storage,
 network, and UI rendering.
+
+### Paging 100 million conversations with tied timestamps
+
+The tied fixture gives every synthetic conversation the same timestamp
+and verifies the exact page following an ID cursor in the middle of
+the catalog. Ranking remains cooperative and uses the 512 MiB cap.
+
+| Experiment | Baseline / candidate wall time | Baseline / candidate p95 timer lateness |
+| --- | ---: | ---: |
+| Replace already-dominated prefixes in oldest-first input | 6.44 / 6.45 s | 0.57 / 0.83 ms |
+| Replace already-dominated prefixes in permuted input | 7.42 / 7.37 s | 0.64 / 0.69 ms |
+| Reuse a collator in tied-timestamp input | 7.72 / 9.01 s | 0.72 / 0.83 ms |
+
+The tied baseline verified all 201 returned IDs and peaked at 69.6 MiB.
+Both experiments preserved the page. Neither is in the build. These are
+single production-ranker runs with synthetic rows and exclude storage I/O.

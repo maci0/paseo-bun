@@ -77,6 +77,7 @@ bun benchmarks/conversation-pages.ts 1000000 --legacy-cursor
 bun benchmarks/conversation-pages.ts 100000000 --cursor --lazy --once
 bun benchmarks/conversation-pages.ts 100000000 --cursor --lazy --cooperative --once
 bun benchmarks/conversation-pages.ts 100000000 --cursor --lazy --cooperative --ascending --once
+bun benchmarks/conversation-pages.ts 100000000 --cursor --lazy --cooperative --tied --once
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.ts
 ```
 
@@ -88,7 +89,8 @@ Set `PASEO_BENCH_CONVERSATION_PAGER` to the absolute path of another
 `sortable-pager.ts` to compare implementations with the same fixture.
 Use `--cursor-offset=4294537798` to start near the newest end of the
 permuted timestamp range or `--cursor-offset=429497` near its oldest end.
-`--ascending` feeds the lazy fixture in oldest-first order.
+`--ascending` feeds the lazy fixture in oldest-first order. `--tied`
+gives every row the same timestamp and pages through its sortable IDs.
 
 - History hydrates a canonical transcript with prompts, tool calls, and replies.
   It accepts optional turn counts, for example `benchmarks/history.ts 100 1000 5000`.
