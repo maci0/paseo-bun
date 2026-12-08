@@ -6717,3 +6717,17 @@ This uses an in-memory adapter and excludes browser storage I/O and initial
 catalog construction. The existing flat JSON stays readable. Every save
 still assembles and transfers the full string, so its cost still depends on
 snapshot size.
+
+## Incremental IndexedDB panel commits in Chromium
+
+Run `bun benchmarks/panel-browser-storage.ts 1000000 --parts`. Both variants
+write through a real IndexedDB transaction, edit one workspace four times,
+and restore the final snapshot through a fresh adapter. The baseline stores
+the full snapshot as one value. The new adapter puts only changed fragments
+and commits the manifest in the same transaction.
+
+Across eight warm commits per variant, the mean fell from 77.10 ms to
+1.125 ms (68.53×). The first save averaged 805.75 ms before and 698.30 ms
+after across two samples per variant. The first save and restore still
+process the whole catalog. Existing snapshots stay readable on upgrade.
+Older builds cannot read the new large-snapshot marker.

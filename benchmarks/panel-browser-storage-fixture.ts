@@ -1,5 +1,8 @@
+import { createBrowserPanelBackingStorage } from "../paseo/packages/app/src/stores/panel-store/browser-persistence.ts";
+import { PanelPathCatalog } from "../paseo/packages/app/src/stores/panel-store/path-catalog.ts";
 import {
   createPanelSerializer,
+  createBucketedPanelPersistenceSchemas,
   createPanelPersistenceSchemas,
   createPanelWriteSchema,
   PanelPersistedStateSchema,
@@ -120,6 +123,59 @@ export async function measure(
       payloadChars: localStorage.getItem(key)?.length,
       flushes,
     };
+  } finally {
+    await storage.removeItem(key);
+  }
+}
+
+export async function measureParts(workspaces: number, incremental: boolean) {
+  const key = "panel-parts-perf";
+  const expandedPathsByWorkspace: Record<string, string[]> = {};
+  for (let index = 0; index < workspaces; index++) {
+    expandedPathsByWorkspace[`workspace:${index}`] = [".", "src"];
+  }
+  let catalog = PanelPathCatalog.fromRecord(expandedPathsByWorkspace);
+  const schemas = createBucketedPanelPersistenceSchemas();
+  function openStorage() {
+    const browser = incremental
+      ? createBrowserPanelBackingStorage(() => localStorage, indexedDB)
+      : undefined;
+    const backing = browser ?? createPersistOverflowStorage(() => localStorage, indexedDB);
+    return createValidatedPersistStorage(backing, schemas.readSchema, {
+      writeSchema: schemas.writeSchema,
+      serialize: createPanelSerializer(),
+      write: browser?.write,
+    });
+  }
+  const storage = openStorage();
+  try {
+    const save = (sidebarWidth: number) =>
+      storage.setItem(key, {
+        state: { expandedPathsByWorkspace: catalog, sidebarWidth },
+        version: 17,
+      });
+    const coldStarted = performance.now();
+    await save(320);
+    const coldMs = performance.now() - coldStarted;
+    const commits = [];
+    for (let index = 0; index < 4; index++) {
+      const started = performance.now();
+      catalog = catalog.set(`workspace:${workspaces - 1}`, [".", `src/${index}`]);
+      await save(321 + index);
+      commits.push(performance.now() - started);
+    }
+    const restored = await openStorage().getItem(key);
+    if (
+      !restored ||
+      restored.state.sidebarWidth !== 324 ||
+      Object.keys(restored.state.expandedPathsByWorkspace ?? {}).length !== workspaces ||
+      (restored.state.expandedPathsByWorkspace as Record<string, string[]>)[
+        `workspace:${workspaces - 1}`
+      ]?.[1] !== "src/3"
+    ) {
+      throw new Error("Unexpected panel state after IndexedDB commit");
+    }
+    return { workspaces, incremental, coldMs, commits };
   } finally {
     await storage.removeItem(key);
   }
