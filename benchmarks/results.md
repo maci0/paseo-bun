@@ -4544,3 +4544,16 @@ the catalog. Ranking remains cooperative and uses the 512 MiB cap.
 The tied baseline verified all 201 returned IDs and peaked at 69.6 MiB.
 Both experiments preserved the page. Neither is in the build. These are
 single production-ranker runs with synthetic rows and exclude storage I/O.
+
+### Explorer resize with fine pointer steps
+
+On the .11 web build, four 120-step drags with 256 chats, 64 workspaces,
+and 2,000 cached layouts persisted widths of 380, 350, 380, and 320 px.
+Median renderer task time was 1,191.28 ms per drag, including 531.54 ms
+of script time. Median automation wall time was 2,101.61 ms.
+These timings cover the complete 120-step drag through pointer release.
+The full Chromium scenario passed and peaked at 2.5 GiB in a 3 GiB
+transient unit with swap disabled. This run collected an individual CPU
+profile for each drag.
+
+The finer input option is available in the [fork benchmark branch](https://github.com/maci0/paseo/commit/6cd6388c3).

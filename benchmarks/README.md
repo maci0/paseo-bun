@@ -326,7 +326,8 @@ Set `PASEO_SIDEBAR_INTERACTION_PROFILE_ACTION=workspace-switch` to capture
 one CPU profile per workspace switch. The value can be any action name in
 `byAction`. This option replaces whole-run CPU profiling for that run.
 
-The `explorer-resize-drag` action uses four 12-step pointer drags. After
+The `explorer-resize-drag` action uses four 12-step pointer drags by default.
+Set `PASEO_EXPLORER_RESIZE_STEPS=120` to exercise finer pointer input. After
 each drag the scenario verifies that the visible width changed and that
 the width in local storage matches. The renderer action sample ends at
 pointer release.
