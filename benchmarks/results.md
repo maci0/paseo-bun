@@ -5057,3 +5057,21 @@ every running service, while the candidate constructs one per scan.
 This isolates the production selector on a generated workload and
 excludes React, browser paint and daemon traffic. The row memoization
 was not timed by this benchmark.
+
+### Sidebar label definitions by host catalog
+
+Sidebar rows subscribe to the label catalog of their own host. The first
+row lookup indexes its immutable catalog snapshot. Other rows reuse that
+index, and an unrelated host update cannot invalidate their subscription.
+The existing lookup keeps workspace assignment order, normalized matching,
+and each host's own label colors. A replacement catalog gets a new index.
+
+The Bun fixture resolves two assignments for each of 10,000 generated rows
+against one 10,000-label catalog, with one hit and one miss per row.
+The previous implementation rebuilds a 10,000-entry map for every row,
+visiting 100 million catalog entries in each sample. Five alternating
+samples gave 25,715.33 ms before and 1.576 ms with a warm index. The first
+indexed lookup, including one full index build, measured 1.784 ms.
+The benchmark unit peaked at 38.6 MiB. The isolated benchmark excludes
+React and browser rendering. All three Chromium label workflows passed
+on the production candidate.

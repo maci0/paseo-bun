@@ -686,3 +686,10 @@ baseline=$(mktemp -d)/service-summary.ts
 git -C paseo show 400976b4e:packages/app/src/components/sidebar/workspace-meta-row/service-summary.ts > "$baseline"
 bun benchmarks/workspace-service-summary.ts "$baseline" 10000 10000 5
 ```
+
+### Sidebar label definition lookup
+
+Run `bun benchmarks/workspace-label-definitions.ts 10000 10000 5` to
+compare rebuilding a host's catalog map on each workspace row with reusing
+one index. The first arguments set the label and row counts. The first
+indexed lookup is timed separately from the warm samples.
