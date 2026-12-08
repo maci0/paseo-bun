@@ -4773,3 +4773,9 @@ with individual samples varying substantially across both runs. The fixture
 uses an in-memory JSON adapter and excludes browser startup, rendering,
 and disk I/O. The upstream change and measurements are in
 [getpaseo/paseo#12509](https://github.com/getpaseo/paseo/pull/12509).
+
+The Bun hydration candidate reached the explorer resize step at
+256 workspaces, 512 chats, and 10,000 saved layouts with the same 3 GiB
+cap. The unit peaked at 2.8 GiB and exited after the harness timed out
+waiting for the explorer width to persist. This run used an Electron-target
+web export in Chromium and did not finish collecting action timings.
