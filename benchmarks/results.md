@@ -7168,3 +7168,11 @@ scope. Across nine measured samples per implementation, the median for
 1,000 reads fell from 8.67 to 3.59 ms (2.42×), and median process CPU
 from 14.28 to 6.54 ms. Both variants checked every returned ID. Bulk
 seeding and ingesting provider events are outside the timing.
+
+The revised singleton path also completed the same command with
+`100000000` physical SQLite child rows. The median of nine samples was
+3.23 ms wall and 6.15 ms process CPU per 1,000 reads. The isolated unit
+peaked at 2.3 GiB with zero swap, including seeding. SQLite used
+`timeline_scopes_child` with both parent and child IDs bound. The
+harness removed the temporary database on completion. The 100-million-row
+run measured only the revised implementation.
