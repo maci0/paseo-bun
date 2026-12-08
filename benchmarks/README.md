@@ -376,6 +376,13 @@ the path of a checkout containing the
 [parent index change](https://github.com/maci0/paseo/commit/206362754)
 when the distribution submodule predates it.
 
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-agent-activity.ts 100000000`
+to alternate the leading agent in one workspace after indexing a generated
+directory. It verifies that each update preserves the workspace's status
+timestamp and avoids scanning the directory. Until the distribution submodule
+includes the [incremental activity change](https://github.com/maci0/paseo/commit/311a42322),
+set `PASEO_BENCH_FORK` and the TypeScript config path to a checkout containing it.
+
 ## UI action coverage
 
 Enable the shared browser recorder to measure trusted events against production

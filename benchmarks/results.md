@@ -4633,3 +4633,20 @@ zero directory entries. The benchmark peaked at 62.5 MiB under a 512 MiB cap
 and covers the parent index. It excludes the store's agent map copy, workspace
 activity calculations, transport, and rendering. Reparenting an existing
 agent can rebuild the index to preserve order for tied timestamps.
+
+### Workspace activity updates with a stable status
+
+The incremental update matched the original reducer through 100,000
+generated changes covering timestamp ties, workspace moves, archive changes,
+and parent dependencies. The 100-million-agent fixture placed all agents in
+one workspace and alternated the leader without changing its status. The
+initial index took 3.33 s. The next 1,000 updates took 0.84 ms total and
+retained the original workspace status timestamp without scanning the
+directory. The synthetic run peaked at 67.9 MiB under a 512 MiB cap with swap
+disabled. It excludes creating the agent snapshots, transport, and rendering.
+
+In the first 1,024-agent Chromium comparison, source-mapped self time in
+the workspace activity functions fell from 24.41 to 1.57 ms in the first
+10-second load window. Median renderer task time per received update rose
+from 0.89 to 0.99 ms across three windows, and median delivery fell from
+38.4 to 32 updates per second. The renderer result needs a matched repeat.
