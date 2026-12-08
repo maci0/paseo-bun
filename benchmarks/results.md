@@ -3372,3 +3372,25 @@ field and 164.4 ms to the row. The global New Workspace picker appeared at
 These are click-to-DOM timings under load. This run used one browser worker
 under a 5 GiB cap and establishes a new 200-workspace reference, with no
 matched baseline for this workload.
+
+### Sidebar selection during History navigation
+
+Project blocks now use their resolved selection to decide whether to render
+again when a workspace route loses or gains focus. An unrelated project keeps
+its previous render.
+
+A paired production Chromium CPU profile used 200 seeded Git workspaces,
+eight chats, and six visible sidebar rows. The first History row reached the
+DOM in 652.7 ms before and 334.7 ms after. Across three cached opens, the median
+fell from 367.0 to 254.4 ms. The search field medians fell from 366.4 to
+254.3 ms. Chrome reported 575.0 to 297.0 ms of script time for the first open
+and 371.7 to 257.3 ms for the median cached open.
+
+These are one profiled run per build with separate fixture seeds. Timing
+varies with profiling and host load. The measurements end at DOM insertion.
+A separate Chromium test verified that History clears the selected workspace,
+Back restores it, and an unrelated workspace stays unselected.
+
+Run the sidebar browser profile with
+`PASEO_SIDEBAR_INTERACTION_WORKSPACES=200` and
+`PASEO_SIDEBAR_INTERACTION_CPU_PROFILE=1`.
