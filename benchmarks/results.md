@@ -5362,10 +5362,17 @@ The fixture completed under a 3 GiB unit memory cap with swap disabled.
 At ten million active rows, the indexed first page returned all 100
 workspaces in 38.77 ms with 58.3 MiB process RSS. The additive index took
 30.46 s to build outside the timer in that 2 GiB run.
+At 100 million active rows the indexed first page returned 200 of
+the project's 1,000 matching workspaces in 117.24 ms, with a next
+page available and 73.7 MiB process RSS. The fixture used a 59.77 GB
+SQLite database and ran under 2 GiB with swap disabled. Seeding took
+710.79 s and the one-time index migration took 209.90 s, both outside
+the page timer. This run used only the indexed path.
 
 ```sh
 bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page --hydrate
 bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page
+bun benchmarks/workspace-registry-cold-lookups.ts 100000000 --project-page
 ```
 
 ### Terminal inventory during scoped workspace refreshes
