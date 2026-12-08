@@ -1,0 +1,96 @@
+import {
+  createPanelSerializer,
+  createPanelWriteSchema,
+  PanelPersistedStateSchema,
+} from "../paseo/packages/app/src/stores/panel-store/state.ts";
+import { createValidatedPersistStorage } from "../paseo/packages/app/src/storage/validated-persist-storage.ts";
+import { deferWebPersistWrites } from "../paseo/packages/app/src/storage/deferred-web-persist-storage.ts";
+
+import {
+  createPersistOverflowStorage,
+  WORKSPACE_LAYOUT_OVERFLOW_MARKER,
+} from "../paseo/packages/app/src/storage/persist-overflow.ts";
+
+export async function measure(workspaces: number, reuseJson: boolean, overflow: boolean) {
+  const key = "panel-perf";
+  const expandedPathsByWorkspace: Record<string, string[]> = {};
+  for (let index = 0; index < workspaces; index++) {
+    expandedPathsByWorkspace[`workspace:${index}`] = [".", "src", "src/components", "docs"];
+  }
+
+  let ioMs = 0;
+  let localWrites = 0;
+  const backing = overflow
+    ? createPersistOverflowStorage(() => localStorage, indexedDB)
+    : {
+        getItem: (name: string) => localStorage.getItem(name),
+        removeItem: (name: string) => localStorage.removeItem(name),
+        setItem: (name: string, value: string) => {
+          const started = performance.now();
+          localStorage.setItem(name, value);
+          ioMs = performance.now() - started;
+          localWrites++;
+        },
+      };
+  const storage = createValidatedPersistStorage(backing, PanelPersistedStateSchema, {
+    writeSchema: createPanelWriteSchema(),
+    serialize: reuseJson ? createPanelSerializer() : undefined,
+  });
+  const page = new EventTarget();
+  const deferred = deferWebPersistWrites(storage, page);
+  try {
+    const firstWriteStarted = performance.now();
+    await storage.setItem(key, {
+      state: { expandedPathsByWorkspace, sidebarWidth: 319 },
+      version: 17,
+    });
+    const firstWriteMs = performance.now() - firstWriteStarted;
+    if (overflow) {
+      if (localStorage.getItem(key) !== WORKSPACE_LAYOUT_OVERFLOW_MARKER) {
+        throw new Error("Fixture did not exceed the localStorage quota");
+      }
+      const restored = await storage.getItem(key);
+      const paths = restored?.state.expandedPathsByWorkspace;
+      if (
+        !paths ||
+        Object.keys(paths).length !== workspaces ||
+        paths[`workspace:${workspaces - 1}`]?.[3] !== "docs" ||
+        restored.state.sidebarWidth !== 319
+      ) {
+        throw new Error("Unexpected panel state after IndexedDB round trip");
+      }
+      return { workspaces, overflow, firstWriteMs };
+    }
+    const flushes = [];
+    for (let sample = 0; sample < 10; sample++) {
+      for (let update = 0; update < 8; update++) {
+        void deferred.setItem(key, {
+          state: { expandedPathsByWorkspace, sidebarWidth: 320 + sample * 8 + update },
+          version: 17,
+        });
+      }
+      const started = performance.now();
+      page.dispatchEvent(new Event("pagehide"));
+      flushes.push({ totalMs: performance.now() - started, ioMs });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    const expected = 399;
+    const restored = await storage.getItem(key);
+    if (
+      localWrites !== flushes.length + 1 ||
+      restored?.state.sidebarWidth !== expected ||
+      restored.state.expandedPathsByWorkspace?.[`workspace:${workspaces - 1}`]?.[3] !== "docs"
+    ) {
+      throw new Error("Unexpected panel state after browser storage round trip");
+    }
+    return {
+      workspaces,
+      reuseJson,
+      firstWriteMs,
+      payloadChars: localStorage.getItem(key)?.length,
+      flushes,
+    };
+  } finally {
+    await storage.removeItem(key);
+  }
+}

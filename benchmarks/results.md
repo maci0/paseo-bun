@@ -6627,3 +6627,21 @@ byte length of the full payload to include traversal of the assembled string.
 The mean of two runs fell from 42.94 ms to 20.54 ms (2.09×). The benchmark
 does not measure browser storage I/O. A changed catalog still needs to be
 encoded in full, and every save still writes the full snapshot.
+
+## Chromium panel persistence
+
+`bun benchmarks/panel-browser-storage.ts 50000` writes a 2,688,962-character
+snapshot to Chromium localStorage. Across 20 warm flushes per variant, the
+mean fell from 15.03 ms to 4.51 ms with cached JSON (3.33×). The localStorage
+call itself averaged 3.71 ms before and 4.40 ms after. Both variants restored
+the final settings from browser storage.
+
+Without overflow storage, the same fixture at 100,000 workspaces fails its
+first write with Chromium's quota error. With
+`bun benchmarks/panel-browser-storage.ts 1000000 --overflow`, Chromium saved
+and restored all one million workspaces through IndexedDB. The first write
+took 1,052.70 ms including validation, encoding, and the IndexedDB transaction.
+The fixture uses an isolated origin and does not connect to the Paseo daemon.
+
+A second run confirmed the behavior. Warm flushes averaged 17.46 ms before
+and 4.38 ms after, and the one-million-workspace first write took 1,139.90 ms.
