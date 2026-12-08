@@ -1,0 +1,444 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import pino from "../paseo/node_modules/pino/pino.js";
+import {
+  agentCatalogSchema,
+  SqliteAgentCatalog,
+} from "../paseo/packages/server/src/server/agent/agent-catalog-storage.ts";
+import {
+  AgentStorage,
+  type StoredAgentRecord,
+} from "../paseo/packages/server/src/server/agent/agent-storage.ts";
+import {
+  AgentDirectory,
+  type AgentDirectoryCandidate,
+} from "../paseo/packages/server/src/server/agent/directory.ts";
+import {
+  collectAgentDirectoryBatches,
+  collectAgentDirectoryPage,
+  collectAgentDirectorySearchPage,
+} from "../paseo/packages/server/src/server/agent/directory-page.ts";
+import { SortablePager } from "../paseo/packages/server/src/server/pagination/sortable-pager.ts";
+import type {
+  AgentSnapshotPayload,
+  ProjectPlacementPayload,
+} from "../paseo/packages/server/src/server/messages.ts";
+import { createRestartRecovery } from "../paseo/packages/server/src/server/agent/restart-recovery/index.ts";
+import { timelineSchema } from "../paseo/packages/server/src/server/agent/timeline/internal/sqlite-backend.ts";
+import { openDaemonDatabase } from "../paseo/packages/server/src/server/database/index.ts";
+
+const count = Number(process.argv[2] ?? 100_000);
+if (!Number.isSafeInteger(count) || count < 1) throw new Error("Expected a positive agent count");
+const mostlyArchived = process.argv.includes("--mostly-archived");
+const providerHandles = process.argv.includes("--provider-handles");
+const historyMigration = process.argv.includes("--history-migration");
+const scanHistoryTies = process.argv.includes("--scan-history-ties");
+const historyTies = process.argv.includes("--history-ties");
+const historyIndex = historyTies || process.argv.includes("--history-index");
+const fixtureId = (index: number) =>
+  historyTies ? `00000000-0000-4000-8000-${index.toString(16).padStart(12, "0")}` : String(index);
+const archivedPage = process.argv.includes("--archived-page");
+const archivedSearch = process.argv.includes("--archived-search");
+const searchBaseline = process.argv.includes("--search-baseline");
+const archivedListing = process.argv.includes("--archived-listing");
+const importList = process.argv.includes("--import-list");
+const mixedImportProviders = process.argv.includes("--mixed-import-providers");
+const importBaseline = process.argv
+  .find((arg) => arg.startsWith("--import-baseline="))
+  ?.slice("--import-baseline=".length);
+const executionLookup = process.argv.includes("--execution-lookup");
+const executionOwner = {
+  kind: "daemon",
+  daemonId: "fixture-daemon",
+  executionId: "fixture-execution",
+} as const;
+const sparseWorkspaceRequest = process.argv.includes("--sparse-workspace-request");
+const logger = pino({ level: "silent" });
+const open = (directory: string, beforeHistoryIndex = false) =>
+  openDaemonDatabase({
+    path: join(directory, "paseo.db"),
+    logger,
+    modules: [
+      timelineSchema,
+      beforeHistoryIndex
+        ? { ...agentCatalogSchema, migrations: agentCatalogSchema.migrations.slice(0, -1) }
+        : agentCatalogSchema,
+    ],
+  });
+
+function* fixture(): Iterable<StoredAgentRecord> {
+  const timestamp = "2026-01-01T00:00:00.000Z";
+  for (let i = 0; i < count; i++) {
+    const provider = mixedImportProviders && i >= 32 ? "claude" : "codex";
+    yield {
+      id: fixtureId(i),
+      provider,
+      cwd: "/fixture",
+      workspaceId: "0",
+      createdAt: timestamp,
+      updatedAt:
+        historyIndex && !historyTies
+          ? new Date(Date.parse(timestamp) + i * 1000).toISOString()
+          : timestamp,
+      lastUserMessageAt: timestamp,
+      lastStatus: "closed",
+      labels: {},
+      ...(archivedSearch && i === 0 ? { title: "Needle" } : {}),
+      ...(providerHandles
+        ? {
+            persistence: { provider, sessionId: `session-${i}` },
+            previousSessions: [
+              { provider: i === 32 ? "codex" : provider, sessionId: `previous-${i}` },
+            ],
+          }
+        : {}),
+      ...(executionLookup && i === count - 1 ? { owner: executionOwner } : {}),
+      archivedAt: (mostlyArchived ? i >= 32 : i % 4 !== 0) ? timestamp : undefined,
+    };
+  }
+}
+
+async function reopen(directory: string) {
+  const start = performance.now();
+  const usage = process.cpuUsage();
+  const database = open(directory);
+  const openWallMs = performance.now() - start;
+  try {
+    const catalog = new SqliteAgentCatalog(database);
+    const storage = new AgentStorage(join(directory, "agents"), logger, catalog);
+    await storage.initialize();
+    if (archivedSearch || archivedPage) {
+      let indexedRows = 0;
+      const readBatch = catalog.readHistoryBatch.bind(catalog);
+      catalog.readHistoryBatch = (...args) => {
+        const rows = readBatch(...args);
+        indexedRows += rows.length;
+        return rows;
+      };
+      if (scanHistoryTies) catalog.hasNonUuidHistoryIds = () => true;
+      const agents = new AgentDirectory({
+        manager: { listAgents: () => [] },
+        storage,
+        workspaces: { get: async () => null },
+        projectLive: async () => {
+          throw new Error("Unexpected live agent");
+        },
+        projectStored: (record) => record as unknown as AgentSnapshotPayload,
+        isProviderVisible: () => true,
+        registeredProviders: () => ["codex"],
+      });
+      const row = (candidate: AgentDirectoryCandidate) =>
+        "stored" in candidate ? candidate.stored : candidate;
+      const pager = new SortablePager<AgentDirectoryCandidate, "updated_at">({
+        label: "bench",
+        validKeys: ["updated_at"],
+        defaultSort: [{ key: "updated_at", direction: "desc" }],
+        getId: (candidate) => row(candidate).id,
+        getSortValue: (candidate) => Date.parse(row(candidate).updatedAt),
+      });
+      const sort = pager.normalizeSort(undefined);
+      const filter = { includeArchived: true };
+      const placement = {
+        workspaceName: "Fixture",
+        projectName: "Fixture",
+        checkout: { currentBranch: "main" },
+      } as ProjectPlacementPayload;
+      const options = {
+        getPlacement: () => placement,
+        search: archivedPage ? undefined : "needle",
+        filter,
+        limit: 200,
+        pager,
+        sort,
+      };
+      const started = performance.now();
+      const heartbeat = new Promise<number>((resolve) =>
+        setImmediate(() => resolve(performance.now() - started)),
+      );
+      let result;
+      if (searchBaseline) {
+        const candidates = await agents.listCandidates(filter);
+        result = archivedPage
+          ? await collectAgentDirectoryPage({
+              ...options,
+              candidates: await pager.prepareOrdered(candidates, sort, (options.limit + 1) * 2),
+            })
+          : await collectAgentDirectorySearchPage({ ...options, candidates });
+      } else {
+        result = await collectAgentDirectoryBatches({
+          ...options,
+          batches: (await agents.archivedCandidateBatches(filter, historyIndex ? {} : undefined))!,
+        });
+      }
+      const searchWallMs = performance.now() - started;
+      const firstPageRowsRead = indexedRows;
+      if (
+        result.length !== (archivedPage ? Math.min(count, options.limit + 1) : 1) ||
+        result[0]!.agent.id !==
+          fixtureId(archivedPage && historyIndex && !historyTies ? count - 1 : 0)
+      ) {
+        throw new Error("Unexpected archive search results");
+      }
+      let deepPageMs: number | undefined;
+      let deepPageRowsRead: number | undefined;
+      if (archivedPage && historyIndex && !searchBaseline && count > 402) {
+        const middle = Math.floor(count / 2);
+        const through = Date.parse("2026-01-01T00:00:00.000Z") + (historyTies ? 0 : middle * 1000);
+        const deepStarted = performance.now();
+        const deep = await collectAgentDirectoryBatches({
+          ...options,
+          batches: (await agents.archivedCandidateBatches(filter, {
+            through,
+            id: fixtureId(middle),
+          }))!,
+          cursor: { id: fixtureId(middle), sort, values: { updated_at: through } },
+        });
+        deepPageMs = performance.now() - deepStarted;
+        deepPageRowsRead = indexedRows - firstPageRowsRead;
+        if (
+          deep.length !== options.limit + 1 ||
+          deep[0]?.agent.id !== fixtureId(historyTies ? middle + 1 : middle - 1)
+        ) {
+          throw new Error("Unexpected indexed cursor results");
+        }
+      }
+      if (
+        historyTies &&
+        !scanHistoryTies &&
+        !searchBaseline &&
+        archivedPage &&
+        count > 512 &&
+        new Intl.Collator().resolvedOptions().locale === "en-US" &&
+        (firstPageRowsRead !== 256 || deepPageRowsRead !== 256)
+      ) {
+        throw new Error("A tied page should use one index batch");
+      }
+      console.log(
+        JSON.stringify({
+          count,
+          archivedPage,
+          historyIndex,
+          historyTies,
+          scanHistoryTies,
+          firstPageRowsRead,
+          deepPageRowsRead,
+          openWallMs,
+          searchBaseline,
+          searchWallMs,
+          deepPageMs,
+          heartbeatMs: await heartbeat,
+          peakRssKiB: process.resourceUsage().maxRSS,
+        }),
+      );
+      return;
+    }
+    if (archivedListing) {
+      const started = performance.now();
+      const records = await storage.listActive({ includeArchived: true });
+      const archiveWallMs = performance.now() - started;
+      if (records.length !== count || records.at(-1)?.id !== String(count - 1)) {
+        throw new Error("Unexpected archive results");
+      }
+      const activeStarted = performance.now();
+      const active = await storage.listActive();
+      const activeWallMs = performance.now() - activeStarted;
+      if (active.length !== Math.min(count, 32)) throw new Error("Unexpected active results");
+      console.log(
+        JSON.stringify({
+          count,
+          archiveWallMs,
+          activeWallMs,
+          peakRssKiB: process.resourceUsage().maxRSS,
+        }),
+      );
+      return;
+    }
+    if (importList) {
+      const { listImportableProviderSessions: list } = (
+        importBaseline
+          ? await import(importBaseline)
+          : await import("../paseo/packages/server/src/server/agent/import-sessions.ts")
+      ) as typeof import("../paseo/packages/server/src/server/agent/import-sessions.ts");
+      let listingLimit: number | undefined;
+      const started = performance.now();
+      const result = await list({
+        request: {
+          type: "fetch_recent_provider_sessions_request",
+          providers: ["codex"],
+          requestId: "bench",
+        },
+        agentStorage: storage,
+        agentManager: {
+          listAgents: () => [],
+          listImportableSessions: async (options) => {
+            listingLimit = options?.limit;
+            return { sessions: [], providerErrors: [] };
+          },
+        },
+        providerSnapshotManager: { getProviderLabel: () => "Codex" },
+      });
+      const importListWallMs = performance.now() - started;
+      const activeCount = mixedImportProviders ? Math.min(count, 32) : count;
+      const active = mostlyArchived ? Math.min(activeCount, 32) : Math.ceil(activeCount / 4);
+      const switched = mixedImportProviders && !mostlyArchived && count > 32 ? 1 : 0;
+      if (
+        listingLimit !== 20 + (providerHandles ? active * 2 + switched : 0) ||
+        result.entries.length !== 0
+      ) {
+        throw new Error("Unexpected imported-session deduplication result");
+      }
+      console.log(
+        JSON.stringify({
+          count,
+          importListWallMs,
+          listingLimit,
+          peakRssKiB: process.resourceUsage().maxRSS,
+        }),
+      );
+      return;
+    }
+    const reopenWallMs = performance.now() - start;
+    const cpu = process.cpuUsage(usage);
+    const peakRssKiB = process.resourceUsage().maxRSS;
+    const recovery = createRestartRecovery({
+      storage,
+      settings: () => ({ enabled: false, prompt: "" }),
+      eligible: async () => true,
+      dispatch: async () => {
+        throw new Error("Unexpected recovery dispatch");
+      },
+      report: () => {},
+    });
+    const recoveryStart = performance.now();
+    await recovery.prepareStartup();
+    const recoveryWallMs = performance.now() - recoveryStart;
+    const unassignedStart = performance.now();
+    if ((await storage.listWithoutWorkspace()).length !== 0) {
+      throw new Error("Unexpected unassigned records");
+    }
+    const unassignedWallMs = performance.now() - unassignedStart;
+    const promptLookupStart = performance.now();
+    const promptTimes = await storage.lastUserMessageAtByWorkspace(["0"]);
+    const promptLookupWallMs = performance.now() - promptLookupStart;
+    if (promptTimes.get("0") !== "2026-01-01T00:00:00.000Z") {
+      throw new Error("Missing workspace prompt time");
+    }
+    const globalPromptStart = performance.now();
+    const globalPromptTimes = await storage.lastUserMessageAtByWorkspace();
+    const globalPromptLookupWallMs = performance.now() - globalPromptStart;
+    if (globalPromptTimes.size !== 1 || globalPromptTimes.get("0") !== promptTimes.get("0")) {
+      throw new Error("Unexpected global workspace prompt times");
+    }
+    const workspaceQuerySamples = [];
+    const expectedActive = mostlyArchived ? Math.min(count, 32) : Math.ceil(count / 4);
+    for (let i = 0; i < 6; i++) {
+      const started = performance.now();
+      const records = await storage.listByWorkspaces(["0"]);
+      const elapsed = performance.now() - started;
+      if (records.length !== expectedActive || records.some((record) => record.archivedAt)) {
+        throw new Error("Unexpected active workspace rows");
+      }
+      if (i > 0) workspaceQuerySamples.push(elapsed);
+    }
+    if (
+      (await storage.count()) !== count ||
+      (await storage.get(String(count - 1)))?.workspaceId !== "0"
+    ) {
+      throw new Error("Incomplete agent catalog");
+    }
+    let sparseWorkspaceLookupWallMs: number | undefined;
+    if (sparseWorkspaceRequest) {
+      const requested = new Set<string>();
+      for (let i = 1; i < 1_000_000; i++) requested.add(String(i));
+      requested.add("0");
+      const lookupStarted = performance.now();
+      const records = await storage.listByWorkspaces(requested);
+      sparseWorkspaceLookupWallMs = performance.now() - lookupStarted;
+      if (records.length !== expectedActive) throw new Error("Unexpected sparse workspace results");
+    }
+    let executionLookupWallMs: number | undefined;
+    if (executionLookup) {
+      const lookupStarted = performance.now();
+      const record = await storage.findByDaemonExecution(executionOwner);
+      executionLookupWallMs = performance.now() - lookupStarted;
+      if (record?.id !== String(count - 1)) throw new Error("Unexpected execution owner match");
+    }
+    let providerLookupWallMs: number | undefined;
+    if (providerHandles) {
+      const handleStarted = performance.now();
+      const records = await storage.listByProviderSession("codex", `previous-${count - 1}`, {
+        includePreviousSessions: true,
+      });
+      providerLookupWallMs = performance.now() - handleStarted;
+      if (records.length !== 1 || records[0]!.id !== String(count - 1)) {
+        throw new Error("Unexpected provider handle match");
+      }
+    }
+    console.log(
+      JSON.stringify({
+        count,
+        reopenWallMs,
+        reopenCpuMs: (cpu.user + cpu.system) / 1000,
+        peakRssKiB,
+        activeWorkspaceRows: expectedActive,
+        workspaceQueryMedianMs: workspaceQuerySamples.sort((a, b) => a - b)[2],
+        recoveryWallMs,
+        unassignedWallMs,
+        promptLookupWallMs,
+        globalPromptLookupWallMs,
+        providerLookupWallMs,
+        executionLookupWallMs,
+        sparseWorkspaceLookupWallMs,
+      }),
+    );
+  } finally {
+    database.close();
+  }
+}
+
+if (process.argv[3] === "--reopen" && process.argv[4]) {
+  await reopen(process.argv[4]);
+} else {
+  const directory = mkdtempSync(join(tmpdir(), "paseo-agent-catalog-"));
+  try {
+    const started = performance.now();
+    const database = open(directory, historyMigration);
+    try {
+      new SqliteAgentCatalog(database).importSnapshot(fixture());
+    } finally {
+      database.close();
+    }
+    const seedWallMs = performance.now() - started;
+    const output = execFileSync(
+      process.execPath,
+      [
+        fileURLToPath(import.meta.url),
+        String(count),
+        "--reopen",
+        directory,
+        ...(mostlyArchived ? ["--mostly-archived"] : []),
+        ...(providerHandles ? ["--provider-handles"] : []),
+        ...(executionLookup ? ["--execution-lookup"] : []),
+        ...(sparseWorkspaceRequest ? ["--sparse-workspace-request"] : []),
+        ...(historyMigration ? ["--history-migration"] : []),
+        ...(scanHistoryTies ? ["--scan-history-ties"] : []),
+        ...(historyTies ? ["--history-ties"] : []),
+        ...(historyIndex ? ["--history-index"] : []),
+        ...(archivedPage ? ["--archived-page"] : []),
+        ...(archivedSearch ? ["--archived-search"] : []),
+        ...(searchBaseline ? ["--search-baseline"] : []),
+        ...(archivedListing ? ["--archived-listing"] : []),
+        ...(importList ? ["--import-list"] : []),
+        ...(mixedImportProviders ? ["--mixed-import-providers"] : []),
+        ...(importBaseline ? [`--import-baseline=${importBaseline}`] : []),
+      ],
+      { encoding: "utf8" },
+    );
+    console.log(JSON.stringify({ seedWallMs, ...JSON.parse(output) }));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
