@@ -4659,3 +4659,21 @@ the workspace activity functions fell from 24.41 to 1.57 ms in the first
 10-second load window. Median renderer task time per received update rose
 from 0.89 to 0.99 ms across three windows, and median delivery fell from
 38.4 to 32 updates per second. The renderer result needs a matched repeat.
+
+A sequential repeat ran five 15-second windows per build. Both medians
+were 29.87 delivered updates per second. Median renderer task time fell
+from 1.01 to 0.95 ms per update and renderer CPU time from 3.19 to 3.16 ms.
+Source-mapped self time in the activity module fell from 32.54 to 4.57 ms
+in the first profiled window of each build. The profiles come from Linux
+Chromium with React render instrumentation enabled.
+
+### Legacy workspace matching during agent updates
+
+Agent-directory deltas now inspect workspace paths only for legacy hosts
+when neither the incoming nor the prior agent supplies a workspace ID.
+The upstream regression tests recorded a workspace iteration on a modern
+host and an extra one for a legacy update with an explicit ID. The patch
+eliminated both iterations. An ID-less legacy update with the first
+workspace matching consumed exactly one iterator entry, independent of
+the number of following workspaces. The focused agent replica and directory
+sync suite passed all 58 tests on upstream with the patch applied.
