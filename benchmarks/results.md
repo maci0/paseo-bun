@@ -6986,3 +6986,14 @@ the first five entries against the full-sort path. The mean of two
 alternating samples per variant fell from 1,151.24 to 383.02 ms (3.01×).
 The samples cover indexing and ranking. Live project assembly, rendering,
 and browser input latency are outside the measurement.
+
+## Assembling project summaries
+
+Run `bun benchmarks/project-summary.ts 20000`. Both versions use one host
+with empty projects and verify every project's display name and root.
+Median summary assembly over three runs went from 381.37 to 77.90 ms
+(4.90×). A revised-path-only run with one million projects reported a
+6.21 s median and peaked at 2.8 GiB in a 3,400 MiB unit without swap.
+This measures the project model shared by the workspace switcher and
+project hook. Browser rendering and live workspace data are outside
+this fixture.
