@@ -5369,6 +5369,13 @@ SQLite database and ran under 2 GiB with swap disabled. Seeding took
 710.79 s and the one-time index migration took 209.90 s, both outside
 the page timer. This run used only the indexed path.
 
+A separate two-page run against the same 100-million-row fixture shape
+returned 200 rows per page. The first request took 172.69 ms (71.9 MiB
+process RSS) and the second took 6.94 ms (74.9 MiB). The second used the
+first page cursor and ran against the same open SQLite connection.
+This run predates cold activity projection. The 178.27 s index build was
+outside both page timers.
+
 ```sh
 bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page --hydrate
 bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page
