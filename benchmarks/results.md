@@ -5687,6 +5687,13 @@ and used 17,533 additional pages (68.49 MiB), 19% fewer pages than the
 first covering-index experiment on the same fixture. The timing ranges
 are paired within each run.
 
+At ten million active rows in one project, the compact index reduced
+scan time from 8.75–8.93 s to 1.66–1.77 s (5.16× by mean). It added
+179,136 pages (699.75 MiB at 4 KiB per page) and took 12.98 s to build.
+With both indexes, median 10,000-row title updates rose from 21.55 ms
+to 35.42 ms, and archive or restore batches rose from 21.60 ms to
+38.62 ms. The fixture completed under a 2 GiB cap with swap disabled.
+
 At 100 million rows, building the experimental covering index through
 the runtime connection exceeded the 2 GiB memory cap after seeding
 completed. The harness now builds that index through the migration
