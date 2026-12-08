@@ -5441,6 +5441,10 @@ trial checks that the store retained the same map. The timing covers the
 store call, without browser work or rendering.
 The upstream checkout measured 16.717 ms before and 0.003587 ms after
 under the same Bun harness (4,660×).
+An isolated Chromium test with 100,000 workspaces measured a baseline
+median of 1.802 ms per merge. With the change, a batch of 50 merges was
+below the timer resolution at the median. The browser test asserted
+that both revisions returned the original map.
 
 ```sh
 baseline=$(mktemp "$PWD/paseo/packages/app/src/stores/.workspace-store-baseline.XXXXXX.ts")
