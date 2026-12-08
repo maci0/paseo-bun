@@ -4826,3 +4826,8 @@ samples were 1,550, 1,567, and 1,218 ms. New Workspace became visible in
 136–160 ms. The adapter still saves a full snapshot, so these results verify
 durability past the localStorage limit without establishing load-independent
 persistence latency. See [upstream PR #12512](https://github.com/getpaseo/paseo/pull/12512).
+
+With the same candidate, doubling both backend axes to 256 workspaces and
+512 chats while retaining 10,000 saved layouts reached the isolated unit's
+3 GiB memory cap during reload. The live daemon recorded zero restarts.
+This run produced no interaction latency measurements.
