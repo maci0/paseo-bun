@@ -5139,3 +5139,28 @@ candidate wrote it zero times. Median elapsed time was 453.90 ms and
 before and 264.49 to 525.37 ms after. The candidate was slower in two
 pairs. The combined test unit peaked at 224.1 MiB. The benchmark excludes
 client rendering and normal daemon load.
+
+### Compact workspace-only label journals
+
+Assignment changes that leave the catalog unchanged record only workspace
+images. A pair of null catalog images tells recovery to leave the catalog
+on disk as it is. Catalog-changing transactions retain both catalog images.
+The new reader accepts both formats. An older build cannot read an
+outstanding compact journal. Recover it with the new build before
+downgrading after an interrupted assignment.
+
+The same temporary-file toggle harness compared the compact journal against
+the preceding revision that already skips the catalog-file rewrite.
+Each sample toggled an existing label 100 times. Times exclude fixture setup
+and the initial index-building lookup.
+
+| Generated catalog definitions | Samples per build | Previous elapsed | Compact elapsed | Previous committed marker | Compact committed marker |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 10,000 | 5 | 1,185.18 ms median | 69.69 ms median | 1,238,148 bytes | 368 bytes |
+| 100,000 | 1 | 11,862.84 ms | 61.04 ms | 12,578,149 bytes | 369 bytes |
+
+Both versions still write the prepared and committed markers and the
+workspace update. The 100,000-label cold index lookup took 63.60 ms before
+and 59.02 ms after. The combined unit peaked at 427.5 MiB under a 512 MiB cap.
+The targeted suite covers recovery from older markers and restart recovery
+of a compact prepared marker without a catalog write.

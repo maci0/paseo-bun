@@ -736,3 +736,7 @@ the fork source at `54b96479a` for the catalog-write change.
 bun benchmarks/workspace-label-assignment-noop.ts \
   /absolute/path/to/baseline/packages/server/src/server/workspace-labels/index.ts 10000 100 toggle
 ```
+
+For the compact-journal comparison, use fork source `2f4953c2c` as the
+baseline and run the toggle workload with either 10,000 or 100,000 labels.
+The output includes the serialized size of the final committed marker.

@@ -65,6 +65,7 @@ try {
     ["candidate", createWorkspaceLabelService],
   ] as const) {
     let catalogWrites = 0;
+    let lastTransaction: unknown;
     const service = create({
       paseoHome: home,
       workspaceRegistry: registry,
@@ -74,7 +75,12 @@ try {
             await writeJsonFileAtomic(filePath, definitions);
           }
         : unexpectedWrite,
-      writeTransaction: toggles ? undefined : unexpectedWrite,
+      writeTransaction: toggles
+        ? async (filePath, transaction) => {
+            lastTransaction = transaction;
+            await writeJsonFileAtomic(filePath, transaction);
+          }
+        : unexpectedWrite,
       removeTransaction: toggles ? undefined : async () => {},
     });
     await service.initialize();
@@ -89,8 +95,18 @@ try {
       assert.deepEqual(result.workspaceLabels, assigned ? [`Label ${count - 1}`] : []);
     }
     const elapsedMs = performance.now() - started;
+    const markerBytes = toggles ? Buffer.byteLength(JSON.stringify(lastTransaction, null, 2)) : 0;
     console.log(
-      JSON.stringify({ version, mode, count, requests, firstLookupMs, elapsedMs, catalogWrites }),
+      JSON.stringify({
+        version,
+        mode,
+        count,
+        requests,
+        firstLookupMs,
+        elapsedMs,
+        catalogWrites,
+        markerBytes,
+      }),
     );
   }
   if (!toggles) assert.equal((await registry.get(assignment.workspaceId))?.updatedAt, timestamp);
