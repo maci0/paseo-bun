@@ -289,6 +289,8 @@ explicitly and include regressions alongside improvements.
 | Full workspace records read for that page | 1,000,000 | 200 | 5,000× fewer | [Benchmark](benchmarks/results.md#projecting-cold-workspace-activity-pages) | — |
 | Service a queued callback during the first cold page of a million-workspace project | 1,005.96 ms | 7.14 ms | 140.90× | [Benchmark](benchmarks/results.md#event-loop-delay-during-cold-workspace-pages) | — |
 | Service a queued callback during the second cold page of that project | 1,071.33 ms | 15.29 ms | 70.05× | [Benchmark](benchmarks/results.md#event-loop-delay-during-cold-workspace-pages) | — |
+| Longest callback gap during the first cold page · Batched scope collection | 694.06 ms | 268.23 ms · next revision | 2.59× | [Benchmark](benchmarks/results.md#event-loop-delay-during-cold-workspace-pages) | — |
+| Longest callback gap during the second cold page · Batched scope collection | 343.17 ms | 192.04 ms · next revision | 1.79× | [Benchmark](benchmarks/results.md#event-loop-delay-during-cold-workspace-pages) | — |
 | Collect one million scoped workspace IDs · Synthetic peak RSS | 280.89–281.66 MiB | 273.08–273.14 MiB | 1.03× lower | [Benchmark](benchmarks/results.md#scoped-workspace-id-set-allocation) | — |
 | Scan one million cold activity projections · Experimental covering index | 883.06–938.45 ms | 286.78–287.05 ms | 3.17× mean | [Benchmark](benchmarks/results.md#covering-index-for-cold-workspace-activity) | — |
 | Scan one million cold activity projections · Experimental compact covering index | 714.37–743.75 ms | 142.89–152.27 ms | 4.94× mean | [Benchmark](benchmarks/results.md#covering-index-for-cold-workspace-activity) | — |

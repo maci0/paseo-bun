@@ -5726,3 +5726,10 @@ and 9.37 ms, but the largest gaps between successive callbacks were
 694.06 ms and 343.17 ms. Each page sampled 245 callbacks. These single
 runs include garbage collection and scheduling, and the peak gaps do
 not identify a code phase on their own.
+
+CPU sampling identified scoped ID collection as a long synchronous phase
+after the SQLite projection. In a follow-up run, yielding every 8,192 IDs
+reduced the largest callback gaps from 694.06 to 268.23 ms on the first
+page and from 343.17 to 192.04 ms on the second. Full page times were
+1,536.75 and 1,400.50 ms respectively. These single-run peak comparisons
+include scheduler and garbage collector variance.
