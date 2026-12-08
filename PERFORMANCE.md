@@ -1,7 +1,7 @@
 # Paseo Bun performance improvements
 
 This table indexes the performance work recorded in [the benchmark results](benchmarks/results.md)
-through 0.20.2-bun.69. Each row uses the baseline and workload in its source
+through 0.20.2-bun.70. Each row uses the baseline and workload in its source
 section. Browser, storage, and synthetic measurements cover different scopes.
 “Baseline only” marks a diagnostic checkpoint and “No paired timing” marks a
 measurement without a comparable before sample. Successful scale checks,
@@ -152,6 +152,10 @@ explicitly and include regressions alongside improvements.
 | Ignore a stale Explorer reply with one million cached workspaces · Bun | 16.37 ms | 0.036 ms | ~460× | [Benchmark](benchmarks/results.md#discarding-stale-explorer-replies-without-copying-workspace-state) | [#12541](https://github.com/getpaseo/paseo/pull/12541) |
 | Ignore a stale Explorer reply with 100 million logical workspaces · Map copies | — | 0 | — | [Benchmark](benchmarks/results.md#discarding-stale-explorer-replies-without-copying-workspace-state) | [#12541](https://github.com/getpaseo/paseo/pull/12541) |
 | Update one workspace in a one-million-workspace Explorer cache · Bun | 16.28 ms | 0.036 ms | ~449× | [Benchmark](benchmarks/results.md#updating-one-workspace-without-copying-the-explorer-host-cache) | [#12541](https://github.com/getpaseo/paseo/pull/12541) |
+| Hover an Explorer row beside 10,000 real files · Chromium development build | No paired timing | 8.8 ms | — | [Benchmark](benchmarks/results.md#browser-explorer-actions-with-10000-generated-files) | — |
+| Expand / collapse a cached folder beside 10,000 real files · Chromium development build | Baseline only | 415.7 / 319.5 ms | — | [Benchmark](benchmarks/results.md#browser-explorer-actions-with-10000-generated-files) | — |
+| Switch Explorer sort / hide / show dot files beside 10,000 files · Chromium development build | Baseline only | 483.0 / 196.3 / 346.5 ms | — | [Benchmark](benchmarks/results.md#browser-explorer-actions-with-10000-generated-files) | — |
+| Refresh the Explorer beside 10,000 files · Chromium development build | Baseline only | 819.0 ms | — | [Benchmark](benchmarks/results.md#browser-explorer-actions-with-10000-generated-files) | — |
 | Return the first 200 entries from a directory with 100,000 real files · Serialized JSON | 11,277,867 bytes | 22,726 bytes | 496.25× smaller | [Benchmark](benchmarks/results.md#paging-large-directory-responses) | — |
 | Return the first 200 entries from a directory with 100,000 real files · Service time | 415.95 ms | 394.09 ms | 1.06× | [Benchmark](benchmarks/results.md#paging-large-directory-responses) | — |
 | Select the first 200 entries from 100 million generated candidates | No paired timing | 4.36 s · 86 MiB peak RSS | — | [Benchmark](benchmarks/results.md#paging-large-directory-responses) | — |

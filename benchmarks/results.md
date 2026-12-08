@@ -6516,3 +6516,31 @@ and other store subscribers are outside the measurement.
 ```sh
 bun benchmarks/explorer-refresh-cache.ts 1000000 --changed-workspace
 ```
+
+## Browser Explorer actions with 10,000 generated files
+
+Explorer row hover uses CSS for the browser fill and label opacity. This
+removes the Explorer row's own React hover state update on web. The native
+hover handlers and the press and selection behavior are preserved.
+
+In an isolated Chromium development build, the test added 10,000 real files
+to a seeded local workspace. It measured from the browser input event to
+the frame after an expected DOM or style change. Expand and collapse used
+a warmed folder. Refresh verified a newly created file appeared. The
+single-sample results include browser frame scheduling. Refresh can also
+include daemon work.
+
+| Action | Input to observed frame |
+| --- | ---: |
+| Hover a folder | 8.8 ms |
+| Expand a cached folder | 415.7 ms |
+| Collapse the folder | 319.5 ms |
+| Switch to modified order | 483.0 ms |
+| Hide dot files | 196.3 ms |
+| Show dot files | 346.5 ms |
+| Refresh after creating a file | 819.0 ms |
+
+```sh
+cd paseo
+PASEO_EXPLORER_LIST_PERF_FILES=10000 npm run test:e2e -w @getpaseo/app -- explorer-list-performance.spec.ts --workers=1
+```
