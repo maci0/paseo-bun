@@ -3404,3 +3404,17 @@ Both Chromium profiles passed against the same production export. Seed wall
 time was 93.5 s before and 93.7 s after in one run per version. Git repository
 creation and workspace creation remain part of setup. The profile records
 setup time separately from browser interaction timings.
+
+## Reusing automatically ordered workspace project arrays
+
+Automatic workspace ordering now returns the ordered project array directly.
+At one million prebuilt project descriptors and no saved project order, 100
+paired samples took 14.83 ms median and 22.10 ms p95 with the previous copy
+loop, versus 0.0056 ms median and 0.0136 ms p95 with reuse. The benchmark
+exercises the old copy loop through manual ordering with an empty preference
+map. These figures measure composition only.
+
+```sh
+cd paseo
+PASEO_BENCH_WORKSPACE_COMPOSE=1 npm -w @getpaseo/app test -- src/stores/session-store-hooks/selectors.test.ts
+```
