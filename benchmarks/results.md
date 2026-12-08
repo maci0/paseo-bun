@@ -4866,3 +4866,23 @@ workspaces, 512 chats, and 10,000 saved layouts. The larger workspace
 fixture seeded successfully before the test unit was killed during
 reload. Smaller samples and the local desktop daemon remain separate
 from this outcome.
+
+### Desktop tab presentation and file menu work
+
+The tab rail now collects presentation updates before copying its presentation
+map. Chat tabs also skip the Open with file-panel registry subscription.
+`bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/file-panel-choice-notifications.ts 1000000 16 50`
+uses the production registry with one million simulated chat listeners and
+16 file listeners. Fifty file registrations and removals drove 100,001,600
+callbacks in the previous subscription topology and 1,600 with only file
+listeners. The notification-and-lookup loop took 22.05 s and 0.19 ms
+respectively under a 512 MiB unit cap. This isolates notification fan-out
+using generated subscriptions, without mounting those tabs.
+
+The combined Bun candidate completed all three reload-to-selected-tab
+measurements at 128 workspaces, 512 chats, and 10,000 saved layouts in
+1.43, 1.56, and 1.70 seconds. The previous successful shared-observer run
+measured 3.17, 5.15, and 8.71 seconds. The combined candidate later hit the
+same 3 GiB cap and did not finish the full interaction suite. Presentation
+batching alone also hit the cap at 256 workspaces and 512 chats. The file
+link, file panel picker, and mock-agent rename browser scenarios passed.
