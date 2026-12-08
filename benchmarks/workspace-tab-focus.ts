@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { panelResourceKey } from "../paseo/packages/app/src/panels/panel-manifest.ts";
 import { deriveWorkspacePaneState } from "../paseo/packages/app/src/screens/workspace/workspace-pane-state.ts";
 import {
   syncPaneTabFocusHistory,
@@ -164,6 +165,22 @@ for (const count of counts) {
         return (samples[5]! + samples[6]!) / 2;
       });
     });
+    const absentTarget = { kind: "file", path: "absent.ts" } as const;
+    const resourceKey = panelResourceKey(absentTarget);
+    const absentResourceMs = [false, true].map((skipOtherKinds) => {
+      const samples = Array.from({ length: 12 }, () => {
+        const start = performance.now();
+        const match = findTabMatching(
+          initial.root,
+          (tab) =>
+            (!skipOtherKinds || tab.target.kind === absentTarget.kind) &&
+            panelResourceKey(tab.target) === resourceKey,
+        );
+        assert.equal(match, undefined);
+        return performance.now() - start;
+      }).sort((left, right) => left - right);
+      return (samples[5]! + samples[6]!) / 2;
+    });
     console.log(
       JSON.stringify({
         tabs: count,
@@ -172,6 +189,7 @@ for (const count of counts) {
         lookupMedianMs: measurements[1],
         predicateFirstMs: predicateMeasurements[0],
         predicateLastMs: predicateMeasurements[1],
+        absentResourceMs,
       }),
     );
     continue;

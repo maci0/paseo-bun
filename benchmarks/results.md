@@ -5795,3 +5795,12 @@ file, diff, and pull request tabs. At one million tabs, a match in the
 first position took 4.08 ms with flattening and under 0.01 ms with an
 early-exit tree walk. A match in the last position took 12.55 ms and
 7.38 ms respectively (1.70×). These are medians from the lookup stage.
+
+A file lookup across a pane containing one million unrelated agent
+tabs took 12.27 ms when computing every resource key and 6.53 ms when
+skipping other tab kinds first (1.88× by median). The file was absent
+in both runs. This measures the lookup before opening a new file tab.
+
+The earlier direct-ID and early-exit lookup changes also passed seven
+isolated Chromium tests in the Explorer pane and file link suites.
+The tests used a static Expo export and a separate daemon.
