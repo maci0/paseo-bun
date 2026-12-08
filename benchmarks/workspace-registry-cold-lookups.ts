@@ -283,6 +283,7 @@ try {
       if (heap) Bun.gc(true);
       const heapBefore = heap?.heapStats().heapSize;
       const started = performance.now();
+      const firstCallback = measureQueuedCallback(started);
       const result = await directory.listFetchEntries({
         type: "fetch_workspaces_request",
         requestId: "project-page",
@@ -290,6 +291,7 @@ try {
         page: { limit: 200 },
       });
       const elapsedMs = performance.now() - started;
+      const queuedCallbackMs = await firstCallback;
       assert.equal(result.entries.length, Math.min(200, matching));
       assert.equal(result.pageInfo.hasMore, matching > 200);
       if (expectedIds)
@@ -327,6 +329,7 @@ try {
               ? heapAfter - heapBefore
               : undefined,
           registryReadMs,
+          queuedCallbackMs,
           elapsedMs,
           indexBuildMs,
           rssBytes: process.memoryUsage.rss(),
@@ -341,6 +344,7 @@ try {
         promptWorkspaceIds = 0;
         archiveStateReads = 0;
         const started = performance.now();
+        const secondCallback = measureQueuedCallback(started);
         const second = await directory.listFetchEntries({
           type: "fetch_workspaces_request",
           requestId: "project-page-2",
@@ -368,6 +372,7 @@ try {
             hydratedRecords,
             promptWorkspaceIds,
             archiveStateReads,
+            queuedCallbackMs: await secondCallback,
             elapsedMs,
             registryReadMs,
             rssBytes: process.memoryUsage.rss(),
@@ -458,6 +463,10 @@ try {
 } finally {
   database.close();
   await rm(home, { recursive: true, force: true });
+}
+
+function measureQueuedCallback(started: number): Promise<number> {
+  return new Promise((resolve) => setImmediate(() => resolve(performance.now() - started)));
 }
 
 function measureProjectionWrites(indexes: string, database: ReturnType<typeof open>) {

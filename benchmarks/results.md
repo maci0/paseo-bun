@@ -5687,3 +5687,20 @@ set. It ran twice per strategy in fresh processes and checked the set size.
 The mapped-array strategy peaked at 280.89–281.66 MiB RSS. Direct insertion
 peaked at 273.08–273.14 MiB RSS, eliminating the temporary array of one
 million IDs. This measures allocation in isolation from SQLite and rendering.
+
+### Event-loop delay during cold workspace pages
+
+`bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page --second-page --single-project`
+queues an immediate callback just before each request. Both requests projected
+one million candidates and hydrated 200 full records.
+
+| Page | Page elapsed | Registry reads | Queued callback delay |
+| --- | ---: | ---: | ---: |
+| First | 1,696.64 ms | 993.32 ms | 1,005.96 ms |
+| Second | 1,645.25 ms | 1,062.30 ms | 1,071.33 ms |
+
+The callback delay captures work on the daemon event loop before the first
+yield. Ranking already yields between batches, while the synchronous SQLite
+projection occupies almost all of the initial delay. The process RSS after
+the second page was 881.0 MiB and the memory-capped unit peaked at 1.1 GiB
+with swap disabled.
