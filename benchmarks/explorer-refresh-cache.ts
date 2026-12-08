@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { WorkspaceExplorerCache } from "../paseo/packages/app/src/file-explorer/workspace-cache.ts";
 import { setTimeout } from "node:timers/promises";
 import {
   invalidateExplorerDirectoryListings,
@@ -37,33 +38,38 @@ class LogicalDirectoryCache extends Map<string, ExplorerDirectory> {
   }
 }
 
-if (process.argv.includes("--stale-workspace")) {
-  const snapshot = updateExplorerWorkspaceEntry(new Map(), "focus", (state) => state).get("focus")!;
-  const cache = logical
-    ? new (class extends Map<string, AgentFileExplorerState> {
-        override get size() {
-          return count;
-        }
-        override [Symbol.iterator](): MapIterator<[string, AgentFileExplorerState]> {
-          throw new Error("The host cache was copied");
-        }
-      })()
-    : new Map<string, AgentFileExplorerState>();
-  cache.set("focus", snapshot);
+if (process.argv.includes("--stale-workspace") || process.argv.includes("--changed-workspace")) {
+  const changed = process.argv.includes("--changed-workspace");
+  assert(!logical || !changed, "Populate real keys when measuring a changed workspace");
+  let cache = updateExplorerWorkspaceEntry(new WorkspaceExplorerCache(), "focus", (state) => state);
+  const snapshot = cache.get("focus")!;
+  const map = new Map([["focus", snapshot]]);
   if (!logical) {
-    for (let index = 1; index < count; index++) cache.set(`workspace-${index}`, snapshot);
+    for (let index = 1; index < count; index++) {
+      const key = `workspace-${index}`;
+      map.set(key, snapshot);
+      cache = cache.with(key, snapshot);
+    }
+  } else {
+    Object.defineProperty(cache, "with", {
+      value() {
+        throw new Error("The host cache was updated");
+      },
+    });
   }
+  const value = changed ? { ...snapshot, selectedEntryPath: "docs/index.md" } : snapshot;
   for (const baseline of logical ? [false] : [true, false]) {
     const started = performance.now();
-    // The previous updater cloned the host map even if the workspace snapshot was unchanged.
     const result = baseline
-      ? new Map(cache).set("focus", cache.get("focus")!)
-      : updateExplorerWorkspaceEntry(cache, "focus", (state) => state);
+      ? new Map(map).set("focus", value)
+      : updateExplorerWorkspaceEntry(cache, "focus", () => value);
     const elapsedMs = performance.now() - started;
-    assert.equal(result.get("focus"), snapshot);
-    assert.equal(result.size, count);
-    assert.equal(result === cache, !baseline);
-    console.log(JSON.stringify({ count, baseline, logical, elapsedMs, copied: result !== cache }));
+    assert.equal(result.get("focus"), value);
+    assert.equal(cache.get("focus"), snapshot);
+    assert.equal(map.get("focus"), snapshot);
+    if (!logical) assert.equal(result.get(`workspace-${count - 1}`), snapshot);
+    if (!baseline) assert.equal(result === cache, !changed);
+    console.log(JSON.stringify({ count, baseline, logical, changed, elapsedMs }));
   }
   process.exit(0);
 }

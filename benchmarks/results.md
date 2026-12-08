@@ -6499,3 +6499,20 @@ cache update and excludes the request and React rendering.
 bun benchmarks/explorer-refresh-cache.ts 1000000 --stale-workspace
 bun benchmarks/explorer-refresh-cache.ts 100000000 --logical --stale-workspace
 ```
+
+## Updating one workspace without copying the Explorer host cache
+
+The host cache uses a persistent hash trie. Updating one workspace copies
+the maps along that key's hash path, and snapshots share every other branch.
+A collision test verifies that distinct keys with the same hash remain
+independent. Unchanged updates still return the original cache.
+
+In one paired Bun sample with one million distinct workspace keys, changing
+a selection took 16.28 ms with the previous host map clone and 0.036 ms with
+the trie. The benchmark checks the returned selection, the prior snapshots,
+and an unrelated workspace. This is update time only. Fixture construction
+and other store subscribers are outside the measurement.
+
+```sh
+bun benchmarks/explorer-refresh-cache.ts 1000000 --changed-workspace
+```
