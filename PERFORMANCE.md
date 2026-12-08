@@ -327,7 +327,7 @@ explicitly and include regressions alongside improvements.
 | Improvement or workload | Before | After | Speedup | Details | Upstream PR |
 | --- | --- | --- | --- | --- | --- |
 | Open desktop Settings to visible Language control | 75.94 ms median automation wall | 63.22 ms | 1.2× | [Benchmark](benchmarks/results.md#opening-desktop-settings) | — |
-| Resolve assigned labels for 10,000 generated sidebar rows against 10,000 host labels | 25,715.33 ms median | 1.576 ms warm median · 1.784 ms first indexed lookup | 16,314× warm | [Benchmark](benchmarks/results.md#sidebar-label-definitions-by-host-catalog) | — |
+| Resolve assigned labels for 10,000 generated sidebar rows against 10,000 host labels | 25,715.33 ms median | 1.576 ms warm median · 1.784 ms first indexed lookup | 16,314× warm | [Benchmark](benchmarks/results.md#sidebar-label-definitions-by-host-catalog) | [#12526](https://github.com/getpaseo/paseo/pull/12526) |
 | Summarize 100 million generated workspace-service visits, Bun | 474.09 ms median | 304.94 ms median | 1.55× | [Benchmark](benchmarks/results.md#workspace-service-summaries-during-row-interactions) | [#12524](https://github.com/getpaseo/paseo/pull/12524) |
 | Probe style cleanup on 50,000 DOM elements, Chromium · 200 checks | 19.25 ms median | 33.10 ms with class collection · discarded | 0.58× | [Benchmark](benchmarks/results.md#workspace-menu-style-cleanup-profile) | — |
 | Reveal New Workspace action from a project row | 60 ms explicit hover timer | Timer removed · 14.25 ms median automation wall on the new path | — | [Benchmark](benchmarks/results.md#project-new-workspace-action) | — |
