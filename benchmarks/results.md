@@ -7015,3 +7015,14 @@ fell from 22.04 ms to 0.0021 ms (about 10,500×). Both variants were warmed
 once and verified the same order. The revised path saves the best 32
 candidates on the first backfill, then excludes already selected visits
 from that prefix. This measures selection after the first backfill.
+
+## Grouping project summary placements by host
+
+Run `bun benchmarks/project-summary.ts 100000 1000` with and without
+`--shared`. The fixture verifies all 100,000 placements, including each
+display name and root. Across three runs per variant, the median fell
+from 5,052.45 to 263.71 ms for distinct projects (19.16×), and from
+2,190.66 to 162.06 ms for projects shared across all hosts (13.52×).
+The revised distinct path also completed one million placements in a
+median 3.66 s. The revised unit peaked at 2.8 GiB with a 3,500 MiB memory
+limit. The fixtures use projects without workspaces and exclude rendering.
