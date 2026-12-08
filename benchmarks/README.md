@@ -772,3 +772,13 @@ bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --active --hydrate
 bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --active
 bun benchmarks/workspace-registry-cold-lookups.ts 10000000 --active
 ```
+
+Use `--project` to compare full materialization with indexed selection while selecting one
+project from an all-active registry, with ten selected workspaces per
+million rows. With `--project`, `--hydrate` selects the list-and-filter
+baseline. Use `--warm` to load the registry before either timed read.
+
+```sh
+bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project --hydrate
+bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project
+```

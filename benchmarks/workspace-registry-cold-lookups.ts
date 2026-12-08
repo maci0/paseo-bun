@@ -13,18 +13,21 @@ import { workspaceRegistrySchema } from "../paseo/packages/server/src/server/wor
 const count = Number(process.argv[2] ?? 1_000_000);
 const hydrate = process.argv.includes("--hydrate");
 const active = process.argv.includes("--active");
+const project = process.argv.includes("--project");
+const warm = process.argv.includes("--warm");
 const activeStride = 100_000;
 assert(Number.isSafeInteger(count) && count > 1);
 const home = await mkdtemp(join(tmpdir(), "paseo-registry-cold-"));
 const file = join(home, "workspaces.sqlite");
 const logger = pino({ level: "silent" });
-const open = (beforeActiveIndex = false) =>
+const open = (version = workspaceRegistrySchema.migrations.length) =>
   openDaemonDatabase({
     path: file,
     modules: [
-      beforeActiveIndex
-        ? { ...workspaceRegistrySchema, migrations: workspaceRegistrySchema.migrations.slice(0, 1) }
-        : workspaceRegistrySchema,
+      {
+        ...workspaceRegistrySchema,
+        migrations: workspaceRegistrySchema.migrations.slice(0, version),
+      },
     ],
     logger,
   });
@@ -39,7 +42,7 @@ const template = createPersistedWorkspaceRecord({
   updatedAt: timestamp,
   archivedAt: timestamp,
 });
-let database = open(active);
+let database = project ? open(2) : active ? open(1) : open();
 try {
   const seedStart = performance.now();
   for (let offset = 0; offset < count; offset += 50_000) {
@@ -54,13 +57,16 @@ try {
          INSERT INTO workspace_registry_records (id, cwd, record)
          SELECT 'workspace-' || n, '/workspace/' || n,
            json_set(?, '$.workspaceId', 'workspace-' || n, '$.cwd', '/workspace/' || n,
-             '$.archivedAt', CASE WHEN ? AND n % ${activeStride} = 0 THEN NULL ELSE ? END)
+             '$.archivedAt', CASE WHEN ? OR (? AND n % ${activeStride} = 0) THEN NULL ELSE ? END,
+             '$.projectId', CASE WHEN ? THEN 'project-' || (n % ${activeStride}) ELSE 'project' END)
          FROM ids`,
         offset,
         Math.min(offset + 50_000, count),
         JSON.stringify(template),
+        project ? 1 : 0,
         active ? 1 : 0,
         timestamp,
+        project ? 1 : 0,
       );
       sql.run("INSERT OR IGNORE INTO workspace_registry_state VALUES (1)");
     });
@@ -102,7 +108,35 @@ try {
       }),
     );
   }
-  for (const action of active ? [] : (["id", "path"] as const)) {
+  if (project) {
+    const migrationStarted = performance.now();
+    database = open();
+    const indexBuildMs = performance.now() - migrationStarted;
+    const registry = new FileBackedWorkspaceRegistry(join(home, "workspaces.json"), logger, {
+      database,
+    });
+    const projectId = "project-0";
+    if (warm) await registry.listAll();
+    const started = performance.now();
+    const listed = hydrate
+      ? (await registry.listActive()).filter((record) => record.projectId === projectId)
+      : await registry.listActiveForProject(projectId);
+    const elapsedMs = performance.now() - started;
+    assert.equal(listed.length, Math.ceil(count / activeStride));
+    assert.equal(listed[0]?.workspaceId, "workspace-0");
+    console.log(
+      JSON.stringify({
+        action: "project",
+        count,
+        hydrate,
+        warm,
+        elapsedMs,
+        indexBuildMs,
+        rssBytes: process.memoryUsage.rss(),
+      }),
+    );
+  }
+  for (const action of active || project ? [] : (["id", "path"] as const)) {
     database = open();
     const registry = new FileBackedWorkspaceRegistry(join(home, "workspaces.json"), logger, {
       database,

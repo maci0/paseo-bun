@@ -5201,12 +5201,19 @@ single sample. Database seeding and the open call are outside the timer.
 | 1,000,000 | Exact workspace path | 4,257.47 ms | 0.381 ms |
 | 10,000,000 | Workspace ID | — | 0.388 ms |
 | 10,000,000 | Exact workspace path | — | 0.368 ms |
+| 100,000,000 | Workspace ID | — | 1.782 ms |
+| 100,000,000 | Exact workspace path | — | 1.114 ms |
 
 The 10-million-row database occupied 5.77 GB. The indexed run reported
 56.2 MiB process RSS after each lookup. The combined comparison unit hit
 its 3 GiB memory accounting cap without an OOM. That peak includes
 database seeding, filesystem pages, and both hydrated runs. The fixture
 does not measure full daemon startup or bulk active workspace listing.
+
+The 100-million-row database occupied 58.19 GB and took 710.38 seconds
+to seed under a 2 GiB unit memory cap with swap disabled. After each
+lookup, process RSS was 61.8 MiB. This run used the indexed lookup only.
+The fixture was removed automatically.
 
 ### Cold active workspace lists and point writes
 
@@ -5237,3 +5244,30 @@ A repeat at 10 million rows under concurrent fixture seeding built the
 partial index in 20.15 s on a pre-index database. The subsequent cold
 active listing took 30.83 ms and the point update took 7.27 ms. The process
 reported 52.3 MiB RSS after the update.
+
+### Project-scoped active workspace reads
+
+Project mutation fan-out, rename, icon changes, removal and sibling checks
+now use the active-workspace project index on SQLite. A migrated cold
+registry reads only matching records. A hydrated registry uses the index
+to find the matching IDs and returns records from its cache. The existing
+file-backed fallback still lists and filters its active rows.
+
+The temporary SQLite fixture distributes one million active workspace
+rows over 100,000 project IDs. For a project with ten active workspaces,
+one cold comparison took 15,732.63 ms to list all rows and filter in
+JavaScript, and 4.024 ms with the project index. Process RSS after the
+queries was 820.8 and 50.7 MiB respectively. The timer excludes seeding
+and the additive index migration. In these two runs the index took 4.07 s
+and 2.05 s to build at database open. This fixture measures selection
+through the registry without API serialization or client rendering.
+
+The same indexed selection returned 100 workspaces for one project from
+10 million active rows in 14.75 ms, with 56.0 MiB process RSS after the read.
+Index creation on the pre-index database took 13.09 s.
+
+With the one-million-row registry already hydrated before timing, the
+list-and-filter path took 193.69 ms and the indexed selection took
+1.106 ms, a 175.09× ratio. These are single runs and output ten rows
+each. The already loaded registry consumed about 1.01 GiB process RSS
+in both cases.
