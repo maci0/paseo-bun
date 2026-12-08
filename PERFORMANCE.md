@@ -1,7 +1,7 @@
 # Paseo Bun performance improvements
 
 This table indexes the performance work recorded in [the benchmark results](benchmarks/results.md)
-through 0.20.2-bun.40. Each row uses the baseline and workload in its source
+through 0.20.2-bun.41. Each row uses the baseline and workload in its source
 section. Browser, storage, and synthetic measurements cover different scopes.
 “Baseline only” marks a diagnostic checkpoint and “No paired timing” marks a
 measurement without a comparable before sample. Successful scale checks,
@@ -99,9 +99,9 @@ explicitly and include regressions alongside improvements.
 | Layout action beside one million unrelated entries (no parent links) · Split | 151.13 ms | 0.42 ms | 359.83× | [Benchmark](benchmarks/results.md#closing-moving-and-splitting-tabs-beside-a-large-pane) | [#12489](https://github.com/getpaseo/paseo/pull/12489) |
 | Layout action beside one million unrelated entries (one parent link) · Close | 211.31 ms | 0.97 ms | 217.85× | [Benchmark](benchmarks/results.md#closing-moving-and-splitting-tabs-beside-a-large-pane) | [#12489](https://github.com/getpaseo/paseo/pull/12489) |
 | Layout action beside one million unrelated entries (one parent link) · Move | 204.64 ms | 0.37 ms | 553.08× | [Benchmark](benchmarks/results.md#closing-moving-and-splitting-tabs-beside-a-large-pane) | [#12489](https://github.com/getpaseo/paseo/pull/12489) |
-| Find the last tab in a million-tab pane before moving or splitting it | 14.38 ms · median | 3.61 ms first lookup, <0.01 ms repeated · next revision | 3.98× first lookup | [Benchmark](benchmarks/results.md#tab-lookup-before-closing-moving-or-splitting) | — |
-| Find an existing tab by predicate at the end of a million-tab pane | 12.55 ms | 7.38 ms · next revision | 1.70× | [Benchmark](benchmarks/results.md#tab-lookup-before-closing-moving-or-splitting) | — |
-| Check whether a file is open among one million agent tabs | 12.27 ms | 6.53 ms · next revision | 1.88× | [Benchmark](benchmarks/results.md#tab-lookup-before-closing-moving-or-splitting) | — |
+| Find the last tab in a million-tab pane before moving or splitting it | 14.38 ms · median | 3.61 ms first lookup, <0.01 ms repeated | 3.98× first lookup | [Benchmark](benchmarks/results.md#tab-lookup-before-closing-moving-or-splitting) | — |
+| Find an existing tab by predicate at the end of a million-tab pane | 12.55 ms | 7.38 ms | 1.70× | [Benchmark](benchmarks/results.md#tab-lookup-before-closing-moving-or-splitting) | — |
+| Check whether a file is open among one million agent tabs | 12.27 ms | 6.53 ms | 1.88× | [Benchmark](benchmarks/results.md#tab-lookup-before-closing-moving-or-splitting) | — |
 | Layout action beside one million unrelated entries (one parent link) · Split | 170.89 ms | 0.35 ms | 488.26× | [Benchmark](benchmarks/results.md#closing-moving-and-splitting-tabs-beside-a-large-pane) | [#12489](https://github.com/getpaseo/paseo/pull/12489) |
 | Layout action beside one million unrelated entries (dense parent membership) · Close | 406.81 ms | 74.84 ms | 5.44× | [Benchmark](benchmarks/results.md#closing-moving-and-splitting-tabs-beside-a-large-pane) | [#12489](https://github.com/getpaseo/paseo/pull/12489) |
 | Layout action beside one million unrelated entries (dense parent membership) · Move | 180.53 ms | 31.33 ms | 5.76× | [Benchmark](benchmarks/results.md#closing-moving-and-splitting-tabs-beside-a-large-pane) | [#12489](https://github.com/getpaseo/paseo/pull/12489) |
