@@ -7199,3 +7199,14 @@ A status-only descriptor replacement reused the cached membership with
 registry iteration disabled in the fixture. This isolates parent
 membership lookup. The first lookup still scans the descriptor map, and
 descriptor copying, row projection, and rendering are outside the timing.
+
+## Updating provider descriptors by parent
+
+Run `bun benchmarks/provider-subagent-parent-index.ts 1000000 --update`.
+A point update copies the parent directory and the affected child bucket.
+Unrelated parent buckets are shared with the previous snapshot. In the
+two-parent fixture with one million descriptors, the median of five
+alternating samples fell from 17.45 ms to 0.0062 ms. The logical
+100-million-descriptor fixture completed in 0.0254 ms while forbidding
+iteration of the unrelated bucket. Timings cover the descriptor data
+structure and exclude separate timelines, row projection, and rendering.
