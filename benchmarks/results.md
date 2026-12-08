@@ -3624,3 +3624,23 @@ Request creation and catalog loading are outside the lookup timer.
 bun benchmarks/agent-catalog.ts 100000 --mostly-archived \
   --sparse-workspace-request=10000000 --sparse-prompt-request --loaded-sparse-workspaces
 ```
+
+### Archived search over 100 million persisted records
+
+The complete Bun run against a disposable, mostly archived catalog passed
+under a 1 GiB cgroup limit. Import and close took 50 min 18 s. Reopening
+the database took 1.70 ms, and the selective archived search took 240.93 s.
+The benchmark reported a 16.46 ms timer heartbeat and 286,708 KiB peak
+RSS for the child run. The search still traverses retained data at this
+scale.
+
+```sh
+bun benchmarks/agent-catalog.ts 100000000 --mostly-archived --archived-search
+```
+
+The portable loaded-index change was also measured on upstream Node with
+ten million requested IDs, two indexed workspaces, and one match.
+Conversation lookup took 657.09 ms before and 0.0095 ms after. Prompt
+recency took 141.43 ms before and 0.0056 ms after. The conversation
+baseline copies the input Set.
+[Upstream PR #12477](https://github.com/getpaseo/paseo/pull/12477).
