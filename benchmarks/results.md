@@ -3929,3 +3929,22 @@ excludes allocation, rendering and browser focus.
 bun benchmarks/pane-tab-position.ts 1000000 30 --compare
 bun benchmarks/pane-tab-position.ts 100000000 30
 ```
+
+### Closing, moving, and splitting tabs beside a large pane
+
+`bun benchmarks/tab-departure.ts 1000000 10` times layout actions against the
+same input layout and checks the focus successor and unchanged pane identity.
+The unrelated pane holds repeated references to a synthetic tab to isolate the
+cost of traversing and copying the arrays.
+
+| Action | Before, 1M entries | After, 1M entries | After, 100M entries |
+| --- | ---: | ---: | ---: |
+| Close | 405.63 ms | 0.87 ms | 1.24 ms |
+| Move | 224.13 ms | 0.30 ms | 0.43 ms |
+| Split | 151.13 ms | 0.42 ms | 0.44 ms |
+
+Each measurement covers ten actions. The 100M run peaked at 1.5 GiB.
+Relocation only needs source-pane membership. Close looks up a parent lazily
+and skips parent-map validation when the layout has no parent map, as in this
+fixture. Existing parent maps can still require scanning the layout. These
+measurements cover layout computation and exclude rendering and persistence.
