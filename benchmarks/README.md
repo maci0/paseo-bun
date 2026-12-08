@@ -312,6 +312,11 @@ Set `PASEO_SIDEBAR_INTERACTION_PROFILE_ACTION=workspace-switch` to capture
 one CPU profile per workspace switch. The value can be any action name in
 `byAction`. This option replaces whole-run CPU profiling for that run.
 
+The `explorer-resize-drag` action uses four 12-step pointer drags. After
+each drag the scenario verifies that the visible width changed and that
+the width in local storage matches. The renderer action sample ends at
+pointer release.
+
 The profile reports `seedWorkspacesMs` separately from browser interaction
 timings. Workspace setup uses one connection to the isolated daemon and
 creates each Git fixture without retrieving the full project catalog.

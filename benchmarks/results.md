@@ -4357,3 +4357,29 @@ Both builds reused validated catalogs. Each median covers 20 measured
 writes after four warmups. The focus-write control rebuilt the encoded
 catalog every time. The run peaked at 2.4 GiB within a 3 GiB transient
 unit. Results exclude browser storage I/O and rendering.
+
+### Explorer sidebar drag with populated layouts
+
+Chromium drove four 12-step Explorer resize drags in a workspace with
+256 backend chats. The isolated daemon served 64 workspaces and the
+browser held 2,000 inactive cached layouts. The width changed to 380,
+350, 380, and 320 pixels and each value was verified in local storage
+on both builds.
+
+| Drag metric, median of four | .7-era web build | .9 web build |
+| --- | ---: | ---: |
+| Renderer task time | 524.00 ms | 375.34 ms |
+| Script time | 317.23 ms | 229.50 ms |
+| Style recalculation time | 91.90 ms | 65.68 ms |
+| Automation wall time | 622.69 ms | 479.34 ms |
+
+These are single-run samples per build. The comparison includes other
+changes between the builds and the timer ends at pointer release. It does
+not measure the deferred write or attribute the drag difference to the
+persistence changes.
+
+A separate .9 run collected source-mapped CPU profiles across the four
+drags. Inclusive samples attributed 335.46 ms to
+`workspace-desktop-tabs-row.tsx`, 226.66 ms to `resize-handle.tsx`, and
+192.67 ms to `use-file-tab-menu.tsx`. Inclusive timings can overlap.
+The scenario passed in the profiled run as well.
