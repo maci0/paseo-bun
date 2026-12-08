@@ -5997,3 +5997,21 @@ and loading the Explorer after the folder opens.
 ```sh
 bun benchmarks/file-explorer-directory-listing.ts 1000000 --compare-probe
 ```
+
+## Bounded ranking for directory browse suggestions
+
+Browsing one directory retained and sorted every matching candidate before
+returning the requested number of suggestions. It now keeps a sorted buffer
+bounded by the response limit. Ordinary children come from the resolved parent
+already checked against the search root, and symlink targets still get their
+own containment check.
+
+In a paired Bun fixture with one million real files, browsing for 30 suggestions
+took a median of 4,967.74 ms before and 1,480.40 ms after (3.36×). The three timed
+calls per variant used the normal listing cache settings. The harness checked
+that all 30 result paths and kinds matched on every run. Directory reading and
+the raw directory cache still scale with the number of children.
+
+```sh
+bun benchmarks/directory-suggestions.ts 1000000 /absolute/path/to/baseline.ts --browse
+```
