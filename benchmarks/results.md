@@ -3054,3 +3054,20 @@ up from 104 because the two endpoint reads establish the section range.
 Both 100-million-row fixtures ran under a 512 MiB memory cap with swap disabled.
 Run `bun benchmarks/history-date-index.ts 100000000 --older` and
 `bun benchmarks/history-date-index.ts 100000000`.
+
+### Paseo Bun 0.20.1-bun.16 History placement cache
+
+History search limits the per-request workspace placement cache to 4,096
+entries. Pending lookups can still be shared, and a completion after
+eviction cannot replace a newer result for the same workspace.
+
+With one million candidates in distinct synthetic workspaces and one
+final match, the collector went from 444 ms to 166 ms and from 197 MiB
+to 46.5 MiB peak cgroup memory. With 100 million candidates it returned
+the same expected result in 15.7 seconds and peaked at 471 MiB under
+a 512 MiB cap with swap disabled. The first scheduled heartbeat ran
+after 3.1 ms. The harness generates candidates lazily and returns mock
+workspace lookups, so these figures cover the scan and cache only.
+A workspace revisited after eviction can require another lookup.
+
+Run `bun benchmarks/conversation-page-placement.ts 100000000 --unique-workspaces`.

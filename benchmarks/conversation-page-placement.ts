@@ -11,6 +11,8 @@ import type {
 
 const count = Number(process.argv[2] ?? 1_000_000);
 const legacy = process.argv.includes("--baseline");
+const uniqueWorkspaces = process.argv.includes("--unique-workspaces");
+assert(!uniqueWorkspaces || !legacy);
 const distinct = process.argv.includes("--distinct");
 assert(Number.isSafeInteger(count) && count > 0);
 const candidate = { id: "miss", workspaceId: "billing", title: null } as AgentSnapshotPayload;
@@ -21,7 +23,10 @@ const placement = {
   checkout: { currentBranch: "main" },
 } as ProjectPlacementPayload;
 function* candidates() {
-  for (let i = 0; i < count; i++) yield distinct ? { ...candidate, id: String(i) } : candidate;
+  for (let i = 0; i < count; i++) {
+    if (uniqueWorkspaces) yield { ...candidate, workspaceId: String(i) };
+    else yield distinct ? { ...candidate, id: String(i) } : candidate;
+  }
   yield match;
 }
 
@@ -53,9 +58,9 @@ async function previousPage() {
 }
 
 let loads = 0;
-const lookup = cacheAgentPagePlacements(async () => {
+const lookup = cacheAgentPagePlacements(async (id) => {
   loads++;
-  return placement;
+  return uniqueWorkspaces && id !== match.workspaceId ? null : placement;
 });
 const start = performance.now();
 const heartbeat = new Promise<number>((resolve) =>
@@ -76,5 +81,5 @@ assert.deepEqual(
   entries.map(({ id }) => id),
   ["match"],
 );
-assert.equal(loads, legacy ? 0 : 1);
-console.log({ count, legacy, distinct, wallMs, firstOtherTaskMs: await heartbeat });
+assert.equal(loads, legacy ? 0 : uniqueWorkspaces ? count + 1 : 1);
+console.log({ count, legacy, distinct, uniqueWorkspaces, wallMs, firstOtherTaskMs: await heartbeat });
