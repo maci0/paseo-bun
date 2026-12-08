@@ -5895,3 +5895,16 @@ Peak process RSS for the full harness fell from 467.0–471.7 MiB to
 445.3–450.4 MiB. These runs compare against the cached Explorer path in
 revision .43. Repeated rebuild timings varied and were higher in the
 candidate runs.
+
+### Reusing file filter matches while typing
+
+`bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/file-explorer-filter.ts`
+models 10,000 query updates that keep the same 100 visible matches while
+the daemon answers. The old model projected the entries on each update.
+The new model keeps the same match array until the entries or hidden
+file preference changes.
+
+The full sequence took 111.52–116.19 ms before and 0.33–0.46 ms after,
+about 289× by mean. This isolates result projection, excluding network,
+rendering, and query debounce. The test verifies that the displayed
+match contents and order stay the same.
