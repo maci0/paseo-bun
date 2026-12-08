@@ -3535,3 +3535,28 @@ one million workspace IDs.
 ```sh
 bun benchmarks/agent-catalog.ts 1000000 --mostly-archived --sparse-workspace-request
 ```
+
+The bounded batch implementation also imported ten million records and
+closed the database in 126.26 s with a 2 GiB cgroup limit. The benchmark
+reopened the finished catalog and verified all ten million records and
+32 active workspace entries.
+
+## Sparse requests with one matching workspace
+
+When the indexed active scan finds zero or one matching workspace, the
+result already has the required order. The catalog can return it without
+iterating the requested set. Requests matching multiple locations retain
+their original workspace order.
+
+With 100,000 catalog records and 32 active conversations in one requested
+workspace, five lookup samples per run measured these medians. Creating
+the requested set and seeding the catalog are outside the lookup timer.
+
+| Requested workspace IDs | Before | After |
+| ---: | ---: | ---: |
+| 1,000,000 | 14.47 ms | 0.132 ms |
+| 10,000,000 | 114.50 ms | 0.174 ms |
+
+```sh
+bun benchmarks/agent-catalog.ts 100000 --mostly-archived --sparse-workspace-request=10000000
+```

@@ -55,7 +55,18 @@ const executionOwner = {
   daemonId: "fixture-daemon",
   executionId: "fixture-execution",
 } as const;
-const sparseWorkspaceRequest = process.argv.includes("--sparse-workspace-request");
+const sparseWorkspaceArg = process.argv.find(
+  (arg) => arg === "--sparse-workspace-request" || arg.startsWith("--sparse-workspace-request="),
+);
+const sparseWorkspaceCount = sparseWorkspaceArg
+  ? Number(sparseWorkspaceArg.split("=")[1] ?? 1_000_000)
+  : 0;
+if (
+  sparseWorkspaceArg &&
+  (!Number.isSafeInteger(sparseWorkspaceCount) || sparseWorkspaceCount < 1)
+) {
+  throw new Error("Expected a positive sparse workspace request size");
+}
 const logger = pino({ level: "silent" });
 const open = (directory: string, beforeHistoryIndex = false) =>
   openDaemonDatabase({
@@ -350,14 +361,19 @@ async function reopen(directory: string) {
       throw new Error("Incomplete agent catalog");
     }
     let sparseWorkspaceLookupWallMs: number | undefined;
-    if (sparseWorkspaceRequest) {
+    if (sparseWorkspaceCount > 0) {
       const requested = new Set<string>();
-      for (let i = 1; i < 1_000_000; i++) requested.add(String(i));
+      for (let i = 1; i < sparseWorkspaceCount; i++) requested.add(String(i));
       requested.add("0");
-      const lookupStarted = performance.now();
-      const records = await storage.listByWorkspaces(requested);
-      sparseWorkspaceLookupWallMs = performance.now() - lookupStarted;
-      if (records.length !== expectedActive) throw new Error("Unexpected sparse workspace results");
+      const samples: number[] = [];
+      for (let sample = 0; sample < 5; sample++) {
+        const lookupStarted = performance.now();
+        const records = await storage.listByWorkspaces(requested);
+        samples.push(performance.now() - lookupStarted);
+        if (records.length !== expectedActive)
+          throw new Error("Unexpected sparse workspace results");
+      }
+      sparseWorkspaceLookupWallMs = samples.sort((a, b) => a - b)[2];
     }
     let executionLookupWallMs: number | undefined;
     if (executionLookup) {
@@ -391,6 +407,7 @@ async function reopen(directory: string) {
         globalPromptLookupWallMs,
         providerLookupWallMs,
         executionLookupWallMs,
+        sparseWorkspaceCount: sparseWorkspaceCount || undefined,
         sparseWorkspaceLookupWallMs,
       }),
     );
@@ -422,7 +439,7 @@ if (process.argv[3] === "--reopen" && process.argv[4]) {
         ...(mostlyArchived ? ["--mostly-archived"] : []),
         ...(providerHandles ? ["--provider-handles"] : []),
         ...(executionLookup ? ["--execution-lookup"] : []),
-        ...(sparseWorkspaceRequest ? ["--sparse-workspace-request"] : []),
+        ...(sparseWorkspaceArg ? [sparseWorkspaceArg] : []),
         ...(historyMigration ? ["--history-migration"] : []),
         ...(scanHistoryTies ? ["--scan-history-ties"] : []),
         ...(historyTies ? ["--history-ties"] : []),
