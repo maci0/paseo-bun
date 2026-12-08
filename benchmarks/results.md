@@ -6024,7 +6024,9 @@ directory cache. Blank browsing computes the rank fields shared by every
 child once per request.
 
 With one million real files and a 30-result limit, a paired Bun confirmation
-run took a median of 774.48 ms with the previous bounded ranking and 547.81 ms
-with streaming and shared rank fields (1.41×). All 30 paths and kinds matched.
+run took a median of 1,792.62 ms with the previous bounded ranking and
+1,299.06 ms with streaming and shared rank fields (1.38×). An earlier paired
+run measured 774.48 ms and 547.81 ms (1.41×). All 30 paths and kinds matched
+in both comparisons.
 The benchmark includes opening and reading the directory and excludes
 network transfer. The scan still visits every child to preserve ranking.
