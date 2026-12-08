@@ -12,6 +12,7 @@ const baseline = baselinePath
   ? ((await import(baselinePath)).searchDirectoryEntries as typeof searchDirectoryEntries)
   : null;
 const browse = process.argv.includes("--browse");
+const workspace = process.argv.includes("--workspace");
 const repetitions = browse ? 3 : 5;
 const root = mkdtempSync(join(tmpdir(), "paseo-directory-suggestions-"));
 try {
@@ -25,26 +26,30 @@ try {
     pathFormat: "relative",
     includeFiles: true,
     includeDirectories: false,
-    confidentResultScanThreshold: 5_000,
-    maxEntriesScanned: count + 1,
+    confidentResultScanThreshold: workspace ? undefined : 5_000,
+    maxEntriesScanned: workspace ? undefined : count + 1,
+    respectGitIgnore: workspace,
+    pathQueryPolicy: workspace ? "slashes" : undefined,
     limit: 30,
   } as const;
   const expected = await (baseline ?? searchDirectoryEntries)(options);
   assert.equal(expected.length, options.limit);
   assert.deepEqual(expected[0], {
-    path: browse ? "a-00000000-project-search-output" : "pso",
+    path: browse || (workspace && count >= 20_000) ? "a-00000000-project-search-output" : "pso",
     kind: "file",
   });
   const before: number[] = [];
   const after: number[] = [];
   for (let index = 0; index < repetitions; index++) {
-    if (baseline) before.push(await measure(baseline));
+    if (baseline && index % 2 === 0) before.push(await measure(baseline));
     after.push(await measure(searchDirectoryEntries));
+    if (baseline && index % 2 !== 0) before.push(await measure(baseline));
   }
   console.log(
     JSON.stringify({
       count,
       browse,
+      workspace,
       beforeMedianMs: before.sort((left, right) => left - right)[Math.floor(repetitions / 2)],
       afterMedianMs: after.sort((left, right) => left - right)[Math.floor(repetitions / 2)],
     }),

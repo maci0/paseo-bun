@@ -6280,3 +6280,24 @@ PASEO_BENCH_DIRECTORY_LISTING_BASELINE=/absolute/path/to/baseline.ts \
 PASEO_BENCH_DIRECTORY_LISTING_BASELINE=/absolute/path/to/baseline.ts \
   bun benchmarks/file-explorer-directory-listing.ts 100000 --candidate-first
 ```
+
+## Scoring each directory suggestion once
+
+The daemon uses one score to decide whether a fuzzy match qualifies and to
+rank it. Suffix searches still check the suffix before scoring. The harness
+compares ordered results and alternates which implementation runs first.
+
+With the workspace scan budget and 100,000 real files in a flat directory,
+median search time across five runs fell from 109.96 ms to 73.01 ms (1.51×).
+This measures the daemon search helper, including filesystem access and
+ranking, with the UI's traversal budget. It excludes the WebSocket and the
+filter's debounce and rendering.
+
+In a separate wide scan over one million real files, the median fell from
+5,753.97 ms to 5,488.46 ms (1.05×). That run used the full fixture as its
+scan budget, with the confidence threshold enabled.
+
+```sh
+bun benchmarks/directory-suggestions.ts 100000 /absolute/path/to/baseline.ts --workspace
+bun benchmarks/directory-suggestions.ts 1000000 /absolute/path/to/baseline.ts
+```
