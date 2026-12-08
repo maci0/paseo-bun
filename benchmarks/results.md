@@ -3169,6 +3169,14 @@ workspace placements and excludes transport and UI rendering.
 Run `bun benchmarks/agent-catalog.ts 10000000 --mostly-archived --archived-page --history-ties`.
 For the matched 500,000-row tie scan, add `--scan-history-ties`.
 
+At 100 million tied records, the first page took 7.12 ms and the midpoint page
+took 2.45 ms. Both read 256 rows. The benchmark process peaked at 306 MiB RSS,
+under a 1 GiB cgroup cap with swap disabled. Creating the fixture took 57.6
+minutes. The page timings begin after fixture creation and exclude transport
+and rendering.
+
+Run `bun benchmarks/agent-catalog.ts 100000000 --mostly-archived --archived-page --history-ties`.
+
 ### Paseo Bun 0.20.1-bun.22 fuzzy History scoring
 
 The shared fuzzy matcher limits edit-distance work to the permitted band,
