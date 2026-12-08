@@ -3585,3 +3585,22 @@ records in 0.163 ms, excluding creation of the requested ID set.
 bun benchmarks/agent-catalog.ts 10000000 --mostly-archived \
   --sparse-workspace-request=10000000
 ```
+
+## Prompt recency for sparse workspace requests
+
+The catalog can seek between populated workspace groups on the prompt index.
+For wide requests it tries a bounded number of distinct groups and falls
+back to per-workspace probes if the catalog is dense relative to the
+request. Matching results retain request order, and excluded agents still
+use the next eligible prompt in their workspace.
+
+With 100,000 catalog records and one matching workspace, the median of five
+profiled prompt lookups across one million requested IDs fell from 6,522.61
+ms to 0.0112 ms. The candidate took 0.0163 ms with ten million requested
+IDs in a separate run. Those figures exclude construction of the request
+set and catalog fixture.
+
+```sh
+bun benchmarks/agent-catalog.ts 100000 --mostly-archived \
+  --sparse-workspace-request=10000000 --sparse-prompt-request
+```

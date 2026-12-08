@@ -62,6 +62,7 @@ const sparseWorkspaceCount = sparseWorkspaceArg
   ? Number(sparseWorkspaceArg.split("=")[1] ?? 1_000_000)
   : 0;
 const sparseSecondMatch = process.argv.includes("--sparse-second-match");
+const sparsePromptRequest = process.argv.includes("--sparse-prompt-request");
 if (
   sparseWorkspaceArg &&
   (!Number.isSafeInteger(sparseWorkspaceCount) || sparseWorkspaceCount < 1)
@@ -365,6 +366,7 @@ async function reopen(directory: string) {
       throw new Error("Incomplete agent catalog");
     }
     let sparseWorkspaceLookupWallMs: number | undefined;
+    let sparsePromptLookupWallMs: number | undefined;
     if (sparseWorkspaceCount > 0) {
       const requested = new Set<string>();
       for (let i = 1; i < sparseWorkspaceCount; i++) requested.add(String(i));
@@ -388,6 +390,21 @@ async function reopen(directory: string) {
         }
       }
       sparseWorkspaceLookupWallMs = samples.sort((a, b) => a - b)[2];
+      if (sparsePromptRequest) {
+        const promptSamples: number[] = [];
+        for (let sample = 0; sample < 5; sample++) {
+          const started = performance.now();
+          const times = await storage.lastUserMessageAtByWorkspace(requested);
+          promptSamples.push(performance.now() - started);
+          if (
+            times.size !== 1 + Number(sparseSecondMatch) ||
+            times.keys().next().value !== (sparseSecondMatch ? secondWorkspace : "0")
+          ) {
+            throw new Error("Unexpected sparse prompt results");
+          }
+        }
+        sparsePromptLookupWallMs = promptSamples.sort((a, b) => a - b)[2];
+      }
     }
     let executionLookupWallMs: number | undefined;
     if (executionLookup) {
@@ -424,6 +441,7 @@ async function reopen(directory: string) {
         sparseWorkspaceCount: sparseWorkspaceCount || undefined,
         sparseSecondMatch: sparseSecondMatch || undefined,
         sparseWorkspaceLookupWallMs,
+        sparsePromptLookupWallMs,
       }),
     );
   } finally {
@@ -456,6 +474,7 @@ if (process.argv[3] === "--reopen" && process.argv[4]) {
         ...(executionLookup ? ["--execution-lookup"] : []),
         ...(sparseWorkspaceArg ? [sparseWorkspaceArg] : []),
         ...(sparseSecondMatch ? ["--sparse-second-match"] : []),
+        ...(sparsePromptRequest ? ["--sparse-prompt-request"] : []),
         ...(historyMigration ? ["--history-migration"] : []),
         ...(scanHistoryTies ? ["--scan-history-ties"] : []),
         ...(historyTies ? ["--history-ties"] : []),
