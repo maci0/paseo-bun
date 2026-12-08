@@ -3185,3 +3185,18 @@ UI rendering in the timer.
 
 Run `bun benchmarks/fuzzy-text.ts 100000000`. To compare an earlier scorer,
 pass the path of its `text-match.ts` as `--baseline=/path/to/text-match.ts`.
+
+### Paseo Bun 0.20.1-bun.23 clearing History search
+
+Clearing the query now restores the unfiltered result immediately when its
+page is cached. Nonempty queries still debounce while the user types.
+
+With the same seeded History dataset and production Chromium exports,
+clear-click to restored-row DOM insertion fell from 206.6 to 6.2 ms at
+1440 px and from 205.2 to 4.9 ms at 390 px. Each viewport passed on both
+revisions. The measure ends at DOM insertion and does not include compositor
+presentation. The standalone production export runs with a single browser
+worker and no live bundler.
+
+The measurement is in `sessions-search.spec.ts`. Run the cases matching
+`restores all History rows` to capture it.
