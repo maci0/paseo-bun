@@ -1,7 +1,7 @@
 # Paseo Bun performance improvements
 
 This table indexes the performance work recorded in [the benchmark results](benchmarks/results.md)
-through 0.20.2-bun.41. Each row uses the baseline and workload in its source
+through 0.20.2-bun.42. Each row uses the baseline and workload in its source
 section. Browser, storage, and synthetic measurements cover different scopes.
 “Baseline only” marks a diagnostic checkpoint and “No paired timing” marks a
 measurement without a comparable before sample. Successful scale checks,
@@ -290,8 +290,8 @@ explicitly and include regressions alongside improvements.
 | Retained heap growth after the first page in a hydrated million-workspace project without active agents or terminals | 145.09 MiB | 114.47 MiB | 1.27× memory | [Benchmark](benchmarks/results.md#compact-history-for-inactive-workspace-status) | — |
 | Initialize status history for one million idle workspaces · Synthetic median | 248.70 ms | 183.89 ms | 1.35× | [Benchmark](benchmarks/results.md#idle-workspace-status-history) | — |
 | Resolve workspace ancestry in a 10,000-agent same-workspace chain | 1,370.10 ms | 1.34 ms | 1,025× | [Benchmark](benchmarks/results.md#workspace-status-ancestry-in-deep-subagent-chains) | [#12537](https://github.com/getpaseo/paseo/pull/12537) |
-| Prepare workspace status for one million independent agents | 225.00–236.31 ms | 43.38–43.78 ms · next revision | 5.29× mean | [Benchmark](benchmarks/results.md#workspace-status-indexing-for-independent-agents) | — |
-| Select the latest workspace status timestamp across one million agents | 160.99–176.09 ms | 8.93–12.08 ms · next revision | 16.04× mean | [Benchmark](benchmarks/results.md#selecting-the-newest-workspace-status-timestamp) | [#12539](https://github.com/getpaseo/paseo/pull/12539) |
+| Prepare workspace status for one million independent agents | 225.00–236.31 ms | 43.38–43.78 ms | 5.29× mean | [Benchmark](benchmarks/results.md#workspace-status-indexing-for-independent-agents) | — |
+| Select the latest workspace status timestamp across one million agents | 160.99–176.09 ms | 8.93–12.08 ms | 16.04× mean | [Benchmark](benchmarks/results.md#selecting-the-newest-workspace-status-timestamp) | [#12539](https://github.com/getpaseo/paseo/pull/12539) |
 | Revisit status history for one million idle workspaces · Synthetic median | 119.13 ms | 74.76 ms | 1.59× | [Benchmark](benchmarks/results.md#idle-workspace-status-history) | — |
 | First activity page in a cold SQLite project with one million active workspaces | 2,546.70 ms | 1,509.69 ms | 1.69× | [Benchmark](benchmarks/results.md#projecting-cold-workspace-activity-pages) | — |
 | Full workspace records read for that page | 1,000,000 | 200 | 5,000× fewer | [Benchmark](benchmarks/results.md#projecting-cold-workspace-activity-pages) | — |
