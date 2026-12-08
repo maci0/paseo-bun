@@ -7035,3 +7035,28 @@ fell from 1,807.05 to 5.57 ms (324.5×), including index construction and
 verification of every result. At one million rows, the indexed-only
 path finished in a median 820.44 ms over three runs. The unit peaked
 at 522.9 MiB. Canonical keys still use direct lookup.
+
+## Opening and cancelling the switcher in Chromium
+
+The production sidebar profile used 100 Git workspaces, eight chats, and
+1,000 cached layouts. It opened the hold-mode switcher five times and
+checked both the five visible candidates and preservation of the current
+route after every Escape cancellation.
+
+| Action | Samples | Renderer task median | Script median |
+| --- | ---: | ---: | ---: |
+| First switcher open | 1 | 77.67 ms | 35.94 ms |
+| Reopen switcher | 4 | 27.38 ms | 9.03 ms |
+| Cancel switcher | 5 | 8.57 ms | 2.79 ms |
+| Workspace pointer entry | 12 | 4.41 ms | 0.59 ms |
+| Chat pointer entry | 12 | 5.49 ms | 2.85 ms |
+| Switch chats | 4 | 41.55 ms | 20.18 ms |
+| Switch workspaces | 4 | 66.33 ms | 47.00 ms |
+
+This is a single-build baseline. Reopen automation wall time was 361.47 ms
+median, which includes the 110 ms hold timer and Playwright polling. Task
+duration sums renderer work within the sample window and does not measure
+frame presentation. The first attempt exhausted Metro's Node heap while
+bundling outbound validation. The successful run used one Metro worker, a
+4 GiB Node heap limit, and a 6,500 MiB unit memory cap. The unit peaked at
+4.6 GiB.
