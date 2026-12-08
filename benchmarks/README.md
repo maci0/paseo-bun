@@ -343,6 +343,11 @@ option preparation at scale. Run
 `bun benchmarks/combobox-options.ts 1000000 --legacy` to reproduce the
 former oversized argument call in the local benchmark.
 
+Add `/absolute/path/to/baseline/combobox-options.ts --refine-custom` after
+the option count to compare a cached query refinement with custom values
+enabled. If the baseline is outside the checkout, point its matcher import
+at the current protocol's `text-match.ts`.
+
 Run `bun benchmarks/combobox-search.ts 1000000` to measure search while
 refining a query. An optional second argument takes a baseline
 `combobox-options.ts` next to the current module for an ordered-results

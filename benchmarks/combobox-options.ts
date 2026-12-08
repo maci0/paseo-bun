@@ -41,3 +41,29 @@ if (process.argv.includes("--legacy")) {
     console.log(JSON.stringify({ legacy: "RangeError", options: count, message: error.message }));
   }
 }
+
+if (process.argv.includes("--refine-custom")) {
+  const baselinePath = process.argv[3];
+  const variants = baselinePath?.startsWith("/")
+    ? [
+        (await import(baselinePath))
+          .buildVisibleComboboxOptions as typeof buildVisibleComboboxOptions,
+        buildVisibleComboboxOptions,
+      ]
+    : [buildVisibleComboboxOptions];
+  for (const build of variants) {
+    // Prime the candidate cache as if the user had just typed the shorter query.
+    build({ ...input, searchQuery: "last op", allowCustomValue: true });
+    const start = performance.now();
+    const refined = build({ ...input, searchQuery: "last option", allowCustomValue: true });
+    const refinementMs = performance.now() - start;
+    assert.deepEqual(refined, [last]);
+    console.log(
+      JSON.stringify({
+        options: count,
+        variant: build === buildVisibleComboboxOptions ? "after" : "before",
+        refinementMs,
+      }),
+    );
+  }
+}

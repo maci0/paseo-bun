@@ -3249,3 +3249,14 @@ went from 29.40 s to 27.95 s. Both variants returned a checksum of
 text scoring only. It excludes ranking, rendering, and data retrieval.
 
 Run `bun benchmarks/text-field-scoring.ts 100000000 /path/to/baseline/text-match.ts`.
+
+### Combobox custom-value checks after query refinement
+
+A repeated catalog of 100 million options put the only matching option at the
+end. The benchmark primed both implementations with the same shorter query.
+Completing that query took 3,429 ms before and 0.110 ms after. Both variants
+returned the same existing option and suppressed a duplicate custom row.
+
+This times the refinement after candidate selection is already cached. Opening
+a new catalog or starting an unrelated query still searches the catalog.
+Run `bun benchmarks/combobox-options.ts 100000000 /absolute/path/to/baseline/combobox-options.ts --refine-custom`.
