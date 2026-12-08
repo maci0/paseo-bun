@@ -5884,3 +5884,14 @@ the selected index on every run.
 Ordinary list updates no longer allocate a million-element path array.
 Finding an explicit target was 1.48× faster in this fixture. Rendering
 and scroll handling are outside the timer.
+
+### Avoiding a second copy of visible Explorer entries
+
+The name sort now reuses the filtered array when hidden entries are
+excluded. With hidden entries shown, it still copies the source before
+sorting. Two fresh one-million-file processes per variant measured a
+first build of 1,423–1,555 ms before the change and 1,297–1,355 ms after.
+Peak process RSS for the full harness fell from 467.0–471.7 MiB to
+445.3–450.4 MiB. These runs compare against the cached Explorer path in
+revision .43. Repeated rebuild timings varied and were higher in the
+candidate runs.

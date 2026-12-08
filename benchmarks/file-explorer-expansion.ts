@@ -82,6 +82,7 @@ for (const [variant, flatten] of variants) {
       sortOption,
       firstMs: samples[0],
       medianMs: (sorted[2]! + sorted[3]!) / 2,
+      maxRssKiB: process.resourceUsage().maxRSS,
     }),
   );
 }
