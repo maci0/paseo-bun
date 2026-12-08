@@ -3394,3 +3394,13 @@ Back restores it, and an unrelated workspace stays unselected.
 Run the sidebar browser profile with
 `PASEO_SIDEBAR_INTERACTION_WORKSPACES=200` and
 `PASEO_SIDEBAR_INTERACTION_CPU_PROFILE=1`.
+
+### Populated sidebar benchmark setup
+
+The sidebar profile now seeds all workspaces through one isolated daemon
+connection and skips fetching the full project catalog after each create.
+At 200 workspaces, this removes 200 catalog reads and 199 seed connections.
+Both Chromium profiles passed against the same production export. Seed wall
+time was 93.5 s before and 93.7 s after in one run per version. Git repository
+creation and workspace creation remain part of setup. The profile records
+setup time separately from browser interaction timings.

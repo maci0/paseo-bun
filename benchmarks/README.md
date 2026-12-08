@@ -282,6 +282,10 @@ grouping. Set `PASEO_SIDEBAR_INTERACTION_CACHED_LAYOUTS=1000` to load saved
 layouts for 1,000 additional workspaces. Chrome DevTools can open the CPU
 profile from the Playwright output.
 
+The profile reports `seedWorkspacesMs` separately from browser interaction
+timings. Workspace setup uses one connection to the isolated daemon and
+creates each Git fixture without retrieving the full project catalog.
+
 | Interaction | Status grouping median / max | Project grouping median / max |
 | --- | ---: | ---: |
 | Pointer enters workspace row | 3.46 / 4.27 ms | 8.78 / 39.93 ms |
