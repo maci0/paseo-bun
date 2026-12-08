@@ -5289,6 +5289,7 @@ workspaces in request order.
 | Registry rows | Requested IDs | Individual lookups | Batched lookup | Speedup |
 | ---: | ---: | ---: | ---: | ---: |
 | 10,000,000 | 10,000 | 2,695.40 ms | 305.83 ms | 8.81× |
+| 1,000,000 · hydrated | 10,000 | 27.37 ms | 20.55 ms | 1.33× |
 
 This first comparison ran individual lookups before the batch, so
 filesystem caching can contribute to the ratio. The command now runs
@@ -5299,4 +5300,30 @@ respectively, under a 2 GiB unit cap with swap disabled.
 
 ```sh
 bun benchmarks/workspace-registry-cold-lookups.ts 10000000 --batch
+bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --batch --warm
+```
+
+The hydrated figures are medians of two samples per strategy, measured
+in both orders. Loading the registry is outside this timer.
+
+### Targeted workspace descriptor project lookups
+
+A one-workspace descriptor refresh now reads the workspace's project
+directly. The previous path loaded the full project list and built lookup
+collections from it. Descriptors reuse a missing-project result within
+the refresh, so an orphaned workspace does not trigger a second lookup.
+
+The fixture loads 100,000 project records from a temporary JSON registry.
+It times the production descriptor selection code and supplies a small
+descriptor builder, with no Git, agent, or network activity. The fixture
+checks that the scoped and full-list paths produce identical descriptors.
+Each number is the median of 31 trials, alternating the execution order.
+
+| Runtime and source | Full project list | Targeted lookup | Speedup |
+| --- | ---: | ---: | ---: |
+| Bun, distribution fork | 120.24 ms | 0.276 ms | 435× |
+| Node, upstream candidate | 81.65 ms | 0.157 ms | 520× |
+
+```sh
+bun benchmarks/workspace-project-lookups.ts 100000
 ```
