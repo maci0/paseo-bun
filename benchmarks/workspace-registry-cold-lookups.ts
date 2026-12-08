@@ -16,7 +16,9 @@ const count = Number(process.argv[2] ?? 1_000_000);
 const hydrate = process.argv.includes("--hydrate");
 const active = process.argv.includes("--active");
 const projectPage = process.argv.includes("--project-page");
-const compareProjection = process.argv.includes("--compare-projection-index");
+const compareProjectionWrites = process.argv.includes("--compare-projection-writes");
+const compareProjection =
+  compareProjectionWrites || process.argv.includes("--compare-projection-index");
 const project = projectPage || compareProjection || process.argv.includes("--project");
 const batch = process.argv.includes("--batch");
 const warm = process.argv.includes("--warm");
@@ -124,6 +126,7 @@ try {
     if (warm) await registry.listAll();
     if (compareProjection) {
       const before = database.read((sql) => sql.get<{ page_count: number }>("PRAGMA page_count"));
+      if (compareProjectionWrites) measureProjectionWrites("shipped-index", database);
       const indexStarted = performance.now();
       database.write((sql) =>
         sql.exec(`CREATE INDEX benchmark_workspace_projection ON workspace_registry_records(
@@ -163,6 +166,11 @@ try {
         });
         assert.equal(scanned, Math.ceil(count / activeStride));
         console.log(JSON.stringify({ index, scanned, elapsedMs: performance.now() - started }));
+      }
+      if (compareProjectionWrites) {
+        measureProjectionWrites("both-indexes", database);
+        database.write((sql) => sql.exec("DROP INDEX benchmark_workspace_projection"));
+        measureProjectionWrites("shipped-index", database);
       }
     } else if (projectPage) {
       let promptWorkspaceIds = 0;
@@ -401,4 +409,34 @@ try {
 } finally {
   database.close();
   await rm(home, { recursive: true, force: true });
+}
+
+function measureProjectionWrites(indexes: string, database: ReturnType<typeof open>) {
+  const batches = 5;
+  const rows = Math.min(10_000, count);
+  for (const operation of ["title", "archive"] as const) {
+    const samples: number[] = [];
+    for (let batch = 0; batch < batches; batch++) {
+      const started = performance.now();
+      database.write((sql) => {
+        sql.run(
+          "UPDATE workspace_registry_records SET record = json_set(record, ?, ?) WHERE position <= ?",
+          operation === "title" ? "$.title" : "$.archivedAt",
+          operation === "title" ? `benchmark-${batch}` : batch % 2 === 0 ? timestamp : null,
+          rows,
+        );
+        assert.equal(sql.get<{ changed: number }>("SELECT changes() AS changed")?.changed, rows);
+      });
+      samples.push(performance.now() - started);
+    }
+    if (operation === "archive") {
+      database.write((sql) =>
+        sql.run(
+          "UPDATE workspace_registry_records SET record = json_set(record, '$.archivedAt', NULL) WHERE position <= ?",
+          rows,
+        ),
+      );
+    }
+    console.log(JSON.stringify({ indexes, operation, rows, samples }));
+  }
 }

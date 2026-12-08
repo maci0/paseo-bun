@@ -5657,3 +5657,17 @@ projection in the same order. The run alternated the indexes after each pair.
 Mean scan time improved 3.17×. This measures registry projection only.
 The index is experimental. A production migration would need separate
 large-registry disk usage, write overhead, and daemon startup measurements.
+
+The `--compare-projection-writes` variant additionally times committed
+10,000-row updates on the same fixture. It runs five batches per operation
+with the shipped index, with both indexes, and again after dropping the
+experimental index. Archive batches alternate archive and restore.
+
+| Operation | Shipped index, median of 10 batches | Both indexes, median of 5 batches |
+| --- | ---: | ---: |
+| Update titles | 41.76 ms | 47.72 ms |
+| Archive or restore | 34.39 ms | 42.20 ms |
+
+The second shipped-index run was faster than the first for both operations.
+These exploratory timings show the size of the possible write cost. Run
+order and concurrent I/O are still sources of variance.
