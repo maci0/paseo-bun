@@ -1,7 +1,7 @@
 # Paseo Bun performance improvements
 
 This table indexes the performance work recorded in [the benchmark results](benchmarks/results.md)
-through 0.20.2-bun.24. Each row uses the baseline and workload in its source
+through 0.20.2-bun.25. Each row uses the baseline and workload in its source
 section. Browser, storage, and synthetic measurements cover different scopes.
 “Baseline only” marks a diagnostic checkpoint and “No paired timing” marks a
 measurement without a comparable before sample. Successful scale checks,
@@ -28,6 +28,9 @@ explicitly and include regressions alongside improvements.
 
 | Improvement or workload | Before | After | Speedup | Details | Upstream PR |
 | --- | --- | --- | --- | --- | --- |
+| Render the external drag rail with 14,142 synthetic tabs, Node static markup | 692.04 ms median | 152.20 ms median | 4.55× | [Benchmark](benchmarks/results.md#shared-measurements-for-externally-dragged-tabs) | [#12519](https://github.com/getpaseo/paseo/pull/12519) |
+| Peak unit memory for the 14,142-tab external drag render | 238.3 MiB | 182.7 MiB | 1.30× memory | [Benchmark](benchmarks/results.md#shared-measurements-for-externally-dragged-tabs) | [#12519](https://github.com/getpaseo/paseo/pull/12519) |
+| Restore selection with 256 chats and 10,000 saved layouts in Chromium, individual runs | 0.93 s median | 1.35 s median | 0.69× median | [Benchmark](benchmarks/results.md#shared-measurements-for-externally-dragged-tabs) | [#12519](https://github.com/getpaseo/paseo/pull/12519) |
 | Dispatch 50 file registrations and removals with one million modeled chats and 16 files | 100,001,600 callbacks · 22.05 s | 1,600 callbacks · 0.19 ms | 62,501× callbacks | [Benchmark](benchmarks/results.md#desktop-tab-presentation-and-file-menu-work) | [#12495](https://github.com/getpaseo/paseo/pull/12495) |
 | Restore selection in Chromium at 256 chats and 10,000 saved layouts (combined releases) | 1.22–1.57 s | 0.92–1.06 s · full suite passed | 1.67× median | [Benchmark](benchmarks/results.md#desktop-tab-presentation-and-file-menu-work) | [#12516](https://github.com/getpaseo/paseo/pull/12516) · [#12495](https://github.com/getpaseo/paseo/pull/12495) |
 | Restore selection in Chromium at 512 chats and 10,000 saved layouts (combined releases) | 3.17–8.71 s | 1.43–1.70 s · later interaction phase hit 3 GiB cap | 3.31× median | [Benchmark](benchmarks/results.md#desktop-tab-presentation-and-file-menu-work) | [#12516](https://github.com/getpaseo/paseo/pull/12516) · [#12495](https://github.com/getpaseo/paseo/pull/12495) |

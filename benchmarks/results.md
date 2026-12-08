@@ -4895,3 +4895,38 @@ samples were 1.06, 0.92, and 0.93 seconds. New Workspace became visible
 after 109–140 ms. The earlier overflow build measured reloads at 1.55,
 1.57, and 1.22 seconds on that workload. These are separate runs with
 several intervening changes, including the shared label observer.
+
+### Shared measurements for externally dragged tabs
+
+Each workspace tab registered with the outer drag scope now shares the rail's
+ID array. The internal sortable path still owns its normal transforms.
+The previous external path built a suffix for each item even while idle.
+At 14,142 tabs that is 100,005,153 logical reference entries across the
+suffixes. The new path shares 14,142 IDs across the rail while retaining a
+draggable and droppable registration for each tab.
+
+Running the real component through static React rendering in separate
+Node/V8 processes produced median times of 692.04 ms before and 152.20 ms
+after across five samples per version. The transient units peaked at
+238.3 and 182.7 MiB. The 2 GiB-capped run renders markup with lightweight
+tab buttons and excludes browser layout and pointer dispatch. Run it from
+the distribution root with the baseline and candidate source directories.
+
+```sh
+paseo/node_modules/.bin/tsx --tsconfig paseo/packages/app/tsconfig.json benchmarks/external-tab-sortable-render.ts 14142 5 paseo
+```
+
+The production Chromium candidate passed seven targeted pointer-drag,
+placement, and tab-scroll scenarios. At 128 workspaces, 256 chats, and
+10,000 saved layouts, it completed the interaction suite at a 2.8 GiB
+unit peak. Reload-to-selection samples were 1.10, 1.68, and 1.35 seconds,
+compared with 1.06, 0.92, and 0.93 seconds in the previous successful
+run. These single browser runs show no end-to-end reload speedup.
+
+At 512 chats, the test restored all three selections, finished chat
+switching and four Explorer drags, and completed the first Settings
+open before hitting the 3 GiB unit cap. The sweep now records action
+checkpoints and CDP heap, document, and node counts so those measurements
+survive a later OOM. The keyboard pickup and reorder probes failed on
+both the previous release and the candidate. See
+[upstream PR #12519](https://github.com/getpaseo/paseo/pull/12519).
