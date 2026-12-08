@@ -3200,3 +3200,24 @@ worker and no live bundler.
 
 The measurement is in `sessions-search.spec.ts`. Run the cases matching
 `restores all History rows` to capture it.
+
+### History navigation phases on Paseo Bun 0.20.1-bun.23
+
+The 48-workspace Chromium interaction fixture now records time from the
+browser click to the search-field and first-row DOM insertions. It retains
+the existing scripting, layout, style, and automation timings alongside them.
+
+In one production Chromium run, the first open reached the search field at
+61.8 ms and the seeded row at 83.7 ms. Across three cached opens, the median
+was 60.0 ms to the field and 60.1 ms to the row. Both became available in
+the same DOM update on each cached open. These measurements end before
+compositor presentation.
+
+The matched row-rendering experiment showed no repeatable improvement across
+two test orders and was reverted. The cached result puts the delay before
+the row becomes available, with no separate multi-frame wait for cached rows.
+
+Run `sidebar-interaction-performance.spec.ts` with
+`PASEO_SIDEBAR_INTERACTION_PERF_E2E=1` and
+`PASEO_SIDEBAR_INTERACTION_WORKSPACES=48`. Read `historyOpenTimings` in the
+JSON attachment.
