@@ -7060,3 +7060,14 @@ frame presentation. The first attempt exhausted Metro's Node heap while
 bundling outbound validation. The successful run used one Metro worker, a
 4 GiB Node heap limit, and a 6,500 MiB unit memory cap. The unit peaked at
 4.6 GiB.
+
+## Scoping host badge session lookups
+
+Run `bun benchmarks/host-badge-subscription.ts 1000000`. Two full
+selections averaged 314.12 ms and read one million generated hosts each.
+One scoped selection read five preselected hosts and took 0.0397 ms.
+The disabled path consumed zero entries from a separate logical
+100-million-host iterable. The fixture isolates session selection after
+the scope has been resolved. The mounted hook resolves host scope when
+the registry or displayed rows change. No input-to-paint measurement
+was taken for this change.
