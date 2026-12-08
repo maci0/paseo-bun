@@ -1,6 +1,6 @@
 # Performance workloads
 
-See the [speedups at a glance](results.md#speedups-at-a-glance) and [detailed results](results.md#detailed-results-by-workload) for the before-and-after measurements.
+See the [before-and-after performance table](../PERFORMANCE.md) and [detailed results](results.md#detailed-results-by-workload).
 
 Run these from the distribution root after initializing the `paseo/` submodule
 and installing, patching, and building its dependencies. The [build guide](../docs/bun.md)

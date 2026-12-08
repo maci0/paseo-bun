@@ -1,0 +1,410 @@
+# Paseo Bun performance improvements
+
+This table indexes the performance work recorded in [the benchmark results](benchmarks/results.md)
+through 0.20.2-bun.24. Each row uses the baseline and workload in its source
+section. Browser, storage, and synthetic measurements cover different scopes.
+“Baseline only” marks a diagnostic checkpoint and “No paired timing” marks a
+measurement without a comparable before sample. A dash means the source did not report that measurement. Successful scale checks,
+mixed results, and regressions remain visible where they qualify the change.
+
+The source links include fixture sizes, hardware, sample counts, limits, and
+additional metrics. See the [benchmark commands](benchmarks/README.md) to
+reproduce the workloads.
+
+When landing a performance change, add its paired workload here and keep the
+test command and complete results in the detailed benchmark log. Record a
+missing baseline explicitly and include regressions alongside improvements.
+
+## Desktop tab, Explorer, and layout performance
+
+| Improvement or workload | Before | After | Details |
+| --- | --- | --- | --- |
+| Dispatch 50 file registrations and removals with one million modeled chats and 16 files | 100,001,600 callbacks · 22.05 s | 1,600 callbacks · 0.19 ms | [Benchmark](benchmarks/results.md#desktop-tab-presentation-and-file-menu-work) |
+| Restore selection in Chromium at 256 chats and 10,000 saved layouts (combined releases) | 1.22–1.57 s | 0.92–1.06 s · full suite passed | [Benchmark](benchmarks/results.md#desktop-tab-presentation-and-file-menu-work) |
+| Restore selection in Chromium at 512 chats and 10,000 saved layouts (combined releases) | 3.17–8.71 s | 1.43–1.70 s · later interaction phase hit 3 GiB cap | [Benchmark](benchmarks/results.md#desktop-tab-presentation-and-file-menu-work) |
+| Build tab label measurement map from 512 callback values in V8 | 3.08 ms median | 0.038 ms median | [Benchmark](benchmarks/results.md#browser-tab-label-measurement) |
+| Build tab label measurement map from 10,000 callback values in V8 | 1,687.48 ms median | 0.645 ms median | [Benchmark](benchmarks/results.md#browser-tab-label-measurement) |
+| Restore 512 chat tabs at 128 workspaces and 10,000 saved layouts with the shared observer | Hit 3 GiB test cap | Full suite passed at 2.5 GiB peak | [Benchmark](benchmarks/results.md#browser-tab-label-measurement) |
+| Persist Explorer width with 10,000 saved layouts, 128 workspaces, 256 chats | localStorage rejected rewritten snapshot | IndexedDB fallback · four widths and all layouts persisted | [Benchmark](benchmarks/results.md#browser-layout-storage-overflow) |
+| Restore 10,000 nested split layouts in the isolated upstream benchmark | 53.65 ms median | 41.44 ms median | [Benchmark](benchmarks/results.md#reusing-normalized-split-groups-on-restore) |
+| Hydrate 10,000 saved layouts in the Bun store without duplicate validation | 156.68 ms median | 151.78 ms median · samples varied | [Benchmark](benchmarks/results.md#large-workspace-layout-restores) |
+| Hydrate 10,000 saved layouts in the upstream store without duplicate validation | 121.05 ms median | 104.73 ms median | [Benchmark](benchmarks/results.md#large-workspace-layout-restores) |
+| Reconcile two open tabs against a one-million-ID catalog | 343.22 ms · 204 MiB unit peak | 0.21 ms · 13.8 MiB | [Benchmark](benchmarks/results.md#reconciling-open-tabs-against-active-agent-membership) |
+| Avoid a catalog-sized foreign set during first visibility calculation | 449.70 ms · 187.1 MiB unit peak | 98.30 ms · 26.5 MiB | [Benchmark](benchmarks/results.md#foreign-workspace-ownership-without-a-catalog-sized-set) |
+| Build local-only tab visibility with one million generated agents | 1,135.17 ms · 311.7 MiB unit peak | 449.70 ms · 187.1 MiB | [Benchmark](benchmarks/results.md#workspace-tab-visibility-with-unrelated-agent-updates) |
+| Resize Explorer beside a three-pane split · Renderer task time | 1,217.57 ms | 1,138.43 ms | [Benchmark](benchmarks/results.md#explorer-resize-alongside-a-three-pane-split) |
+| Resize Explorer beside a three-pane split · Script time | 556.58 ms | 487.54 ms | [Benchmark](benchmarks/results.md#explorer-resize-alongside-a-three-pane-split) |
+| Resize Explorer beside a three-pane split · Automation wall time | 2,087.04 ms | 2,088.26 ms | [Benchmark](benchmarks/results.md#explorer-resize-alongside-a-three-pane-split) |
+| Process fine pointer steps during Explorer resize | 1,191.28 ms renderer task median | 1,045.51 ms first candidate · 1,117.72 ms repeat | [Benchmark](benchmarks/results.md#explorer-resize-with-fine-pointer-steps) |
+| Publish measured tab widths during a 256-chat Explorer resize | 196.67 ms renderer task median | 172.35 ms | [Benchmark](benchmarks/results.md#tab-width-changes-and-measured-labels) |
+| Reuse pointer tab layout during Explorer resize · Renderer task time | 286.43 ms | 196.67 ms | [Benchmark](benchmarks/results.md#reusing-the-layout-of-overflowing-pointer-tabs) |
+| Reuse pointer tab layout during Explorer resize · Script time | 150.32 ms | 67.41 ms | [Benchmark](benchmarks/results.md#reusing-the-layout-of-overflowing-pointer-tabs) |
+| Reuse pointer tab layout during Explorer resize · Style recalculation | 65.76 ms | 63.65 ms | [Benchmark](benchmarks/results.md#reusing-the-layout-of-overflowing-pointer-tabs) |
+| Reuse pointer tab layout during Explorer resize · Automation wall time | 391.49 ms | 283.22 ms | [Benchmark](benchmarks/results.md#reusing-the-layout-of-overflowing-pointer-tabs) |
+| Correct scroll during Explorer resize · Renderer task time | 339.99 ms | 286.43 ms | [Benchmark](benchmarks/results.md#explorer-resize-scroll-correction) |
+| Correct scroll during Explorer resize · Script time | 173.77 ms | 150.32 ms | [Benchmark](benchmarks/results.md#explorer-resize-scroll-correction) |
+| Correct scroll during Explorer resize · Style recalculation | 71.89 ms | 65.76 ms | [Benchmark](benchmarks/results.md#explorer-resize-scroll-correction) |
+| Correct scroll during Explorer resize · Automation wall time | 458.83 ms | 391.49 ms | [Benchmark](benchmarks/results.md#explorer-resize-scroll-correction) |
+| Mount desktop file actions only for file menus · Renderer task time | 372.41 ms | 339.99 ms | [Benchmark](benchmarks/results.md#mounting-file-actions-from-desktop-file-tab-menus) |
+| Mount desktop file actions only for file menus · Script time | 240.25 ms | 173.77 ms | [Benchmark](benchmarks/results.md#mounting-file-actions-from-desktop-file-tab-menus) |
+| Mount desktop file actions only for file menus · Style recalculation | 63.68 ms | 71.89 ms | [Benchmark](benchmarks/results.md#mounting-file-actions-from-desktop-file-tab-menus) |
+| Mount desktop file actions only for file menus · Automation wall time | 473.92 ms | 458.83 ms | [Benchmark](benchmarks/results.md#mounting-file-actions-from-desktop-file-tab-menus) |
+| Drag Explorer with populated layouts · Renderer task time | 524.00 ms | 375.34 ms | [Benchmark](benchmarks/results.md#explorer-sidebar-drag-with-populated-layouts) |
+| Drag Explorer with populated layouts · Script time | 317.23 ms | 229.50 ms | [Benchmark](benchmarks/results.md#explorer-sidebar-drag-with-populated-layouts) |
+| Drag Explorer with populated layouts · Style recalculation time | 91.90 ms | 65.68 ms | [Benchmark](benchmarks/results.md#explorer-sidebar-drag-with-populated-layouts) |
+| Drag Explorer with populated layouts · Automation wall time | 622.69 ms | 479.34 ms | [Benchmark](benchmarks/results.md#explorer-sidebar-drag-with-populated-layouts) |
+| Reuse encoded catalog, 100,000 layouts · Change one sidebar width | Encode 51.944 ms · With parse 202.149 ms | Encode 0.107 ms · With parse 115.163 ms | [Benchmark](benchmarks/results.md#reusing-the-encoded-layout-catalog) |
+| Reuse encoded catalog, 100,000 layouts · Change one focused tab | Encode 105.685 ms · With parse 250.645 ms | Encode 110.093 ms · With parse 214.292 ms | [Benchmark](benchmarks/results.md#reusing-the-encoded-layout-catalog) |
+| Save width without catalog validation · 1,000 layouts | 0.460 ms | 0.237 ms | [Benchmark](benchmarks/results.md#persisting-sidebar-width-with-an-unchanged-layout-catalog) |
+| Save width without catalog validation · 10,000 layouts | 8.818 ms | 4.221 ms | [Benchmark](benchmarks/results.md#persisting-sidebar-width-with-an-unchanged-layout-catalog) |
+| Save width without catalog validation · 100,000 layouts | 144.437 ms | 83.957 ms | [Benchmark](benchmarks/results.md#persisting-sidebar-width-with-an-unchanged-layout-catalog) |
+| Restore unique parent-linked tabs · 10,000 tabs | 4.71 ms | 4.59 ms | [Benchmark](benchmarks/results.md#restoring-parent-linked-tabs-with-unique-ids) |
+| Restore unique parent-linked tabs · 100,000 tabs | 62.63 ms | 49.35 ms | [Benchmark](benchmarks/results.md#restoring-parent-linked-tabs-with-unique-ids) |
+| Restore unique parent-linked tabs · 1,000,000 tabs | 1,040.76 ms | 869.41 ms | [Benchmark](benchmarks/results.md#restoring-parent-linked-tabs-with-unique-ids) |
+| Focus tab with parent links · 1,000 tabs | 0.224 ms | 0.000722 ms | [Benchmark](benchmarks/results.md#focus-changes-with-parent-tab-links) |
+| Focus tab with parent links · 10,000 tabs | 2.131 ms | 0.001022 ms | [Benchmark](benchmarks/results.md#focus-changes-with-parent-tab-links) |
+| Focus tab with parent links · 100,000 tabs | 28.186 ms | 0.001593 ms | [Benchmark](benchmarks/results.md#focus-changes-with-parent-tab-links) |
+| Focus tab with parent links · 1,000,000 tabs | 682.875 ms | 0.001283 ms | [Benchmark](benchmarks/results.md#focus-changes-with-parent-tab-links) |
+| Batch tab presentation updates · 256 synthetic entries | 0.562 ms | 0.013 ms | [Benchmark](benchmarks/results.md#batched-chat-tab-presentations) |
+| Batch tab presentation updates · 2,048 synthetic entries | 6.252 ms | 0.090 ms | [Benchmark](benchmarks/results.md#batched-chat-tab-presentations) |
+| Batch tab presentation updates · 8,192 synthetic entries | 123.803 ms | 0.186 ms | [Benchmark](benchmarks/results.md#batched-chat-tab-presentations) |
+| Select a chat with overflowing tabs · Renderer task time, median | 83.62 ms | 80.89 ms | [Benchmark](benchmarks/results.md#chat-selection-with-overflowing-web-tabs) |
+| Select a chat with overflowing tabs · Renderer task time, maximum | 87.07 ms | 85.53 ms | [Benchmark](benchmarks/results.md#chat-selection-with-overflowing-web-tabs) |
+| Select a chat with overflowing tabs · Automation wall time, median | 82.87 ms | 80.25 ms | [Benchmark](benchmarks/results.md#chat-selection-with-overflowing-web-tabs) |
+| Layout action beside one million unrelated entries (no parent links) · Close | 405.63 ms | 0.87 ms | [Benchmark](benchmarks/results.md#closing-moving-and-splitting-tabs-beside-a-large-pane) |
+| Layout action beside one million unrelated entries (no parent links) · Move | 224.13 ms | 0.30 ms | [Benchmark](benchmarks/results.md#closing-moving-and-splitting-tabs-beside-a-large-pane) |
+| Layout action beside one million unrelated entries (no parent links) · Split | 151.13 ms | 0.42 ms | [Benchmark](benchmarks/results.md#closing-moving-and-splitting-tabs-beside-a-large-pane) |
+| Layout action beside one million unrelated entries (one parent link) · Close | 211.31 ms | 0.97 ms | [Benchmark](benchmarks/results.md#closing-moving-and-splitting-tabs-beside-a-large-pane) |
+| Layout action beside one million unrelated entries (one parent link) · Move | 204.64 ms | 0.37 ms | [Benchmark](benchmarks/results.md#closing-moving-and-splitting-tabs-beside-a-large-pane) |
+| Layout action beside one million unrelated entries (one parent link) · Split | 170.89 ms | 0.35 ms | [Benchmark](benchmarks/results.md#closing-moving-and-splitting-tabs-beside-a-large-pane) |
+| Layout action beside one million unrelated entries (dense parent membership) · Close | 406.81 ms | 74.84 ms | [Benchmark](benchmarks/results.md#closing-moving-and-splitting-tabs-beside-a-large-pane) |
+| Layout action beside one million unrelated entries (dense parent membership) · Move | 180.53 ms | 31.33 ms | [Benchmark](benchmarks/results.md#closing-moving-and-splitting-tabs-beside-a-large-pane) |
+| Layout action beside one million unrelated entries (dense parent membership) · Split | 156.25 ms | 32.50 ms | [Benchmark](benchmarks/results.md#closing-moving-and-splitting-tabs-beside-a-large-pane) |
+| Layout action beside one million unrelated entries (validate only referenced links) · Close | 98.40 ms | 1.64 ms | [Benchmark](benchmarks/results.md#closing-moving-and-splitting-tabs-beside-a-large-pane) |
+| Layout action beside one million unrelated entries (validate only referenced links) · Move | 51.45 ms | 0.64 ms | [Benchmark](benchmarks/results.md#closing-moving-and-splitting-tabs-beside-a-large-pane) |
+| Layout action beside one million unrelated entries (validate only referenced links) · Split | 46.62 ms | 0.46 ms | [Benchmark](benchmarks/results.md#closing-moving-and-splitting-tabs-beside-a-large-pane) |
+| Look up browser focus 30 times within one million-entry pane | 78.06 ms | 0.621 ms warm | [Benchmark](benchmarks/results.md#repeated-focus-inside-one-large-pane) |
+| Resolve focused browser 30 times beside a million unrelated tab references | 747.90 ms | 0.167 ms | [Benchmark](benchmarks/results.md#focused-browser-lookup-across-split-panes) |
+| Handle 100 unrelated pending-draft notifications over one million tab positions | 311.10 ms · 100 million positions read | 0.253 ms · zero result changes | [Benchmark](benchmarks/results.md#pending-draft-notifications-on-the-workspace-screen) |
+| Skip duplicate clamped divider previews over 100 million moves | 1.40 s · 100 million callbacks | 0.49 s · two callbacks | [Benchmark](benchmarks/results.md#paseo-bun-0201-bun6-repeated-divider-previews) |
+| Highlight pane divider on fine-pointer hover | 150 ms explicit timer | CSS feedback · no physical frame timing | [Benchmark](benchmarks/results.md#paseo-bun-0201-bun5-divider-hover-feedback) |
+| Highlight workspace timestamp on hover | 60 ms action-button timer | Color follows pointer state directly | [Benchmark](benchmarks/results.md#paseo-bun-0201-bun4-workspace-timestamp-hover) |
+| Calculate split-pane drag previews | 127 ms synthetic calculation | 2.3 ms · browser next-frame p95 16.3 → 17.3 ms | [Benchmark](benchmarks/results.md#revision-118-split-pane-drag-previews) |
+| Reuse records while inserting a tab · 100,000 existing tabs | 9.39 ms | 3.12 ms | [Benchmark](benchmarks/results.md#reusing-existing-tab-records-during-insertion) |
+| Reuse records while inserting a tab · 1,000,000 existing tabs | 112.98 ms | 44.30 ms | [Benchmark](benchmarks/results.md#reusing-existing-tab-records-during-insertion) |
+| Reuse records while inserting a tab · 10,000,000 existing tabs | 901.69 ms | 391.94 ms | [Benchmark](benchmarks/results.md#reusing-existing-tab-records-during-insertion) |
+| Insert a new tab · 100,000 existing tabs | 24.51 ms | 11.68 ms | [Benchmark](benchmarks/results.md#inserting-a-new-workspace-tab) |
+| Insert a new tab · 1,000,000 existing tabs | 293.94 ms | 102.02 ms | [Benchmark](benchmarks/results.md#inserting-a-new-workspace-tab) |
+| Hover chat close button, renderer task median / max · From tab body onto close button | 7.99 / 15.75 ms | 3.84 / 5.53 ms | [Benchmark](benchmarks/results.md#moving-onto-a-chat-tabs-close-button) |
+| Hover chat close button, renderer task median / max · From close button back to tab body | 8.23 / 13.56 ms | 4.01 / 6.39 ms | [Benchmark](benchmarks/results.md#moving-onto-a-chat-tabs-close-button) |
+| Derive descriptors on focus changes in a 100,000-tab synthetic pane | 17.67 ms | 0.00033 ms after first pass | [Benchmark](benchmarks/results.md#reusing-workspace-tab-descriptors-across-focus-changes) |
+| Save one changed workspace layout · 1,000 saved workspaces | 7.58 ms | 0.50 ms | [Benchmark](benchmarks/results.md#saving-one-changed-workspace-layout) |
+| Save one changed workspace layout · 10,000 saved workspaces | 90.81 ms | 8.45 ms | [Benchmark](benchmarks/results.md#saving-one-changed-workspace-layout) |
+| Select open tab, normalized layout · 1,000 tabs | 0.149 ms | 0.003 ms | [Benchmark](benchmarks/results.md#selecting-an-open-tab) |
+| Select open tab, normalized layout · 10,000 tabs | 1.742 ms | 0.016 ms | [Benchmark](benchmarks/results.md#selecting-an-open-tab) |
+| Select open tab, normalized layout · 100,000 tabs | 27.738 ms | 0.189 ms | [Benchmark](benchmarks/results.md#selecting-an-open-tab) |
+| Select open tab, reused membership · 10,000 tabs | 0.248 ms | 0.00254 ms | [Benchmark](benchmarks/results.md#selecting-an-open-tab) |
+| Select open tab, reused membership · 100,000 tabs | 5.779 ms | 0.00083 ms | [Benchmark](benchmarks/results.md#selecting-an-open-tab) |
+| Select open tab, reused membership · 1,000,000 tabs | 189.034 ms | 0.00114 ms | [Benchmark](benchmarks/results.md#selecting-an-open-tab) |
+
+## History, chat, search, and conversation paging
+
+| Improvement or workload | Before | After | Details |
+| --- | --- | --- | --- |
+| Indexed hydration of 1,000 synthetic tool events in Chrome | 78 ms | 1.1 ms | [Desktop hydration benchmark](docs/bun-desktop.md#included-ui-performance-patch) |
+| Indexed hydration of 5,000 synthetic tool events in Chrome | 1,642 ms | 3.1 ms | [Desktop hydration benchmark](docs/bun-desktop.md#included-ui-performance-patch) |
+| Indexed hydration of 10,000 synthetic tool events in Chrome | 6,708.5 ms | 5.8 ms | [Desktop hydration benchmark](docs/bun-desktop.md#included-ui-performance-patch) |
+| Hydrate 5,000 turns with 15,000 rows | 1,547 ms | 45.6 ms | [Benchmark](benchmarks/results.md#history-and-workspace-workloads) |
+| Reopen a loaded 10,000-turn transcript | 250.7 ms | 26.2 ms | [Benchmark](benchmarks/results.md#history-and-workspace-workloads) |
+| Read a full 10,000-turn SQLite transcript | 181.9 ms | 100.4 ms | [Benchmark](benchmarks/results.md#history-and-workspace-workloads) |
+| Apply 200 live tool updates over 10,000 retained groups | 24.1 ms | 0.19 ms | [Benchmark](benchmarks/results.md#history-and-workspace-workloads) |
+| Load a 10-entry page from 480 workspaces | 6.62 ms | 0.89 ms | [Benchmark](benchmarks/results.md#history-and-workspace-workloads) |
+| Rewind 9,000 turns from a 10,000-turn SQLite history | 66.0 ms | 47.2 ms | [Benchmark](benchmarks/results.md#history-and-workspace-workloads) |
+| Prune 500 deleted subtrees from 10,000 directories | 7,871 ms process CPU | 5.2 ms process CPU | [Benchmark](benchmarks/results.md#history-and-workspace-workloads) |
+| Rewind 900,000 SQLite turns | 9.28 s · 5.58 GiB RSS | 6.81 s · 0.89 GiB RSS | [Benchmark](benchmarks/results.md#million-turn-workloads) |
+| Reveal the first match in one million synthetic hits | 5,000 requests | 1 request | [Benchmark](benchmarks/results.md#million-turn-workloads) |
+| Read the latest 120 prompts | No paired timing | 0.27 ms median | [Benchmark](benchmarks/results.md#million-turn-workloads) |
+| Open the latest rewind in one million turns, wall | 921 ms | 0.30 ms | [Benchmark](benchmarks/results.md#streamed-writes-and-latest-turn-rewinds) |
+| Complete the latest rewind in one million turns, wall | 828 ms | 12.5 ms with prompt-read skip · 0.44 ms with the prompt index | [Benchmark](benchmarks/results.md#streamed-writes-and-latest-turn-rewinds) |
+| Complete a rewind with 9,000 child scopes, wall | 44.9–45.3 ms | 22.9–23.4 ms | [Benchmark](benchmarks/results.md#streamed-writes-and-latest-turn-rewinds) |
+| Open one million JSON conversations with bounded reads | 4.83 s · 2.92 GiB RSS | 4.48 s · 1.47 GiB RSS | [Benchmark](benchmarks/results.md#conversation-catalogs-subagent-fan-out-and-watcher-bursts) |
+| Open one million JSON conversations after removing duplicate maps | 4.39 s · 1.51 GiB RSS | 3.91 s · 1.23 GiB RSS | [Benchmark](benchmarks/results.md#conversation-catalogs-subagent-fan-out-and-watcher-bursts) |
+| Open ten million JSON conversations after removing duplicate maps | 145.24 s · 8.01 GiB RSS | 72.91 s · 6.77 GiB RSS | [Benchmark](benchmarks/results.md#conversation-catalogs-subagent-fan-out-and-watcher-bursts) |
+| Delete 64 conversations with tied latest-prompt timestamps | 22.05 s | 17.96 ms | [Benchmark](benchmarks/results.md#conversation-catalogs-subagent-fan-out-and-watcher-bursts) |
+| Recover a 10,000-record catalog of already closed conversations | 1.29 s · 10,000 writes | 0.26 ms · 0 writes | [Benchmark](benchmarks/results.md#conversation-catalogs-subagent-fan-out-and-watcher-bursts) |
+| Look up one of 10,000 subagents | 11.2 ms | 0.0033 ms | [Benchmark](benchmarks/results.md#conversation-catalogs-subagent-fan-out-and-watcher-bursts) |
+| Route 500 Git index events across 1,200 worktrees | 781 ms | 1.50 ms | [Benchmark](benchmarks/results.md#conversation-catalogs-subagent-fan-out-and-watcher-bursts) |
+| Rank first page, candidates 1,000,000 | Wall 452 ms · CPU 472 ms | Wall 175 ms · CPU 186 ms | [Benchmark](benchmarks/results.md#conversation-catalogs-subagent-fan-out-and-watcher-bursts) |
+| Rank first page, candidates 10,000,000 | Wall 6.63 s · CPU 6.63 s | Wall 2.03 s · CPU 2.08 s | [Benchmark](benchmarks/results.md#conversation-catalogs-subagent-fan-out-and-watcher-bursts) |
+| Read 12 active children from 100,000 persisted children | 78.3 ms | 0.034 ms | [Benchmark](benchmarks/results.md#sparse-subagent-activity) |
+| Append a prompt and 64 reply chunks after ten million turns | No paired timing | 6.56 ms median | [Benchmark](benchmarks/results.md#ten-million-turn-append) |
+| Discover ten million conversations · One workspace per conversation | Wall 8.79 s · CPU 14.67 s · RSS 6.56 GiB | Wall 4.87 s · CPU 7.08 s · RSS 3.99 GiB | [Benchmark](benchmarks/results.md#ten-million-conversation-discovery) |
+| Discover ten million conversations · Ten million in one workspace | Wall 1.95 s · CPU 4.93 s · RSS 3.18 GiB | Wall 0.58 s · CPU 1.67 s · RSS 1.93 GiB | [Benchmark](benchmarks/results.md#ten-million-conversation-discovery) |
+| Search 500,000 SQLite turns · Common term, first page | Wall 2.49 ms · CPU 3.21 ms | Wall 0.97 ms · CPU 3.39 ms | [Benchmark](benchmarks/results.md#ten-million-turn-sqlite-history-search) |
+| Search 500,000 SQLite turns · Missing term | Wall 2.02 s · CPU 2.08 s | Wall 1.96 s · CPU 1.99 s | [Benchmark](benchmarks/results.md#ten-million-turn-sqlite-history-search) |
+| Search 500,000 SQLite turns · Rare final-turn hit | Wall 1.93 s · CPU 1.97 s | Wall 2.44 s · CPU 2.42 s | [Benchmark](benchmarks/results.md#ten-million-turn-sqlite-history-search) |
+| Search 500,000 SQLite turns · Deep cursor | Wall 0.26 ms · CPU 0.43 ms | Wall 0.32 ms · CPU 0.32 ms | [Benchmark](benchmarks/results.md#ten-million-turn-sqlite-history-search) |
+| Seed one million SQLite turns in batches | 75.41 s · 66.61 s process CPU | 68.38 s · 48.85 s process CPU | [Benchmark](benchmarks/results.md#batched-timeline-writes) |
+| Trigram search index experiment, 500,000 turns | No paired timing | 16.82 s index build · 0.027 ms missing-term lookup | [Benchmark](benchmarks/results.md#trigram-index-trial) |
+| Wrap Chat Find backward over ten million hits without match-list copies | 612.66 ms · 2.84 GiB RSS | 387.63 ms · 2.45 GiB RSS | [Benchmark](benchmarks/results.md#chat-find-with-ten-million-matching-messages) |
+| Wrap Chat Find backward over ten million hits with larger pages | 469.27 ms · 49,999 requests | 286.15 ms · 2,442 requests | [Benchmark](benchmarks/results.md#chat-find-with-ten-million-matching-messages) |
+| Wrap over 100,000 hits with a 5 ms simulated request delay | 2.53 s · 499 requests | 131 ms · 25 requests | [Benchmark](benchmarks/results.md#chat-find-with-ten-million-matching-messages) |
+| Share a missing-query scan across 128 callers with a warm page cache | 12.86 s · 15.40 ms first timer | 124 ms · 1.33 ms first timer | [Benchmark](benchmarks/results.md#concurrent-searches-of-one-ten-million-turn-history) |
+| Discover conversations for 100 requested workspaces in a million-workspace fixture | 347.2 ms, full discovery | 0.78 ms, scoped discovery | [Benchmark](benchmarks/results.md#conversation-paging-at-100-million-records) |
+| Rank a midpoint page across 100 million conversations | 21.39 s · 18.17 GiB RSS | 13.73 s · 16.90 GiB RSS | [Benchmark](benchmarks/results.md#conversation-paging-at-100-million-records) |
+| Read 32 active conversations in a workspace with one million records | 99.87 ms | 0.0032 ms | [Benchmark](benchmarks/results.md#active-workspace-reads-with-deep-archives) |
+| Open a pre-seeded ten-million-record catalog for startup reads | 33.16 s | 1.49 ms with SQLite indexes | [Benchmark](benchmarks/results.md#active-workspace-reads-with-deep-archives) |
+| Read global prompt recency within a million-conversation workspace | 3.17 s | 0.034 ms | [Benchmark](benchmarks/results.md#active-workspace-reads-with-deep-archives) |
+| Look up a previous provider session in one million records | 4.25 s | 0.216 ms | [Benchmark](benchmarks/results.md#provider-session-lookups) |
+| Resolve active conversations for one million requested workspace IDs | 5.68 s | 35.98 ms | [Benchmark](benchmarks/results.md#sparse-workspace-queries) |
+| Reopen a pre-seeded 100-million-record catalog | No paired timing | 1.95 ms · 105.5 MiB initialization RSS | [Benchmark](benchmarks/results.md#100-million-record-catalog-reopen) |
+| Resolve daemon execution ownership across one million records | 2.82 s | 0.148 ms | [Benchmark](benchmarks/results.md#daemon-execution-ownership) |
+| Read 12 selected children from 100 million persisted descriptors | No paired timing | 0.034 ms median | [Benchmark](benchmarks/results.md#selected-child-activity-across-100-million-descriptors) |
+| Project 200 History entries across each of 40 mock hosts | 9.75 ms | 5.20 ms | [Benchmark](benchmarks/results.md#history-navigation-and-page-projection) |
+| Classify 100 million generated History dates | 13,217 ms | 454 ms | [Benchmark](benchmarks/results.md#history-date-section-classification) |
+| Evaluate 100,000 typo-tolerant History metadata matches | 233.13 ms | 142.40 ms | [Benchmark](benchmarks/results.md#history-metadata-matching) |
+| Discover one million workspace-inclusive conversations | 260.51 ms · one million workspace lookups | 56.10 ms · zero lookups | [Benchmark](benchmarks/results.md#workspace-inclusive-agent-discovery) |
+| Prefilter active projects for ten queries against one million projects | 127 ms · ten million reads | 0.62 ms · 320 reads | [Benchmark](benchmarks/results.md#revision-110-project-resolution-for-active-conversation-pages) |
+| Rank recency across 100 million distinct stored conversations | 28.55 s | 27.81 s | [Benchmark](benchmarks/results.md#revision-111-stored-conversation-recency-ranking) |
+| Score history text for one million records sharing four placements | 1,112 ms typo query · 1,108 ms miss | 494 ms typo query · 489 ms miss | [Benchmark](benchmarks/results.md#revision-112-conversation-history-text-matching) |
+| Scan 100 million rows before a sole match, yielding to the event loop | 10.10 s · immediate callback waits about 10.10 s | 3.88 s · callback after 2.17 ms | [Benchmark](benchmarks/results.md#revision-113-conversation-placement-and-scan-fairness) |
+| Rank a million candidates cooperatively | 283 ms total · first callback after 283.33 ms | 296 ms total · first callback after 3.73 ms | [Benchmark](benchmarks/results.md#revision-114-bounded-conversation-ranking-and-event-loop-latency) |
+| Filter and rank a sparse search over 100 million candidates | 33.98 s | 4.13 s | [Benchmark](benchmarks/results.md#revision-115-bounded-conversation-history-search) |
+| Filter one million stored conversations before projecting snapshots | 1,138 ms · 999,500 projections | 296 ms · 201 projections | [Benchmark](benchmarks/results.md#revision-116-deferred-stored-conversation-snapshots) |
+| Index date sections across 100 million sorted logical History rows | 3.81 s · 100 million reads | 0.32 ms · 104 reads | [Benchmark](benchmarks/results.md#paseo-bun-0201-bun10-history-date-section-index) |
+| Index ordered History pages containing one million rows | 78 ms · one million reads | 1.8 ms · 9,998 reads | [Benchmark](benchmarks/results.md#paseo-bun-0201-bun11-chronological-history-page-index) |
+| Index History with one overlapping page pair across one million rows | 65.9 ms · one million reads | 2.5 ms · 10,400 reads | [Benchmark](benchmarks/results.md#paseo-bun-0201-bun12-overlapping-history-pages) |
+| Allocate indexes for 500,000 History pages | 73.5 ms ordered · 71.5 ms overlap | 61.8 ms ordered · 65.2 ms overlap | [Benchmark](benchmarks/results.md#paseo-bun-0201-bun13-history-page-index-allocation) |
+| Reuse History index on revisit over 100 million logical rows | Rebuild on revisit | 75.0 ms initial build · 0.22 µs cached lookup | [Benchmark](benchmarks/results.md#paseo-bun-0201-bun14-history-revisits) |
+| Identify date sections for 100 million older rows | 108 reads | One read | [Benchmark](benchmarks/results.md#paseo-bun-0201-bun15-history-date-boundaries) |
+| Bound History placement caching over one million distinct workspaces | 444 ms · 197 MiB peak unit memory | 166 ms · 46.5 MiB | [Benchmark](benchmarks/results.md#paseo-bun-0201-bun16-history-placement-cache) |
+| Cold archived listing with 500,000 stored and 32 active agents | 1,348 ms · 533 MiB RSS | 887 ms · 410 MiB RSS | [Benchmark](benchmarks/results.md#paseo-bun-0201-bun17-archived-catalog-reads) |
+| Batch a sparse History search over 500,000 SQLite records | 1,002 ms · 426 MiB RSS · 930 ms first heartbeat | 795 ms · 214 MiB RSS · 10 ms heartbeat | [Benchmark](benchmarks/results.md#paseo-bun-0201-bun18-archived-search-batches) |
+| Batch the first unfiltered History page over 500,000 records | 1,004 ms · 430 MiB RSS · 951 ms first heartbeat | 963 ms · 216 MiB RSS · 11 ms heartbeat | [Benchmark](benchmarks/results.md#paseo-bun-0201-bun19-unfiltered-history-batches) |
+| Seek newest-first History pages over one million distinct timestamps | No paired timing | 5.39 ms first page · 1.82 ms midpoint | [Benchmark](benchmarks/results.md#paseo-bun-0201-bun20-indexed-history-pages) |
+| Seek History pages over 500,000 tied timestamps | 870 ms first · 863 ms midpoint | 5.03 ms first · 1.43 ms midpoint | [Benchmark](benchmarks/results.md#paseo-bun-0201-bun21-history-timestamp-ties) |
+| Score one million fuzzy History matches | 1.60 s | 477 ms | [Benchmark](benchmarks/results.md#paseo-bun-0201-bun22-fuzzy-history-scoring) |
+| Clear History search to restored DOM row | 206.6 ms desktop · 205.2 ms compact | 6.2 ms desktop · 4.9 ms compact | [Benchmark](benchmarks/results.md#paseo-bun-0201-bun23-clearing-history-search) |
+| Measure History opening phases at 48 workspaces | Baseline only | 83.7 ms first click-to-row · 60.1 ms cached median | [Benchmark](benchmarks/results.md#history-navigation-phases-on-paseo-bun-0201-bun23) |
+| Reselect active History navigation item | Pushes a duplicate screen and clears search | Retains the active screen and search | [Benchmark](benchmarks/results.md#paseo-bun-0201-bun24-reselecting-history) |
+| Score exact tokens across 100 million four-field rows | 29.40 s | 27.95 s | [Benchmark](benchmarks/results.md#exact-token-matches-in-multi-field-search) |
+| Compute search highlight spans across 100 million mixed fields | 9.14 s | 7.47 s | [Benchmark](benchmarks/results.md#search-result-highlight-spans) |
+| Match recurring History titles in 100 million checks | 25.99 s | 4.00 s | [Benchmark](benchmarks/results.md#repeated-titles-in-history-search) |
+| Reuse search matcher state across 100 million History candidates | 54.50 s | 38.79 s | [Benchmark](benchmarks/results.md#reusing-history-search-state-across-batches) |
+| Apply 100 million status, project and label filters | 4.19 s | 1.29 s | [Benchmark](benchmarks/results.md#status-project-and-label-filters) |
+| Select History from populated sidebar, first row to DOM | 652.7 ms first · 367.0 ms cached | 334.7 ms first · 254.4 ms cached | [Benchmark](benchmarks/results.md#sidebar-selection-during-history-navigation) |
+| Seed and close a million-record SQLite catalog | 17.01 s | 12.32 s | [Benchmark](benchmarks/results.md#batching-sqlite-agent-catalog-snapshot-imports) |
+| Sparse request, one matching workspace · 1,000,000 requested IDs | 14.47 ms | 0.132 ms | [Benchmark](benchmarks/results.md#sparse-requests-with-one-matching-workspace) |
+| Sparse request, one matching workspace · 10,000,000 requested IDs | 114.50 ms | 0.174 ms | [Benchmark](benchmarks/results.md#sparse-requests-with-one-matching-workspace) |
+| Sparse request, two matching workspaces · 1,000,000 requested IDs | 14.52 ms | 6.74 ms | [Benchmark](benchmarks/results.md#sparse-requests-with-one-matching-workspace) |
+| Sparse request, two matching workspaces · 10,000,000 requested IDs | 134.01 ms | 52.60 ms | [Benchmark](benchmarks/results.md#sparse-requests-with-one-matching-workspace) |
+| Resolve prompt recency across ten million sparse workspace IDs | 70.19 s | 0.0089 ms | [Benchmark](benchmarks/results.md#prompt-recency-for-sparse-workspace-requests) |
+| Read loaded workspace indexes · 1,000,000 | Conversations 11.95 ms · Prompts 3.97 ms | Conversations 0.0088 ms · Prompts 0.0036 ms | [Benchmark](benchmarks/results.md#sparse-requests-against-loaded-workspace-indexes) |
+| Read loaded workspace indexes · 10,000,000 | Conversations 105.68 ms · Prompts 37.20 ms | Conversations 0.0091 ms · Prompts 0.0040 ms | [Benchmark](benchmarks/results.md#sparse-requests-against-loaded-workspace-indexes) |
+| Search an archived catalog with 100 million persisted records | No paired timing | 240.93 s · 16.46 ms initial heartbeat | [Benchmark](benchmarks/results.md#archived-search-over-100-million-persisted-records) |
+| Search one million archived records with one title match | 3,925 ms | 3.37 ms | [Benchmark](benchmarks/results.md#pruning-untitled-records-from-archived-history-search) |
+| Search one million archived records with title and workspace matches | 3,441.86 ms · one million reads | 4.51 ms · two reads | [Benchmark](benchmarks/results.md#sparse-archived-search-with-a-workspace-name-match) |
+| Seek History through tied decimal IDs · Archived History listing | First 2,368.71 ms · Midpoint 2,310.54 ms | First 5.21 ms · Midpoint 1.51 ms | [Benchmark](benchmarks/results.md#tied-history-pages-with-decimal-conversation-ids) |
+| Seek History through tied decimal IDs · Dense workspace-name search | First 2,543.88 ms · Midpoint 2,324.08 ms | First 7.84 ms · Midpoint 2.72 ms | [Benchmark](benchmarks/results.md#tied-history-pages-with-decimal-conversation-ids) |
+| Stop SQLite placement preflight after cancellation | 0.743 ms · 4,097 workspace positions read | 0.267 ms · zero positions read | [Benchmark](benchmarks/results.md#cancelling-superseded-history-searches) |
+| Replace 10,000 records in a cold 100,000-record SQLite catalog | 387.10 ms · 10,000 reads | 296.98 ms · zero reads | [Benchmark](benchmarks/results.md#replacing-existing-agent-catalog-records) |
+| Read provider subagent activity ten times beside 100,000 idle entries | 176.81 ms · one million idle visits | 0.25 ms · zero idle visits | [Benchmark](benchmarks/results.md#provider-subagent-activity-beside-idle-agents) |
+| Window the web History list · Mounted History rows on all four opens | 128 | 46 | [Benchmark](benchmarks/results.md#web-history-render-window) |
+| Window the web History list · First row on cold open | 48.60 ms | 51.40 ms | [Benchmark](benchmarks/results.md#web-history-render-window) |
+| Window the web History list · First row on cached open, median of three | 25.50 ms | 32.20 ms | [Benchmark](benchmarks/results.md#web-history-render-window) |
+| Window the web History list · Renderer task time on cached open, median of three | 49.13 ms | 41.81 ms | [Benchmark](benchmarks/results.md#web-history-render-window) |
+| Cooperatively scan a cursor page across 100 million synthetic rows | 6.70 s · 68 MiB peak | 14.09 s · 54.1 MiB peak | [Benchmark](benchmarks/results.md#bounded-memory-cursor-paging-over-100-million-synthetic-conversations) |
+| Yield cadence test · 2 ms adaptive slice | Wall 7.13 s · Timer p95 0.63 ms · Timer max 1.44 ms | Wall 6.91 s · Timer p95 2.33 ms · Timer max 3.99 ms | [Benchmark](benchmarks/results.md#yield-cadence-over-100-million-conversation-candidates) |
+| Yield cadence test · 0.75 ms adaptive slice | Wall 8.29 s · Timer p95 0.80 ms · Timer max 13.03 ms | Wall 8.25 s · Timer p95 1.25 ms · Timer max 5.71 ms | [Benchmark](benchmarks/results.md#yield-cadence-over-100-million-conversation-candidates) |
+| Check page boundary before cursor at 100 million conversation candidates | 7.03 s near newest | 6.69 s | [Benchmark](benchmarks/results.md#cursor-position-and-insertion-order-at-100-million-conversations) |
+| Tied timestamp experiment · Replace already-dominated prefixes in oldest-first input | Wall 6.44 s · Timer p95 0.57 ms | Wall 6.45 s · Timer p95 0.83 ms | [Benchmark](benchmarks/results.md#paging-100-million-conversations-with-tied-timestamps) |
+| Tied timestamp experiment · Replace already-dominated prefixes in permuted input | Wall 7.42 s · Timer p95 0.64 ms | Wall 7.37 s · Timer p95 0.69 ms | [Benchmark](benchmarks/results.md#paging-100-million-conversations-with-tied-timestamps) |
+| Tied timestamp experiment · Reuse a collator in tied-timestamp input | Wall 7.72 s · Timer p95 0.72 ms | Wall 9.01 s · Timer p95 0.83 ms | [Benchmark](benchmarks/results.md#paging-100-million-conversations-with-tied-timestamps) |
+| Index managed subagents during background updates · Renderer task time | 1.04 ms | 0.89 ms | [Benchmark](benchmarks/results.md#managed-subagent-lookup-during-background-updates) |
+| Index managed subagents during background updates · Renderer CPU time | 2.81 ms | 2.42 ms | [Benchmark](benchmarks/results.md#managed-subagent-lookup-during-background-updates) |
+| Index managed subagents during background updates · React commits | 0.82 | 0.77 | [Benchmark](benchmarks/results.md#managed-subagent-lookup-during-background-updates) |
+| Maintain unchanged workspace activity state across updates | 24.41 ms sampled browser self time | 1.57 ms · renderer task time per received update 0.89 → 0.99 ms | [Benchmark](benchmarks/results.md#workspace-activity-updates-with-a-stable-status) |
+| Skip legacy workspace matching for explicit IDs | Workspace iterator entered | Zero iterator entries on explicit-ID paths | [Benchmark](benchmarks/results.md#legacy-workspace-matching-during-agent-updates) |
+
+## Worktrees, Git diffs, and the Changes tree
+
+| Improvement or workload | Before | After | Details |
+| --- | --- | --- | --- |
+| List all 1,200 worktrees plus the primary checkout | Wall 31.6 ms · Process CPU 29.6 ms | Wall 31.4 ms · Process CPU 26.6 ms | [Benchmark](benchmarks/results.md#paired-release-comparison) |
+| List 1,200 managed worktrees | Wall 53.1 ms · Process CPU 36.2 ms | Wall 33.4 ms · Process CPU 27.3 ms | [Benchmark](benchmarks/results.md#paired-release-comparison) |
+| List 5,000 tracked changes and open one patch | Wall 223.3 ms · Process CPU 107.1 ms | Wall 186.8 ms · Process CPU 90.4 ms | [Benchmark](benchmarks/results.md#paired-release-comparison) |
+| List 5,000 untracked files and open one patch | Wall 1,720.3 ms · Process CPU 450.9 ms | Wall 362.8 ms · Process CPU 201.8 ms | [Benchmark](benchmarks/results.md#paired-release-comparison) |
+| Rewind 90,000 turns from a 100,000-turn SQLite history | Wall 835.0 ms · Process CPU 904.3 ms | Wall 509.7 ms · Process CPU 531.6 ms | [Benchmark](benchmarks/results.md#paired-release-comparison) |
+| Check 1,200 registered worktree paths, wall | 45.7–47.4 ms | 0.147–0.150 ms | [Benchmark](benchmarks/results.md#worktree-ownership-lookup) |
+| Parse and deduplicate a large NUL-delimited change list | 4.87–5.35 s · 2.83–2.95 GiB RSS | 0.84–0.94 s · 1.59–1.62 GiB RSS | [Benchmark](benchmarks/results.md#large-change-lists) |
+| Bound pending metadata reads for 5,000 untracked files and one patch | 445–494 ms | 407–452 ms | [Benchmark](benchmarks/results.md#large-change-lists) |
+| Stream porcelain from 1,200 real worktrees | 37.3 ms all · 40.3 ms managed | 39.4 ms all · 43.6 ms managed | [Benchmark](benchmarks/results.md#streaming-worktree-discovery) |
+| Read a 100,000-record legacy workspace registry | 174–196 ms | 160 ms | [Benchmark](benchmarks/results.md#large-workspace-registries) |
+| Update one title in a ten-million-record workspace registry | 10.20 s, JSON rewrite | 0.033 ms median on reopened SQLite registry | [Benchmark](benchmarks/results.md#large-workspace-registries) |
+| List one million root-commit paths and open one patch | 12.44 s | 10.82 s | [Benchmark](benchmarks/results.md#revision-15-revision-diffs-and-workspace-pages) |
+| List ten million root-commit paths (separate release runs) | 124.85 s | 99.63 s | [Benchmark](benchmarks/results.md#revision-15-revision-diffs-and-workspace-pages) |
+| Read a ten-row page from one million synthetic workspaces, revision 14 to 15 | 2.06 s | 1.21 s | [Benchmark](benchmarks/results.md#revision-15-revision-diffs-and-workspace-pages) |
+| Parse ten million synthetic worktrees, buffered vs. streaming | 2.66 s · 4.75 GiB RSS | 3.51 s · 3.98 GiB RSS | [Benchmark](benchmarks/results.md#ten-million-worktree-parser) |
+| Hydrate only a ten-row page from one million workspaces | 1.94 s · 2.50 GiB RSS | 1.29 s · 1.64 GiB RSS | [Benchmark](benchmarks/results.md#ten-million-worktree-parser) |
+| Read a page from ten million workspaces with synchronous previews and stable idle timestamps | 17.42 s | 10.57 s | [Benchmark](benchmarks/results.md#ten-million-worktree-parser) |
+| Reuse previews and resolve status directly for a ten-million-workspace page | 14.46 s | 12.85 s | [Benchmark](benchmarks/results.md#ten-million-worktree-parser) |
+| Use sparse activity aggregation for a ten-million-workspace page | 12.85 s · 13.96 GiB RSS | 5.80 s · 10.01 GiB RSS | [Benchmark](benchmarks/results.md#ten-million-worktree-parser) |
+| Defer names until hydration for a ten-million-workspace page | 6.42 s | 5.97 s | [Benchmark](benchmarks/results.md#ten-million-worktree-parser) |
+| Bound ranking for a ten-million-workspace page (sequential pair) | 12.77 s | 5.86 s | [Benchmark](benchmarks/results.md#ten-million-worktree-parser) |
+| Rank the newest 201 of ten million synthetic conversations | 1.88 s · 3.61 GiB RSS | 1.49 s · 1.64 GiB RSS | [Benchmark](benchmarks/results.md#ten-million-worktree-parser) |
+| Route Git metadata with ten million worktrees · 500 private index updates | First 12.52 s · Repeated median 9.87 s · Registration 7.93 s | First 7.51 ms · Repeated median 3.54 ms · Registration 32.36 s | [Benchmark](benchmarks/results.md#ten-million-worktree-git-metadata-routing) |
+| Route Git metadata with ten million worktrees · Main index update | First 15.67 s · Repeated median 19.24 s · Registration 8.73 s | First 2.38 ms · Repeated median 0.081 ms · Registration 42.48 s | [Benchmark](benchmarks/results.md#ten-million-worktree-git-metadata-routing) |
+| Route Git metadata with ten million worktrees · Local ref matching only | First 1.98 s · Repeated median 2.22 s · Registration 19.39 s | First 1.25 s · Repeated median 1.18 s · Registration 11.58 s | [Benchmark](benchmarks/results.md#ten-million-worktree-git-metadata-routing) |
+| Open one modified patch among one million non-root changes | 14.94 s | 14.22 ms | [Benchmark](benchmarks/results.md#open-one-git-patch-among-100-million-paths) |
+| Open one rename among one million unrelated modifications | 20.85 s | 0.55 s | [Benchmark](benchmarks/results.md#open-one-rename-in-a-large-commit) |
+| Open 16 root-commit patches among 100 million paths | 34.85 ms · 32 diff invocations | 29.02 ms · 16 invocations | [Benchmark](benchmarks/results.md#concurrent-root-commit-patch-reads) |
+| Open 16 non-root patches among 100 million changes | 32.70 ms · 32 diff invocations | 28.24 ms · 16 invocations | [Benchmark](benchmarks/results.md#concurrent-modified-file-reads-in-non-root-commits) |
+| Open four concurrent known renames of about 8 MiB each | 297.59 ms | 270.76 ms | [Benchmark](benchmarks/results.md#opening-large-known-renames) |
+| Skip source context reads for four large plain-text renames | 204.51 ms | 150.58 ms | [Benchmark](benchmarks/results.md#source-reads-for-patch-highlighting) |
+| Read highlight tokens from line-dense source | 42.14 ms | 28.56 ms | [Benchmark](benchmarks/results.md#token-lookup-for-line-dense-source-files) |
+| Stream 100 million worktree records into a retained list | No paired timing | 57.41 s · 40.02 GiB RSS | [Benchmark](benchmarks/results.md#streaming-100-million-worktree-records) |
+| Find final checked-out branch across 100 million generated worktrees | 57.41 s · 40.02 GiB RSS for full parser | 40.25 s · 402.72 MiB RSS for streaming lookup | [Benchmark](benchmarks/results.md#checked-out-branch-lookup-across-100-million-worktrees) |
+| Detect branch-name collision with one million packed refs | 588 ms · conflict missed after truncation | 11.0 ms · correct suffix | [Benchmark](benchmarks/results.md#branch-name-conflicts-across-100-million-packed-refs) |
+| Check diff model retention across ten million row slots | 81.01 ms | 0.023 ms | [Benchmark](benchmarks/results.md#diff-model-retention) |
+| Update the web diff viewport during a measured scroll sequence | 240 React commits | 120 React commits · 30-commit gate still failed | [Benchmark](benchmarks/results.md#web-diff-scroll-commits) |
+| Notify rows across 20,000 Changes selections and 10,000 mounted rows | 428.79 ms · 200 million callbacks | 1.31 ms · 39,999 callbacks | [Benchmark](benchmarks/results.md#changes-tree-selection-updates) |
+| Check collapse membership for 20,000 files | 337.51 ms | 1.87 ms | [Benchmark](benchmarks/results.md#changes-collapse-checks-and-directory-totals) |
+| Find 2,000 small subtrees among 100,000 sibling folders | 880.62 ms | 0.48 ms | [Benchmark](benchmarks/results.md#recursive-changes-folder-collapse) |
+| Order diffs without intermediate rows · Build tree for 100,000 files | 31.29 ms | 16.21 ms | [Benchmark](benchmarks/results.md#ordering-diffs-without-rendering-intermediate-rows) |
+| Order diffs without intermediate rows · Order 100,000 files | 44.15 ms | 17.91 ms | [Benchmark](benchmarks/results.md#ordering-diffs-without-rendering-intermediate-rows) |
+| Order diffs without intermediate rows · Order one million files | 408.98 ms | 266.17 ms | [Benchmark](benchmarks/results.md#ordering-diffs-without-rendering-intermediate-rows) |
+| Reuse streamed files on refresh · 100,000 files · 5 refreshes | 104.67 ms | 34.00 ms | [Benchmark](benchmarks/results.md#reusing-streamed-diff-files-on-refresh) |
+| Reuse streamed files on refresh · 1,000,000 files · 5 refreshes | 2.89 s | 0.77 s | [Benchmark](benchmarks/results.md#reusing-streamed-diff-files-on-refresh) |
+| Index streamed manifest chunks once · 100,000 files · 5 refreshes | 47.82 ms | 38.10 ms | [Benchmark](benchmarks/results.md#indexing-streamed-manifest-chunks-once) |
+| Index streamed manifest chunks once · 1,000,000 files · 5 refreshes | 1.04 s | 0.76 s | [Benchmark](benchmarks/results.md#indexing-streamed-manifest-chunks-once) |
+| Share unchanged files across five million-file diff refreshes | 1,508 ms | 57 ms | [Benchmark](benchmarks/results.md#revision-101-diff-file-retention) |
+| Reuse Changes tree across five body-only refreshes | 619 ms · five rebuilds | 127 ms · zero rebuilds | [Benchmark](benchmarks/results.md#revision-102-changes-tree-refresh) |
+| Compress tree over 100 million resident file references | 258 ms | 76 ms | [Benchmark](benchmarks/results.md#revision-103-changes-tree-compression) |
+| Toggle small Changes folder 20 times beside a million visible rows | 320 ms | 0.40 ms | [Benchmark](benchmarks/results.md#revision-104-indexed-changes-tree-rows) |
+| Build Changes tree from ten million grouped sorted paths | 2.27 s | 1.87 s | [Benchmark](benchmarks/results.md#revision-105-initial-changes-tree-build) |
+| Update Changes toolbar for 20 body-only revisions at one million paths | 951 ms | 45 ms | [Benchmark](benchmarks/results.md#revision-106-changes-toolbar-on-body-only-refreshes) |
+| Reuse diff cache across five views with ten million saved collapse paths | 5.27 s | 0.69 ms | [Benchmark](benchmarks/results.md#revision-107-diff-viewport-cache) |
+| Build five fully collapsed million-file diff models | 2.42 s | 0.61 s | [Benchmark](benchmarks/results.md#revision-108-collapsed-diff-document-builds) |
+| Handle five viewport changes on a collapsed million-file diff | 1,281 ms · five rebuilds | 0.22 ms · zero rebuilds | [Benchmark](benchmarks/results.md#revision-109-collapsed-diff-viewport-reuse) |
+| Resolve a qualified branch among one million packed refs | 2.13 s listing · missed target | 6.1 ms exact lookup | [Benchmark](benchmarks/results.md#revision-119-qualified-worktree-base-refs) |
+| Resolve a named local branch among one million packed refs | 2.21 s listing · missed target | 8.1 ms · 11.5 ms in separate 100-million-ref run | [Benchmark](benchmarks/results.md#paseo-bun-0201-bun2-named-worktree-base-refs) |
+| Reuse cached origin default with one million packed refs | 2.23 s listing · missed target | 7.9 ms · 8.1 ms in separate 100-million-ref run | [Benchmark](benchmarks/results.md#paseo-bun-0201-bun3-cached-origin-default-branch) |
+| Deliver 1,000 diff pushes across 100,000 inactive queries | 17.25 s | 6.83 ms | [Benchmark](benchmarks/results.md#checkout-diff-push-delivery-across-retained-workspaces) |
+| Stream fallback workspace paths, one million entries · Early active exact match | 26.06 ms | 0.14 ms | [Benchmark](benchmarks/results.md#streaming-fallback-workspace-path-resolution) |
+| Stream fallback workspace paths, one million entries · Enclosing directory at the end | 60.93 ms | 17.53 ms | [Benchmark](benchmarks/results.md#streaming-fallback-workspace-path-resolution) |
+| Stream workspace labels, one million entries · Count affected workspaces | 35.55 ms | 11.10 ms | [Benchmark](benchmarks/results.md#streaming-workspace-label-counts-and-rewrites) |
+| Stream workspace labels, one million entries · Stage label deletion | 35.93 ms | 6.95 ms | [Benchmark](benchmarks/results.md#streaming-workspace-label-counts-and-rewrites) |
+| Index assigned workspace IDs · First affected-workspace count | 11.93 ms | 10.09 ms | [Benchmark](benchmarks/results.md#streaming-workspace-label-counts-and-rewrites) |
+| Index assigned workspace IDs · Ten warm counts | 0.096 ms | 0.112 ms | [Benchmark](benchmarks/results.md#streaming-workspace-label-counts-and-rewrites) |
+| Index assigned workspace IDs · Rename one label assignment | 14.04 ms | 4.12 ms | [Benchmark](benchmarks/results.md#streaming-workspace-label-counts-and-rewrites) |
+| Index assigned workspace IDs · Delete one label assignment | 15.64 ms | 2.04 ms | [Benchmark](benchmarks/results.md#streaming-workspace-label-counts-and-rewrites) |
+
+## Launchers, pickers, and navigation
+
+| Improvement or workload | Before | After | Details |
+| --- | --- | --- | --- |
+| Open desktop Settings to visible Language control | 75.94 ms median automation wall | 63.22 ms | [Benchmark](benchmarks/results.md#opening-desktop-settings) |
+| Reveal New Workspace action from a project row | 60 ms explicit hover timer | Timer removed · 14.25 ms median automation wall on the new path | [Benchmark](benchmarks/results.md#project-new-workspace-action) |
+| Mount New Workspace with its project picker closed, 100,000 projects | 75.55 ms | 5.26 ms | [Benchmark](benchmarks/results.md#opening-new-workspace-with-its-project-picker-closed) |
+| Prepare an unchanged empty-query option list | RangeError at one million entries | 0.22 ms array reuse at 100 million entries (after allocation) | [Benchmark](benchmarks/results.md#preparing-large-combobox-option-lists) |
+| Open desktop project picker with 2,000 options | 718.65 ms · 2,000 mounted options | 46.30 ms · 13 mounted options | [Benchmark](benchmarks/results.md#desktop-project-picker-rendering) |
+| Refine combobox among one million options · release · 10,000 matches | 487.70 ms | 467.48 ms | [Benchmark](benchmarks/results.md#refining-a-combobox-query) |
+| Refine combobox among one million options · release 4 · 3,439 matches | 503.05 ms | 8.34 ms | [Benchmark](benchmarks/results.md#refining-a-combobox-query) |
+| Refine combobox among one million options · release 41 · 523 matches | 522.54 ms | 3.15 ms | [Benchmark](benchmarks/results.md#refining-a-combobox-query) |
+| Refine combobox among one million options · release 415 · 37 matches | 511.01 ms | 0.40 ms | [Benchmark](benchmarks/results.md#refining-a-combobox-query) |
+| Defer closed worktree and ref picker preparation | Catalog passes on mount | Passes deferred · no isolated click-to-visible improvement established | [Benchmark](benchmarks/results.md#new-workspace-click-to-visible-controls) |
+| Refresh latency when opening a 2,000-host picker | Requests for all supplied hosts | Fewer than 32 on initial open · zero while closed | [Benchmark](benchmarks/results.md#host-picker-open-and-search-with-2000-hosts) |
+| Coalesce repeated host latency probes | No paired timing | One request across 100 million simulated refresh calls · 905 ms call loop | [Benchmark](benchmarks/results.md#repeated-host-latency-refreshes) |
+| Autofocus desktop combobox search | Explicit 50 ms timer | Focus during the opening commit | [Benchmark](benchmarks/results.md#desktop-combobox-search-focus-on-open) |
+| Autofocus Command Center search | Extra web timer · fixed 300 ms native retry | Web autofocus · native retry on first open detent | [Benchmark](benchmarks/results.md#command-center-focus-when-the-surface-opens) |
+| Find a late exact result among 20,000 weak directory matches | 1,472.7 ms | 249.6 ms | [Benchmark](benchmarks/results.md#directory-search-with-weak-matches-and-a-late-exact-result) |
+| Rank a close workspace match with 100,000 agents | 582.48 ms | 0.036 ms | [Benchmark](benchmarks/results.md#command-center-workspace-matching-with-100000-agents) |
+| Rank a query completed by one of 100,000 agent titles | 1,164.52 ms | 102.96 ms | [Benchmark](benchmarks/results.md#command-center-queries-completed-by-an-agent-title) |
+| Refine a selective query against 100,000 agent titles | 66.74 ms | 0.227 ms | [Benchmark](benchmarks/results.md#refining-a-selective-command-center-agent-query) |
+| Select three recent workspaces from one million rows | 783.1 ms | 83.4 ms | [Benchmark](benchmarks/results.md#opening-command-center-with-a-large-workspace-catalog) |
+| Prepare Command Center project icon queries | All project placements | Mounted workspace result rows · no paired timing | [Benchmark](benchmarks/results.md#command-center-project-icons) |
+| Prepare query state for 100,000 highlight evaluations | 113.57 ms | 95.85 ms | [Benchmark](benchmarks/results.md#reusing-query-preparation-across-search-highlights) |
+| Rank a split workspace and agent query across one million agents | 315.88 ms | 167.95 ms | [Benchmark](benchmarks/results.md#command-center-split-workspace-and-agent-queries) |
+| Score subsequences for a one-million-agent split query | 161.38 ms | 91.01 ms | [Benchmark](benchmarks/results.md#shared-subsequence-matching) |
+| Score 100 million shared substring evaluations | 15.06 s | 8.09 s | [Benchmark](benchmarks/results.md#shared-substring-matching) |
+| Select a preferred equivalent among 100,000 projects | 341.42 ms | 14.59 ms | [Benchmark](benchmarks/results.md#equivalent-project-selection) |
+| Find a fallback project at the tail of one million projects | 19.84 ms | 10.70 ms | [Benchmark](benchmarks/results.md#exact-project-fallback) |
+| Choose initial host with 5,000 projects on the second host | 241.70 ms | 0.086 ms | [Benchmark](benchmarks/results.md#initial-workspace-host-selection) |
+| Choose the eligible remembered host with one million projects | 11.58 ms | 0.007 ms | [Benchmark](benchmarks/results.md#remembered-workspace-host) |
+| Label 200 import rows against 100,000 projects | 836.10 ms | 9.21 ms | [Benchmark](benchmarks/results.md#import-session-folder-labels) |
+| Order 100,000 Import Session entries | 524.06 ms | 35.35 ms | [Benchmark](benchmarks/results.md#import-session-entry-ordering) |
+| Cold import catalog lookup across 100,000 records with 32 active | 392.91 ms | 2.60 ms | [Benchmark](benchmarks/results.md#cold-import-session-catalog-lookup) |
+| Scope a one-million-record cold import lookup by provider | 438.09 ms | 245.44 ms | [Benchmark](benchmarks/results.md#provider-scoped-import-catalog-projection) |
+| Check 500 session directories resolving to a shared root | 5.09 ms | 4.55 ms | [Benchmark](benchmarks/results.md#project-suggestion-directory-checks) |
+| Prepare settings list with 30,000 providers | 450,015,000 comparisons · 650 ms old array model | 30,000 visits | [Benchmark](benchmarks/results.md#revision-117-provider-settings-list-rendering) |
+| Defer Import Session startup work · measure first History open control | 143.6 ms renderer task | 146.7 ms · no measured History speedup | [Benchmark](benchmarks/results.md#paseo-bun-0201-bun9-import-session-initialization) |
+| Check custom combobox option after candidate refinement | 3,429 ms | 0.110 ms | [Benchmark](benchmarks/results.md#combobox-custom-value-checks-after-query-refinement) |
+| Hover History sidebar row over eight enter/exit cycles | 96 DOM attribute mutations | Zero mutations · next-frame median 14.1 → 15.2 ms | [Benchmark](benchmarks/results.md#browser-sidebar-hover-feedback) |
+| Reuse automatically ordered project array, one million descriptors | 14.83 ms median | 0.0056 ms median | [Benchmark](benchmarks/results.md#reusing-automatically-ordered-workspace-project-arrays) |
+| Reopen host project picker in Chromium, median of three reopens | 258.2 ms | 166.3 ms | [Benchmark](benchmarks/results.md#reopening-the-host-project-catalog) |
+| Select catalog of 100,000 projects and workspaces | 203.36 ms fresh selector | 0.022 ms warmed selector | [Benchmark](benchmarks/results.md#reopening-the-host-project-catalog) |
+| Find Enter target in launcher with 100,000 rows | 534.9 ms per batch | Below 0.1 ms per batch | [Benchmark](benchmarks/results.md#new-tab-launcher-focus) |
+| Find an urgent first row in a million-placement collapsed project | 141.10 ms · one million reads | 0.229 ms · one read | [Benchmark](benchmarks/results.md#collapsed-project-status-during-workspace-updates) |
+| Look up pending workspace status · 100,000 | First 1.43 ms · 128 later 39.34 ms | First 19.63 ms · 128 later 0.107 ms | [Benchmark](benchmarks/results.md#pending-create-workspace-status-lookup) |
+| Look up pending workspace status · 1,000,000 | First 11.24 ms · 128 later 1,049.10 ms | First 240.78 ms · 128 later 0.128 ms | [Benchmark](benchmarks/results.md#pending-create-workspace-status-lookup) |
+| Reuse project filter across ten repeated launcher opens | 5,083.68 ms filter-only | 0.023 ms · isolated browser speedup unestablished | [Benchmark](benchmarks/results.md#reusing-the-launcher-project-filter) |
+| Defer closed worktree and ref pickers · measure first launcher click-to-visible | 142.70 ms | 85.00 ms in separate candidate run | [Benchmark](benchmarks/results.md#deferring-closed-workspace-pickers) |
+| Defer empty-composer measurement · measure first launcher click-to-visible | 85.00 ms | 80.60 ms · repeat maximum increased | [Benchmark](benchmarks/results.md#empty-composer-measurement) |
+| Collapsed sidebar visibility, median / max · Pointer enters workspace row | 12 | 3.25 / 4.37 ms | [Benchmark](benchmarks/results.md#collapsed-sidebar-visibility-with-a-populated-backend) |
+| Collapsed sidebar visibility, median / max · Pointer enters chat tab | 12 | 5.94 / 9.66 ms | [Benchmark](benchmarks/results.md#collapsed-sidebar-visibility-with-a-populated-backend) |
+| Collapsed sidebar visibility, median / max · Open workspace menu | 4 | 13.70 / 27.92 ms | [Benchmark](benchmarks/results.md#collapsed-sidebar-visibility-with-a-populated-backend) |
+| Collapsed sidebar visibility, median / max · Switch chat | 4 | 38.88 / 51.43 ms | [Benchmark](benchmarks/results.md#collapsed-sidebar-visibility-with-a-populated-backend) |
+| Collapsed sidebar visibility, median / max · Switch workspace | 4 | 74.25 / 84.88 ms | [Benchmark](benchmarks/results.md#collapsed-sidebar-visibility-with-a-populated-backend) |
+| Collapsed sidebar visibility, median / max · Open cached history | 3 | 44.81 / 45.43 ms | [Benchmark](benchmarks/results.md#collapsed-sidebar-visibility-with-a-populated-backend) |
+| Collapsed sidebar visibility, median / max · Reopen settings | 3 | 51.61 / 58.11 ms | [Benchmark](benchmarks/results.md#collapsed-sidebar-visibility-with-a-populated-backend) |
+| Collapsed sidebar visibility, median / max · Reopen global workspace launcher | 3 | 81.17 / 110.78 ms | [Benchmark](benchmarks/results.md#collapsed-sidebar-visibility-with-a-populated-backend) |
+
+## Terminal, replica cache, usage, and subscriptions
+
+| Improvement or workload | Before | After | Details |
+| --- | --- | --- | --- |
+| Resolve 1,000 file opens against 128 file-panel candidates | 41.01 ms | 1.91 ms | [Benchmark](benchmarks/results.md#file-panel-path-parsing) |
+| Persist the recent turn alongside one million older timeline items | 58.56 ms | 0.06 ms | [Benchmark](benchmarks/results.md#deep-timeline-replica-persistence) |
+| Schedule trailing output arriving 4 ms after a leading flush | 5 ms scheduled delay | 1 ms scheduled delay | [Benchmark](benchmarks/results.md#terminal-output-coalescing-deadline) |
+| Flush 1,000 changes with 100,000 existing replica rows | 833.45 ms | 5.31 ms | [Benchmark](benchmarks/results.md#replica-cache-byte-accounting) |
+| Decode 100 fragmented 1 MB terminal worker frames | 251.68 ms | 33.52 ms | [Benchmark](benchmarks/results.md#fragmented-terminal-worker-frames) |
+| Persist checkpoints during sustained streaming | 23 writes · 150,003 characters | 12 writes · 41,226–44,011 characters | [Benchmark](benchmarks/results.md#open-turn-replica-checkpoints) |
+| Reveal reorder handle on Usage-card hover and keyboard focus | React hover update | CSS reveal · no paired timing | [Benchmark](benchmarks/results.md#usage-card-hover-and-keyboard-focus) |
+| Index quota summary pins · 1,000 reports | 20.60 ms | 17.29 ms | [Benchmark](benchmarks/results.md#indexed-quota-summary-pins) |
+| Index quota summary pins · 10,000 reports | 475.47 ms | 167.89 ms | [Benchmark](benchmarks/results.md#indexed-quota-summary-pins) |
+| Index quota summary pins · 100,000 reports | — | 1,890.05 ms | [Benchmark](benchmarks/results.md#indexed-quota-summary-pins) |
+| Match 2,000 pin lookups across 1,000 reports | 187.11 ms | 0.94 ms | [Benchmark](benchmarks/results.md#reusing-the-pin-index-across-usage-cards) |
+| Build sidebar quota summaries with one selected source among 100,000 | 105.77 ms | 0.88 ms | [Benchmark](benchmarks/results.md#sparse-quota-summaries-and-allocation-free-pin-lookups) |
+| Merge a streamed burst of 20,000 quota reports | 607.07 ms | 2.33 ms | [Benchmark](benchmarks/results.md#batching-streamed-quota-reports) |
+| Group clear-attention requests · 10,000 · 10,000 agents / lookups | 171.87 ms | 1.27 ms | [Benchmark](benchmarks/results.md#bulk-clearing-workspace-attention) |
+| Group clear-attention requests · 1,000,000 · 100,000,000 agents / lookups | — | 5.10 s | [Benchmark](benchmarks/results.md#bulk-clearing-workspace-attention) |
+| Read a 2,000-terminal inventory across 2,000 directories | 278.47 ms | 0.055 ms | [Benchmark](benchmarks/results.md#direct-terminal-inventory-reads) |
+| Look up workspace ownership 10,000 times across 10,000 terminals | 186.35 ms | 1.70 ms | [Benchmark](benchmarks/results.md#workspace-owned-terminal-lookups) |
+| Resolve 2,000 directory-scoped queries over 2,000 terminals | 280.43 ms | 0.72 ms | [Benchmark](benchmarks/results.md#owner-aware-terminal-directory-subscriptions) |
+| Route one terminal change across 2,000 same-directory subscriptions | 1.03 ms · 2,000 reads | 0.003 ms · one read | [Benchmark](benchmarks/results.md#routing-terminal-directory-changes-by-workspace) |
+| Legacy subscriptions · 20,000 | Register 565.25 ms · Release 1,193.23 ms | Register 15.20 ms · Release 32.09 ms | [Benchmark](benchmarks/results.md#legacy-subscription-registration-and-release) |
+| Legacy subscriptions · 250,000 | Register — · Release — | Register 262.43 ms · Release 476.78 ms | [Benchmark](benchmarks/results.md#legacy-subscription-registration-and-release) |
+| Legacy subscriptions · 1,000,000 | Register — · Release — | Register 1,314.53 ms · Release 2,223.47 ms | [Benchmark](benchmarks/results.md#legacy-subscription-registration-and-release) |
+| Release 20,000 client-assigned legacy response aliases | 1,213.80 ms | 35.49 ms | [Benchmark](benchmarks/results.md#releasing-legacy-subscriptions-by-response-id) |
+| Run 20,000 demand checks over 10,000 subscriptions | 926.06 ms | 0.29 ms | [Benchmark](benchmarks/results.md#constant-time-subscription-demand-checks) |
+| Run 20,000 family ID lookups over 10,000 subscriptions | 946.92 ms | 0.89 ms | [Benchmark](benchmarks/results.md#subscription-family-membership-lookups) |
+| Process terminal touch-focus pointer moves, browser next-frame p95 | 40.7 ms | 33.3 ms | [Benchmark](benchmarks/results.md#paseo-bun-0201-bun7-terminal-touch-focus) |
+| Track terminal swipe, browser next-frame p95 | 33.3 ms | 33.0 ms · no established browser gain | [Benchmark](benchmarks/results.md#paseo-bun-0201-bun8-terminal-swipe-tracking) |
+| Reconcile push subscriptions against a retained query cache, Bun fork | 1,961 ms | 4.16 ms | [Benchmark](benchmarks/results.md#push-subscription-reconciliation-with-retained-query-caches) |
+
+## Browser benchmark coverage and baselines
+
+| Improvement or workload | Before | After | Details |
+| --- | --- | --- | --- |
+| Pointer and navigation baseline at 100 workspaces | Baseline only | 3.86 ms workspace hover · 57.09 ms chat switch · 87.56 ms workspace switch (renderer task medians) | [Benchmark](benchmarks/results.md#pointer-entry-and-navigation-in-production-chromium) |
+| Browser-wide input trace inventory | Baseline only | 1,730 events across 33 scenarios in first checkpoint | [Benchmark](benchmarks/results.md#browser-wide-input-timing) |
+| Browser action checkpoint | Baseline only | 761 of 1,353 scenarios recorded | [Benchmark](benchmarks/results.md#browser-action-sweep-checkpoint) |
+| Interrupted browser sweep checkpoint | Baseline only | 1,167 of 1,353 scenarios recorded | [Benchmark](benchmarks/results.md#browser-sweep-interruption-checkpoint) |
+| Revision 61 browser compatibility coverage | Baseline only | 13 production scenarios passed | [Benchmark](benchmarks/results.md#revision-61-browser-coverage) |
+| Recorder next-frame maximum with a simulated three-minute clock jump | 180,007 ms reported | 36.6 ms with native timing preserved | [Benchmark](benchmarks/results.md#browser-timing-with-simulated-clocks) |
+| Run three two-daemon browser scenarios under memory cap | Reached 5 GiB cap | Passed at 3.1 GiB peak | [Benchmark](benchmarks/results.md#two-daemon-browser-fixture-memory) |
+| Flush the input recorder at browser teardown | Pending frame could be lost | Waits up to 100 ms for an already-pending visible frame | [Benchmark](benchmarks/results.md#ui-timing-recorder-teardown) |
+| Seed 200 workspaces for the browser interaction harness | 93.5 s · 200 catalog reads | 93.7 s · zero catalog reads | [Benchmark](benchmarks/results.md#populated-sidebar-benchmark-setup) |
+| Production sidebar profile, 500 workspaces | Baseline only | See per-action renderer timing in the source | [Benchmark](benchmarks/results.md#sidebar-browser-profile-with-500-workspaces) |
+| Production sidebar profile with saved layouts | Baseline only | See per-action medians and maxima in the source | [Benchmark](benchmarks/results.md#production-sidebar-profile-with-saved-layouts) |
+| Measure background stream at 1,024 agents | Baseline only | 1.04 ms renderer task per update · 0.82 commits per update | [Benchmark](benchmarks/results.md#background-agent-updates-with-1024-agents) |

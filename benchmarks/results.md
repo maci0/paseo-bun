@@ -5,6 +5,8 @@ lines. Each before-and-after comparison uses its own fixture and baseline.
 The linked sections retain the workload sizes, sample counts, memory figures,
 browser timings, and cases where a change had little measurable effect.
 
+See the [complete comparison table](../PERFORMANCE.md) for the indexed results.
+
 ## Speedups at a glance
 
 | Workload | Before | After | Details |
