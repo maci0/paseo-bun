@@ -1,5 +1,6 @@
 import {
   createPanelSerializer,
+  createPanelPersistenceSchemas,
   createPanelWriteSchema,
   PanelPersistedStateSchema,
 } from "../paseo/packages/app/src/stores/panel-store/state.ts";
@@ -11,7 +12,12 @@ import {
   WORKSPACE_LAYOUT_OVERFLOW_MARKER,
 } from "../paseo/packages/app/src/storage/persist-overflow.ts";
 
-export async function measure(workspaces: number, reuseJson: boolean, overflow: boolean) {
+export async function measure(
+  workspaces: number,
+  reuseJson: boolean,
+  overflow: boolean,
+  reuseReadValidation?: boolean,
+) {
   const key = "panel-perf";
   const expandedPathsByWorkspace: Record<string, string[]> = {};
   for (let index = 0; index < workspaces; index++) {
@@ -59,7 +65,31 @@ export async function measure(workspaces: number, reuseJson: boolean, overflow: 
       ) {
         throw new Error("Unexpected panel state after IndexedDB round trip");
       }
-      return { workspaces, overflow, firstWriteMs };
+      if (reuseReadValidation === undefined) return { workspaces, overflow, firstWriteMs };
+      const schemas = reuseReadValidation
+        ? createPanelPersistenceSchemas()
+        : {
+            readSchema: PanelPersistedStateSchema,
+            writeSchema: createPanelWriteSchema(),
+          };
+      const reloadedStorage = createValidatedPersistStorage(backing, schemas.readSchema, {
+        writeSchema: schemas.writeSchema,
+        serialize: createPanelSerializer(),
+      });
+      const readStarted = performance.now();
+      const reloaded = await reloadedStorage.getItem(key);
+      const readMs = performance.now() - readStarted;
+      if (!reloaded) throw new Error("Expected restored browser snapshot");
+      const writeStarted = performance.now();
+      await reloadedStorage.setItem(key, {
+        ...reloaded,
+        state: { ...reloaded.state, sidebarWidth: 400 },
+      });
+      const writeMs = performance.now() - writeStarted;
+      if ((await reloadedStorage.getItem(key))?.state.sidebarWidth !== 400) {
+        throw new Error("Expected saved width after restore");
+      }
+      return { workspaces, reuseReadValidation, readMs, writeMs };
     }
     const flushes = [];
     for (let sample = 0; sample < 10; sample++) {

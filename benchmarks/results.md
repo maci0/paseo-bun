@@ -6645,3 +6645,16 @@ The fixture uses an isolated origin and does not connect to the Paseo daemon.
 
 A second run confirmed the behavior. Warm flushes averaged 17.46 ms before
 and 4.38 ms after, and the one-million-workspace first write took 1,139.90 ms.
+
+## First panel save after browser restore
+
+Run `bun benchmarks/panel-browser-storage.ts 1000000 --hydration`. The
+Chromium fixture restores an IndexedDB snapshot with one million workspaces
+through a new persistence adapter, changes only the sidebar width, times the
+first save through transaction completion, and reads back the updated value.
+Both variants use cached JSON and validate the disk snapshot on read.
+
+Across two runs per variant, the first save averaged 2,243.30 ms before and
+686.20 ms after (3.27×). Both variants still encode and write the entire
+snapshot on the first save. Read timings varied from 1.27 to 2.04 seconds
+across the four runs.
