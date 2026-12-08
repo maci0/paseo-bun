@@ -3221,3 +3221,18 @@ Run `sidebar-interaction-performance.spec.ts` with
 `PASEO_SIDEBAR_INTERACTION_PERF_E2E=1` and
 `PASEO_SIDEBAR_INTERACTION_WORKSPACES=48`. Read `historyOpenTimings` in the
 JSON attachment.
+
+### Paseo Bun 0.20.1-bun.24 reselecting History
+
+Pressing the active History item was pushing a second copy of the
+screen and clearing the search. The sidebar now skips the duplicate
+push while still dismissing an overlay sidebar when applicable.
+
+The Chromium regression reproduced the cleared query on revision 23.
+The revised production bundle preserved the input value, matching row,
+and browser history length. Seven History cases passed, including
+search and host filtering on desktop and mobile viewports.
+
+A separate shell memoization experiment was reverted after two runs in
+each order. Median cached History click-to-row time was 58.0 ms before
+and 59.3 ms after with the 48-workspace fixture.
