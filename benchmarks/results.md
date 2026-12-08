@@ -3977,3 +3977,19 @@ copies. At one million unrelated entries, peak process memory fell from
 Each result covers ten actions. The 100M run peaked at 1.5 GiB. This path
 still scans every tab per action, and this fixture repeats references in the
 unrelated pane, so it does not measure memory for 100M distinct set entries.
+
+Dense-map validation now tracks only the tab IDs referenced by the map and
+stops when it finds all of them. With nine valid links in the small panes,
+the backing list in the third pane is never scanned.
+
+| Action | Before, 1M entries | After, 1M entries | After, 100M entries |
+| --- | ---: | ---: | ---: |
+| Close | 98.40 ms | 1.64 ms | 1.72 ms |
+| Move | 51.45 ms | 0.64 ms | 0.65 ms |
+| Split | 46.62 ms | 0.46 ms | 0.59 ms |
+
+Each result covers ten actions. The 100M run peaked at 1.5 GiB. The
+`--removed-parent-link` case makes the departing tab the parent of another
+tab and verifies that closing it removes the link. With 100M entries, ten
+closes took 2609.91 ms because a missing endpoint still requires a full scan.
+Ten moves took 0.60 ms and ten splits took 0.44 ms in that case.

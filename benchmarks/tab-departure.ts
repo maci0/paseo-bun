@@ -11,7 +11,8 @@ import type { WorkspaceTab } from "../paseo/packages/app/src/workspace-tabs/mode
 
 const count = Number(process.argv[2] ?? 1_000_000);
 const iterations = Number(process.argv[3] ?? 10);
-const denseParents = process.argv.includes("--dense-parents");
+const removedParentLink = process.argv.includes("--removed-parent-link");
+const denseParents = removedParentLink || process.argv.includes("--dense-parents");
 const withParent = denseParents || process.argv.includes("--parent");
 assert(Number.isSafeInteger(count) && count > 0);
 assert(Number.isSafeInteger(iterations) && iterations > 0);
@@ -37,7 +38,9 @@ const parentTabIdByTabId = withParent
   : undefined;
 const layout: WorkspaceLayout = {
   focusedPaneId: "source",
-  parentTabIdByTabId,
+  parentTabIdByTabId: removedParentLink
+    ? { ...parentTabIdByTabId, "target-tab": "active" }
+    : parentTabIdByTabId,
   root: {
     kind: "group",
     group: {
@@ -57,21 +60,36 @@ const departure = { layout, tabId: "active" };
 for (const [name, change] of [
   ["close", () => closeTabInLayout({ ...departure, explorerSidebarPaneId: null })],
   ["move", () => moveTabToPaneInLayout({ ...departure, toPaneId: "target" })],
-  ["split", () => splitPaneInLayout({
-    ...departure,
-    targetPaneId: "target",
-    position: "bottom",
-    createNodeId: (prefix) => prefix + "-new",
-    maxTreeDepth: 10,
-  })?.layout],
+  [
+    "split",
+    () =>
+      splitPaneInLayout({
+        ...departure,
+        targetPaneId: "target",
+        position: "bottom",
+        createNodeId: (prefix) => prefix + "-new",
+        maxTreeDepth: 10,
+      })?.layout,
+  ],
 ] as const) {
   const start = performance.now();
   for (let index = 0; index < iterations; index++) {
     const result = change();
     assert(result);
     assert.equal(findPaneById(result.root, "source")?.focusedTabId, "neighbor");
-    assert.deepEqual(result.parentTabIdByTabId, layout.parentTabIdByTabId);
+    assert.deepEqual(
+      result.parentTabIdByTabId,
+      name === "close" ? parentTabIdByTabId : layout.parentTabIdByTabId,
+    );
     assert.equal(findPaneById(result.root, "unrelated"), findPaneById(layout.root, "unrelated"));
   }
-  console.log(JSON.stringify({ name, count, iterations, parentLinks: withParent ? sourceIds.length - 1 : 0, ms: performance.now() - start }));
+  console.log(
+    JSON.stringify({
+      name,
+      count,
+      iterations,
+      parentLinks: Object.keys(layout.parentTabIdByTabId ?? {}).length,
+      ms: performance.now() - start,
+    }),
+  );
 }
