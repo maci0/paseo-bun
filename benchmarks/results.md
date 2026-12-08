@@ -5841,3 +5841,21 @@ The old path filtered, combined, and sorted the candidates in
 improvement by mean. Both returned the same terminal timestamp.
 Process RSS after selection was 252.26–252.75 MiB before and
 178.58–178.79 MiB after. These results isolate timestamp selection.
+
+### Expanding a folder beside a large file listing
+
+`bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/file-explorer-expansion.ts 1000000`
+alternates expanding and collapsing one small directory beside one
+million visible files in a permuted root listing. The original path
+sorted and rebuilt every row each time. The new path reuses rows for
+unchanged listings and visits the tree by directory.
+
+| Measurement | Previous | Reused rows |
+| --- | ---: | ---: |
+| First build | 655.09 ms | 716.69 ms |
+| Subsequent rebuild, median of six | 666.61 ms | 26.35 ms |
+
+Subsequent rebuilds were 25.30× faster in this synthetic run. The first
+build still filters and sorts the root. The harness verifies the visible
+row count and order at the expanded directory. Rendering is outside
+the timer.
