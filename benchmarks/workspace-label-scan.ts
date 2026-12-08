@@ -1,13 +1,17 @@
 import assert from "node:assert/strict";
 import { WorkspaceLabelService } from "../paseo/packages/server/src/server/workspace-labels/internal/service.ts";
 import type { WorkspaceLabelCatalogStore } from "../paseo/packages/server/src/server/workspace-labels/internal/catalog-store.ts";
+import pino from "../paseo/node_modules/pino/pino.js";
 import {
+  FileBackedWorkspaceRegistry,
   createPersistedWorkspaceRecord,
   type PersistedWorkspaceRecord,
 } from "../paseo/packages/server/src/server/workspace-registry.ts";
 
 const count = Number(process.argv[2] ?? 1_000_000);
 assert(Number.isSafeInteger(count) && count > 0);
+const repeats = Number(process.argv[3] ?? 0);
+assert(Number.isSafeInteger(repeats) && repeats >= 0);
 const timestamp = "2026-01-01T00:00:00.000Z";
 const unlabeled = createPersistedWorkspaceRecord({
   workspaceId: "unlabeled",
@@ -35,13 +39,20 @@ const records = {
     yield matching;
   },
 };
+const generatedRecords = records as unknown as ReadonlyMap<string, PersistedWorkspaceRecord>;
+class SyntheticRegistry extends FileBackedWorkspaceRegistry {
+  protected override async readCommittedRecords<T>(
+    read: (snapshot: ReadonlyMap<string, PersistedWorkspaceRecord>) => T,
+  ): Promise<T> {
+    return read(generatedRecords);
+  }
+}
+const registry = new SyntheticRegistry("unused.json", pino({ level: "silent" }));
 const labels = [{ name: "Blocked", color: "red" }] as const;
 const catalog = {
+  countAssignments: (key: string) => registry.countLabelAssignments(key),
   async commit(planner: Parameters<WorkspaceLabelCatalogStore["commit"]>[0]) {
-    const mutation = planner(
-      labels,
-      records as unknown as ReadonlyMap<string, PersistedWorkspaceRecord>,
-    );
+    const mutation = planner(labels, generatedRecords);
     if (mutation.workspaceUpdates.length > 0) {
       assert.equal(mutation.workspaceUpdates.length, 1);
       const [updated] = mutation.workspaceUpdates;
@@ -57,8 +68,13 @@ const service = new WorkspaceLabelService(catalog as unknown as WorkspaceLabelCa
 const start = performance.now();
 assert.equal(await service.countAffectedWorkspaces("blocked"), 1);
 const countMs = performance.now() - start;
+const repeated = performance.now();
+for (let index = 0; index < repeats; index++) {
+  assert.equal(await service.countAffectedWorkspaces("blocked"), 1);
+}
+const repeatMs = performance.now() - repeated;
 const deleting = performance.now();
 assert.deepEqual(await service.delete("Blocked"), { affectedWorkspaceCount: 1 });
 const deleteMs = performance.now() - deleting;
-assert.equal(reads, (count + 1) * 2);
-console.log(JSON.stringify({ count, reads, countMs, deleteMs }));
+assert(reads === (count + 1) * 2 || reads === (count + 1) * (repeats + 2));
+console.log(JSON.stringify({ count, repeats, reads, countMs, repeatMs, deleteMs }));

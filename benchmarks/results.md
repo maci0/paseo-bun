@@ -4134,3 +4134,12 @@ and deletion both return one, and the deletion stage retains the Other label.
 Peak process memory fell from 72.8 MiB to 26.2 MiB at 1M entries and was
 26 MiB at 100M. Both planners still scan every record. The fixture isolates
 the scan and excludes catalog locking, durable writes, and broadcasts.
+
+With the optional repeat count, the label benchmark also measures warm
+counts after the registry builds its assignment index. Ten repeat counts
+over 1M generated entries fell from 25.51 ms to 0.054 ms. The first count
+took 11.96 ms and still scanned the catalog. At 100M generated entries, the
+first count took 169.97 ms, ten warm counts took 0.049 ms, and peak process
+memory was 29 MiB. Label deletion still scans the catalog. The registry
+tests cover count updates after deletion, a direct assignment with duplicate
+normalized names, and workspace removal.
