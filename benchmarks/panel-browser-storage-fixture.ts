@@ -174,10 +174,27 @@ export async function measureParts(
       commits.push(performance.now() - started);
     }
     const restoreStarted = performance.now();
-    const restored = await openStorage().getItem(key);
-    const paths = restored?.state.expandedPathsByWorkspace;
-    const restoredCatalog =
-      paths instanceof PanelPathCatalog ? paths : PanelPathCatalog.fromRecord(paths);
+    let lastTick = restoreStarted;
+    let maxIntervalMs = 0;
+    let ticks = 0;
+    function heartbeat() {
+      const now = performance.now();
+      maxIntervalMs = Math.max(maxIntervalMs, now - lastTick);
+      lastTick = now;
+      ticks++;
+    }
+    const interval = setInterval(heartbeat, 16);
+    let restored;
+    let restoredCatalog;
+    try {
+      restored = await openStorage().getItem(key);
+      const paths = restored?.state.expandedPathsByWorkspace;
+      restoredCatalog =
+        paths instanceof PanelPathCatalog ? paths : PanelPathCatalog.fromRecord(paths);
+    } finally {
+      heartbeat();
+      clearInterval(interval);
+    }
     const restoreMs = performance.now() - restoreStarted;
     if (
       !restored ||
@@ -187,7 +204,16 @@ export async function measureParts(
     ) {
       throw new Error("Unexpected panel state after IndexedDB commit");
     }
-    return { workspaces, incremental, coldMs, commits, readFragments, restoreMs };
+    return {
+      workspaces,
+      incremental,
+      coldMs,
+      commits,
+      readFragments,
+      restoreMs,
+      maxIntervalMs,
+      ticks,
+    };
   } finally {
     await storage.removeItem(key);
   }

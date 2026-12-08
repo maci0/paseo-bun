@@ -6755,3 +6755,25 @@ in 12,012.80 ms and averaged 3.98 ms across four warm commits. The unit
 peaked at 3.1 GiB. The original fixture hit Chromium's flat-object
 enumeration limit at this size, so the harness now generates bounded batches
 and imports them directly into the bucketed catalog.
+
+## Browser responsiveness during panel restore
+
+The restore now validates and imports entries in slices, yielding through the
+browser timer queue between slices. The benchmark records the longest gap
+between callbacks from a 16 ms heartbeat during restore.
+
+```sh
+baseline=$(mktemp -d)
+for source in browser-persistence.ts path-catalog.ts; do
+  git -C paseo show "a2c2dd5c8:packages/app/src/stores/panel-store/$source" > "$baseline/$source"
+done
+bun benchmarks/panel-browser-storage.ts 5000000 --restore-parts-only --baseline-sources "$baseline"
+bun benchmarks/panel-browser-storage.ts 5000000 --restore-parts-only
+```
+
+In one Chromium run per variant at five million workspaces, the longest
+heartbeat gap fell from 19,805.90 ms to 81.10 ms (244×). Full restore times
+were 20,047.20 ms and 11,900.40 ms in those runs. Heartbeat gaps measure timer
+scheduling during synthetic restore. They are not click-to-paint latency.
+The browser still reads every fragment, and parsing an individual fragment
+can exceed the slice target.

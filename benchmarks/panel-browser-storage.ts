@@ -8,9 +8,27 @@ const restore = restoreOnly || process.argv.includes("--restore-parts");
 const parts = restore || process.argv.includes("--parts");
 const hydration = process.argv.includes("--hydration");
 const overflow = hydration || process.argv.includes("--overflow");
+const baselineOption = process.argv.indexOf("--baseline-sources");
+const baselineDir = baselineOption < 0 ? undefined : process.argv[baselineOption + 1];
 const bundle = await Bun.build({
   entrypoints: [new URL("./panel-browser-storage-fixture.ts", import.meta.url).pathname],
   target: "browser",
+  plugins: baselineDir
+    ? [
+        {
+          name: "baseline-panel-restore",
+          setup(build) {
+            build.onLoad(
+              { filter: /panel-store\/(browser-persistence|path-catalog)\.ts$/ },
+              async ({ path }) => ({
+                contents: await Bun.file(`${baselineDir}/${path.split("/").at(-1)}`).text(),
+                loader: "ts",
+              }),
+            );
+          },
+        },
+      ]
+    : [],
 });
 assert(bundle.success, bundle.logs.join("\n"));
 const script = await bundle.outputs[0].text();
