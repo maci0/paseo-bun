@@ -21,7 +21,8 @@ reproduce the workloads.
 
 When landing a performance change, add its paired workload here and keep the
 test command and complete results in the detailed benchmark log. Include the
-measured multiplier and upstream PR when available. Record a missing baseline
+measured multiplier (for example, 2×) and link directly to the PR that
+implements the change when available. Record a missing baseline
 explicitly and include regressions alongside improvements.
 
 ## Desktop tab, Explorer, and layout performance
@@ -134,10 +135,10 @@ explicitly and include regressions alongside improvements.
 | Rewind 9,000 turns from a 10,000-turn SQLite history | 66.0 ms | 47.2 ms | 1.4× | [Benchmark](benchmarks/results.md#history-and-workspace-workloads) | — |
 | Prune 500 deleted subtrees from 10,000 directories | 7,871 ms process CPU | 5.2 ms process CPU | 1,513.65× | [Benchmark](benchmarks/results.md#history-and-workspace-workloads) | — |
 | Rewind 900,000 SQLite turns | 9.28 s · 5.58 GiB RSS | 6.81 s · 0.89 GiB RSS | 1.36× | [Benchmark](benchmarks/results.md#million-turn-workloads) | — |
-| Reveal the first match in one million synthetic hits | 5,000 requests | 1 request | — | [Benchmark](benchmarks/results.md#million-turn-workloads) | — |
+| Reveal the first match in one million synthetic hits | 5,000 requests | 1 request | 5,000× fewer requests | [Benchmark](benchmarks/results.md#million-turn-workloads) | — |
 | Read the latest 120 prompts | No paired timing | 0.27 ms median | — | [Benchmark](benchmarks/results.md#million-turn-workloads) | — |
 | Open the latest rewind in one million turns, wall | 921 ms | 0.30 ms | 3,070× | [Benchmark](benchmarks/results.md#streamed-writes-and-latest-turn-rewinds) | — |
-| Complete the latest rewind in one million turns, wall | 828 ms | 12.5 ms with prompt-read skip · 0.44 ms with the prompt index | 66.24× | [Benchmark](benchmarks/results.md#streamed-writes-and-latest-turn-rewinds) | — |
+| Complete the latest rewind in one million turns, wall | 828 ms | 12.5 ms with prompt-read skip · 0.44 ms with the prompt index | 66.24× with skip · 1,881.82× with index | [Benchmark](benchmarks/results.md#streamed-writes-and-latest-turn-rewinds) | — |
 | Complete a rewind with 9,000 child scopes, wall | 44.9–45.3 ms | 22.9–23.4 ms | 1.92×–1.98× elapsed range | [Benchmark](benchmarks/results.md#streamed-writes-and-latest-turn-rewinds) | — |
 | Open one million JSON conversations with bounded reads | 4.83 s · 2.92 GiB RSS | 4.48 s · 1.47 GiB RSS | 1.08× | [Benchmark](benchmarks/results.md#conversation-catalogs-subagent-fan-out-and-watcher-bursts) | — |
 | Open one million JSON conversations after removing duplicate maps | 4.39 s · 1.51 GiB RSS | 3.91 s · 1.23 GiB RSS | 1.12× | [Benchmark](benchmarks/results.md#conversation-catalogs-subagent-fan-out-and-watcher-bursts) | — |
@@ -221,7 +222,7 @@ explicitly and include regressions alongside improvements.
 | Stop SQLite placement preflight after cancellation | 0.743 ms · 4,097 workspace positions read | 0.267 ms · zero positions read | 2.78× | [Benchmark](benchmarks/results.md#cancelling-superseded-history-searches) | [#12480](https://github.com/getpaseo/paseo/pull/12480) |
 | Replace 10,000 records in a cold 100,000-record SQLite catalog | 387.10 ms · 10,000 reads | 296.98 ms · zero reads | 1.3× | [Benchmark](benchmarks/results.md#replacing-existing-agent-catalog-records) | — |
 | Read provider subagent activity ten times beside 100,000 idle entries | 176.81 ms · one million idle visits | 0.25 ms · zero idle visits | 707.24× | [Benchmark](benchmarks/results.md#provider-subagent-activity-beside-idle-agents) | — |
-| Window the web History list · Mounted History rows on all four opens | 128 | 46 | — | [Benchmark](benchmarks/results.md#web-history-render-window) | — |
+| Window the web History list · Mounted History rows on all four opens | 128 | 46 | 2.78× fewer mounted rows | [Benchmark](benchmarks/results.md#web-history-render-window) | — |
 | Window the web History list · First row on cold open | 48.60 ms | 51.40 ms | 0.95× | [Benchmark](benchmarks/results.md#web-history-render-window) | — |
 | Window the web History list · First row on cached open, median of three | 25.50 ms | 32.20 ms | 0.79× | [Benchmark](benchmarks/results.md#web-history-render-window) | — |
 | Window the web History list · Renderer task time on cached open, median of three | 49.13 ms | 41.81 ms | 1.18× renderer task | [Benchmark](benchmarks/results.md#web-history-render-window) | — |
@@ -234,7 +235,7 @@ explicitly and include regressions alongside improvements.
 | Tied timestamp experiment · Reuse a collator in tied-timestamp input | Wall 7.72 s · Timer p95 0.72 ms | Wall 9.01 s · Timer p95 0.83 ms | 0.86× wall · 0.87× timer p95 | [Benchmark](benchmarks/results.md#paging-100-million-conversations-with-tied-timestamps) | — |
 | Index managed subagents during background updates · Renderer task time | 1.04 ms | 0.89 ms | 1.17× renderer task | [Benchmark](benchmarks/results.md#managed-subagent-lookup-during-background-updates) | [#12500](https://github.com/getpaseo/paseo/pull/12500) |
 | Index managed subagents during background updates · Renderer CPU time | 2.81 ms | 2.42 ms | 1.16× | [Benchmark](benchmarks/results.md#managed-subagent-lookup-during-background-updates) | [#12500](https://github.com/getpaseo/paseo/pull/12500) |
-| Index managed subagents during background updates · React commits | 0.82 | 0.77 | — | [Benchmark](benchmarks/results.md#managed-subagent-lookup-during-background-updates) | [#12500](https://github.com/getpaseo/paseo/pull/12500) |
+| Index managed subagents during background updates · React commits | 0.82 | 0.77 | 1.06× fewer commits per update | [Benchmark](benchmarks/results.md#managed-subagent-lookup-during-background-updates) | [#12500](https://github.com/getpaseo/paseo/pull/12500) |
 | Maintain unchanged workspace activity state across updates | 24.41 ms sampled browser self time | 1.57 ms · renderer task time per received update 0.89 → 0.99 ms | 15.55× | [Benchmark](benchmarks/results.md#workspace-activity-updates-with-a-stable-status) | — |
 | Skip legacy workspace matching for explicit IDs | Workspace iterator entered | Zero iterator entries on explicit-ID paths | — | [Benchmark](benchmarks/results.md#legacy-workspace-matching-during-agent-updates) | [#12501](https://github.com/getpaseo/paseo/pull/12501) |
 
@@ -351,7 +352,7 @@ explicitly and include regressions alongside improvements.
 | Prepare settings list with 30,000 providers | 450,015,000 comparisons · 650 ms old array model | 30,000 visits | — | [Benchmark](benchmarks/results.md#revision-117-provider-settings-list-rendering) | — |
 | Defer Import Session startup work · measure first History open control | 143.6 ms renderer task | 146.7 ms · no measured History speedup | 0.98× renderer task | [Benchmark](benchmarks/results.md#paseo-bun-0201-bun9-import-session-initialization) | — |
 | Check custom combobox option after candidate refinement | 3,429 ms | 0.110 ms | 31,172.73× | [Benchmark](benchmarks/results.md#combobox-custom-value-checks-after-query-refinement) | — |
-| Hover History sidebar row over eight enter/exit cycles | 96 DOM attribute mutations | Zero mutations · next-frame median 14.1 → 15.2 ms | — | [Benchmark](benchmarks/results.md#browser-sidebar-hover-feedback) | [#12458](https://github.com/getpaseo/paseo/pull/12458) |
+| Hover History sidebar row over eight enter/exit cycles | 96 DOM attribute mutations · 14.1 ms median next frame | Zero mutations · 15.2 ms median next frame | 0.93× next-frame latency | [Benchmark](benchmarks/results.md#browser-sidebar-hover-feedback) | [#12458](https://github.com/getpaseo/paseo/pull/12458) |
 | Reuse automatically ordered project array, one million descriptors | 14.83 ms median | 0.0056 ms median | 2,648.21× | [Benchmark](benchmarks/results.md#reusing-automatically-ordered-workspace-project-arrays) | [#12462](https://github.com/getpaseo/paseo/pull/12462) |
 | Reopen host project picker in Chromium, median of three reopens | 258.2 ms | 166.3 ms | 1.55× | [Benchmark](benchmarks/results.md#reopening-the-host-project-catalog) | [#12463](https://github.com/getpaseo/paseo/pull/12463) |
 | Select catalog of 100,000 projects and workspaces | 203.36 ms fresh selector | 0.022 ms warmed selector | 9,243.64× | [Benchmark](benchmarks/results.md#reopening-the-host-project-catalog) | [#12463](https://github.com/getpaseo/paseo/pull/12463) |
