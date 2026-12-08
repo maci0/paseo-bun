@@ -4597,3 +4597,19 @@ and split divider dragging. These figures cover one run per build on Linux
 Chromium. Run with `PASEO_EXPLORER_RESIZE_SPLIT=1` and
 `PASEO_EXPLORER_RESIZE_STEPS=120` using the
 [fork benchmark](https://github.com/maci0/paseo/commit/260474870).
+
+### Background agent updates with 1,024 agents
+
+Production Chromium displayed one idle chat while 64 background agents
+ran mock turns across 32 workspaces of 32 agents each. Across three
+ten-second load windows, it received 320, 384, and 384 agent updates.
+The median was 38.4 updates per second, 1.04 ms of renderer task time
+per update, and 0.82 React commits per update. The idle window received
+zero updates and recorded 11 ms of renderer task time. The isolated
+test peaked at 1.7 GiB under a 3 GiB limit with swap disabled.
+
+In the first load window, source-mapped CPU samples attributed 34.90 ms
+of self time to the managed subagent selector and 30.35 ms to the
+workspace activity index. Both traverse the agent directory when its
+map changes. Timings cover the idle-chat workload and include the
+React render instrumentation.
