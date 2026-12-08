@@ -5679,3 +5679,11 @@ took 142.89–152.27 ms (4.94× by mean). The compact index built in 949.03 ms
 and used 17,533 additional pages (68.49 MiB), 19% fewer pages than the
 first covering-index experiment on the same fixture. The timing ranges
 are paired within each run.
+
+### Scoped workspace ID set allocation
+
+A Bun microbenchmark collected one million unique workspace IDs into a
+set. It ran twice per strategy in fresh processes and checked the set size.
+The mapped-array strategy peaked at 280.89–281.66 MiB RSS. Direct insertion
+peaked at 273.08–273.14 MiB RSS, eliminating the temporary array of one
+million IDs. This measures allocation in isolation from SQLite and rendering.
