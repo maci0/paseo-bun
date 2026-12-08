@@ -72,10 +72,44 @@ for (const count of counts) {
     continue;
   }
 
-  const initial = normalizeLayout({
+  const parentLinks = process.env.PASEO_BENCH_PARENT_LINKS === "1";
+  const initialInput = {
     root: { kind: "pane", pane: { id: "main", tabs, focusedTabId: tabs[0].tabId } },
     focusedPaneId: "main",
-  });
+    parentTabIdByTabId: parentLinks
+      ? Object.fromEntries(tabs.slice(1).map(({ tabId }) => [tabId, tabs[0].tabId]))
+      : undefined,
+  };
+
+  if (parentLinks) {
+    const otherPath = process.env.PASEO_BENCH_PARENT_LINKS_COMPARE;
+    const other:
+      | { normalizeLayout: typeof normalizeLayout; focusTabInLayout: typeof focusTabInLayout }
+      | undefined = otherPath ? await import(otherPath) : undefined;
+    for (const [build, actions] of [
+      ["checkout", { normalizeLayout, focusTabInLayout }],
+      ...(other ? [["compare", other] as const] : []),
+    ] as const) {
+      let layout = actions.normalizeLayout(initialInput);
+      const timings: number[] = [];
+      for (let iteration = 0; iteration < 15; iteration++) {
+        const tabId = tabs[count - 1 - (iteration % 2)].tabId;
+        const start = performance.now();
+        const next = actions.focusTabInLayout({ layout, tabId });
+        timings.push(performance.now() - start);
+        assert(next && findPaneById(next.root, "main")?.focusedTabId === tabId);
+        assert.equal(next.parentTabIdByTabId?.[tabId], tabs[0].tabId);
+        layout = next;
+      }
+      assert.equal(Object.keys(layout.parentTabIdByTabId ?? {}).length, count - 1);
+      console.log(
+        JSON.stringify({ tabs: count, build, medianMs: timings.sort((a, b) => a - b)[7] }),
+      );
+    }
+    continue;
+  }
+
+  const initial = normalizeLayout(initialInput);
 
   if (process.env.PASEO_BENCH_TAB_CREATE === "1") {
     const baseline = process.env.PASEO_BENCH_TAB_CREATE_BASELINE;

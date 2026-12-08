@@ -284,14 +284,20 @@ the active workspace through the isolated daemon. Set `PASEO_SIDEBAR_INTERACTION
 layouts for 1,000 additional workspaces. Chrome DevTools can open the CPU
 profile from the Playwright output.
 
-With cached layouts enabled, `cachedLayoutRestoreMs` records three browser
-reloads through observing the selected chat tab. Each sample includes page
-startup, hydration, and Playwright polling. `restoredChatTabs` reports how
-many chat tabs are mounted after those reloads.
+With cached layouts enabled, `cachedLayoutRestoreMs` records browser
+navigation start to the selected tab's DOM update for three reloads.
+Each sample includes page startup and hydration. `restoredChatTabs`
+reports how many chat tabs are mounted after those reloads.
 
 Run `bun benchmarks/tab-presentation-batches.ts` to isolate the cost of
 copying the tab presentation map during restore. This uses synthetic map
 entries and excludes rendering and browser startup.
+
+Set `PASEO_BENCH_PARENT_LINKS=1` when running
+`bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-tab-focus.ts`
+to measure focus changes with one parent link per child tab. Set
+`PASEO_BENCH_PARENT_LINKS_COMPARE` to the absolute path of a second
+`workspace-layout-actions.ts` to compare implementations.
 
 Set `PASEO_SIDEBAR_INTERACTION_PROFILE_ACTION=workspace-switch` to capture
 one CPU profile per workspace switch. The value can be any action name in

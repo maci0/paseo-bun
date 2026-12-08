@@ -4277,3 +4277,27 @@ ms through observing the selected tab. The batched reloads took 2,265,
 2,059, and 1,099 ms. Both builds passed the populated interaction scenario
 and the two overflow tests. Keep the batch experiment out of the release
 pending an explanation for the slower restore measurements.
+
+The browser-side restore mark separates navigation-to-selection from
+Playwright polling. With the same workload the baseline recorded 1,170,
+1,121, and 1,081 ms. The synchronous batch experiment recorded 1,425,
+1,479, and 1,165 ms. Both restored 256 tabs and passed the populated
+interaction scenario. The experiment remains outside the release.
+
+### Focus changes with parent-tab links
+
+Focus-only changes reuse the validated parent map. Layouts that change
+membership continue to validate links. The benchmark times 15 focus changes
+after constructing a normalized layout with one parent link per child tab.
+
+| Tabs | Before median | After median |
+| ---: | ---: | ---: |
+| 1,000 | 0.224 ms | 0.000722 ms |
+| 10,000 | 2.131 ms | 0.001022 ms |
+| 100,000 | 28.186 ms | 0.001593 ms |
+| 1,000,000 | 682.875 ms | 0.001283 ms |
+
+These are layout-action timings in Bun. They exclude hydration, persistence,
+and rendering. The million-tab run peaked at 1.5 GiB within a 3 GiB cap.
+The pinned .7 History date index also passed a separate 100-million-row
+synthetic boundary check with 106 reads.
