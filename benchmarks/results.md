@@ -3948,3 +3948,17 @@ Relocation only needs source-pane membership. Close looks up a parent lazily
 and skips parent-map validation when the layout has no parent map, as in this
 fixture. Existing parent maps can still require scanning the layout. These
 measurements cover layout computation and exclude rendering and persistence.
+
+The `--parent` variant retains one parent relationship in the two small panes
+and asserts that each operation preserves it. For up to eight relationships,
+validation now checks those endpoints directly. Larger maps build a membership
+set to limit repeated scans.
+
+| Action | Before, 1M entries | After, 1M entries | After, 100M entries |
+| --- | ---: | ---: | ---: |
+| Close | 211.31 ms | 0.97 ms | 1.31 ms |
+| Move | 204.64 ms | 0.37 ms | 0.77 ms |
+| Split | 170.89 ms | 0.35 ms | 0.61 ms |
+
+Each result covers ten actions. The 100M run peaked at 1.5 GiB. The baseline
+includes the preceding optimization for layouts without parent relationships.

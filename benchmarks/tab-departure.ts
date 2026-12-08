@@ -11,6 +11,7 @@ import type { WorkspaceTab } from "../paseo/packages/app/src/workspace-tabs/mode
 
 const count = Number(process.argv[2] ?? 1_000_000);
 const iterations = Number(process.argv[3] ?? 10);
+const withParent = process.argv.includes("--parent");
 assert(Number.isSafeInteger(count) && count > 0);
 assert(Number.isSafeInteger(iterations) && iterations > 0);
 
@@ -28,6 +29,7 @@ function pane(id: string, tabs: WorkspaceTab[], tabIds: string[]): SplitNode {
 const unrelated = agentTab("unrelated");
 const layout: WorkspaceLayout = {
   focusedPaneId: "source",
+  ...(withParent ? { parentTabIdByTabId: { neighbor: "target-tab" } } : {}),
   root: {
     kind: "group",
     group: {
@@ -60,7 +62,8 @@ for (const [name, change] of [
     const result = change();
     assert(result);
     assert.equal(findPaneById(result.root, "source")?.focusedTabId, "neighbor");
+    assert.deepEqual(result.parentTabIdByTabId, layout.parentTabIdByTabId);
     assert.equal(findPaneById(result.root, "unrelated"), findPaneById(layout.root, "unrelated"));
   }
-  console.log(JSON.stringify({ name, count, iterations, ms: performance.now() - start }));
+  console.log(JSON.stringify({ name, count, iterations, withParent, ms: performance.now() - start }));
 }
