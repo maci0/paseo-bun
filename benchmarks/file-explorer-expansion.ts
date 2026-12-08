@@ -14,6 +14,8 @@ assert(Number.isSafeInteger(count) && count > 1);
 const previous = process.env.PASEO_BENCH_FILE_EXPLORER_BASELINE;
 if (process.argv.includes("--logical-visible")) {
   let reads = 0;
+  const width = String(count - 1).length;
+  const fileName = (index: string | number) => `file-${String(index).padStart(width, "0")}`;
   const entries = new Proxy([], {
     get(_target, key) {
       if (key === "length") return count;
@@ -22,7 +24,8 @@ if (process.argv.includes("--logical-visible")) {
         `Unexpected array access: ${String(key)}`,
       );
       reads++;
-      return { name: `file-${key}`, path: `file-${key}`, kind: "file", size: 0, modifiedAt: "" };
+      const name = fileName(key);
+      return { name, path: name, kind: "file", size: 0, modifiedAt: "" };
     },
   }) as ExplorerDirectory["entries"];
   const started = performance.now();
@@ -45,10 +48,30 @@ if (process.argv.includes("--logical-visible")) {
   const constructionMs = performance.now() - started;
   assert.equal(reads, 0);
   assert.equal(rows.length, count);
-  assert.equal(rows.at(0).entry.path, "file-0");
-  assert.equal(rows.at(count - 1).entry.path, `file-${count - 1}`);
+  assert.equal(rows.at(0).entry.path, fileName(0));
+  assert.equal(rows.at(count - 1).entry.path, fileName(count - 1));
   assert.equal(reads, 2);
-  console.log(JSON.stringify({ count, constructionMs, reads }));
+  reads = 0;
+  const lookupStarted = performance.now();
+  assert.equal(rows.indexOfPath(fileName(count - 1)), count - 1);
+  const lookupMs = performance.now() - lookupStarted;
+  assert(reads <= 60);
+  const lookupReads = reads;
+  reads = 0;
+  assert(
+    await revealExplorerEntry({
+      entryPath: fileName(count - 1),
+      requestDirectoryListing: async () => ({
+        path: ".",
+        entries,
+        sort: { by: "name", locale: new Intl.Collator().resolvedOptions().locale },
+      }),
+      expandPaths: (paths) => assert.deepEqual(paths, ["."]),
+      showHiddenFiles: () => {},
+    }),
+  );
+  assert(reads <= 60);
+  console.log(JSON.stringify({ count, constructionMs, lookupMs, lookupReads, revealReads: reads }));
   process.exit(0);
 }
 if (process.argv.includes("--reveal-cached")) {
@@ -188,6 +211,7 @@ if (process.argv.includes("--reveal")) {
 type BuildRows = (input: Parameters<typeof indexExplorerTree>[0]) => {
   length: number;
   at(index: number): ExplorerTreeRow | undefined;
+  indexOfPath?(path: string): number;
 };
 const serverVisible = process.argv.includes("--server-visible");
 const serverSorted = serverVisible || process.argv.includes("--server-sorted");
@@ -214,16 +238,18 @@ const variants: [string, BuildRows][] = baselineModule
   : [["candidate", indexExplorerTree]];
 
 const baselineOnly = process.argv.includes("--baseline-only");
+const measureLookup = process.argv.includes("--lookup");
 assert(!baselineOnly || previous, "Set PASEO_BENCH_FILE_EXPLORER_BASELINE for --baseline-only");
 for (const [variant, flatten] of variants) {
   if (baselineOnly && variant !== "baseline") continue;
   let reference: ExplorerTreeRow | undefined;
+  const lookupSamples: number[] = [];
   const samples = Array.from({ length: 7 }, (_, index) => {
     const expanded = index % 2 === 1;
     const started = performance.now();
     const rows = flatten({
       directories:
-        variant === "candidate"
+        variant === "candidate" || (measureLookup && serverVisible)
           ? visibleDirectories
           : serverVisible
             ? sortedDirectories
@@ -238,6 +264,14 @@ for (const [variant, flatten] of variants) {
     if (expanded) assert.equal(rows.at(1)?.entry.path, "src/child");
     if (variant === "candidate" && reference) assert.equal(rows.at(0), reference);
     reference = rows.at(0);
+    if (measureLookup && rows.indexOfPath) {
+      const target = rows.at(rows.length - 1)?.entry.path;
+      assert(target);
+      const lookupStarted = performance.now();
+      const position = rows.indexOfPath(target);
+      lookupSamples.push(performance.now() - lookupStarted);
+      assert.equal(position, rows.length - 1);
+    }
     return ms;
   });
   const sorted = samples.slice(1).sort((left, right) => left - right);
@@ -249,6 +283,7 @@ for (const [variant, flatten] of variants) {
       serverSorted,
       firstMs: samples[0],
       medianMs: (sorted[2]! + sorted[3]!) / 2,
+      lookupMedianMs: lookupSamples.sort((left, right) => left - right)[3],
       maxRssKiB: process.resourceUsage().maxRSS,
     }),
   );

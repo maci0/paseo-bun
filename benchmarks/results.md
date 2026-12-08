@@ -6217,3 +6217,22 @@ PASEO_BENCH_FILE_EXPLORER_BASELINE=/absolute/path/to/baseline.ts \\
   bun benchmarks/file-explorer-expansion.ts 4000000 name --server-visible
 bun benchmarks/file-explorer-expansion.ts 100000000 --logical-visible
 ```
+
+## Finding files in name-ordered Explorer listings
+
+A reveal uses binary search to find the exact path in name-ordered directory
+and file runs. The indexed tree uses that position to find the visible row
+range. It checks the exact path when names collate equally. Older layouts and
+paths whose names do not match the sort key can fall back to the linear scan.
+
+With four million generated name-ordered files, a paired Bun fixture found the
+last visible file in a median of 3.99 µs, down from 161.02 ms. A separate
+100-million-row logical fixture read 55 entries to find the last visible row
+and 55 entries to confirm the same file during reveal. These measurements
+exclude directory fetches, rendering, and scrolling.
+
+```sh
+PASEO_BENCH_FILE_EXPLORER_BASELINE=/absolute/path/to/baseline.ts \\
+  bun benchmarks/file-explorer-expansion.ts 4000000 name --server-visible --lookup
+bun benchmarks/file-explorer-expansion.ts 100000000 --logical-visible
+```
