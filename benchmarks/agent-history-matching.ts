@@ -10,6 +10,9 @@ assert(Number.isSafeInteger(count) && count > 0);
 const baseline = process.argv.find((arg) => arg.startsWith("--baseline="))?.slice(11);
 const queryFlag = process.argv.find((arg) => arg.startsWith("--query="))?.slice(8);
 const distinct = process.argv.includes("--distinct");
+const clustered = process.argv.includes("--clustered");
+const uniqueTitles = process.argv.includes("--unique-titles");
+const singleSample = process.argv.includes("--single-sample");
 const stress = process.argv.includes("--stress");
 const runs = Number(process.argv.find((arg) => arg.startsWith("--runs="))?.slice(7) ?? 6);
 assert(Number.isSafeInteger(runs) && runs >= 2);
@@ -27,7 +30,14 @@ const candidates = distinct
       const entry = templates[index % templates.length]!;
       return { agent: entry.agent, project: { ...entry.project } };
     })
-  : templates;
+  : uniqueTitles
+    ? Array.from({ length: count }, (_, index) => ({
+        agent: { title: templates[0]!.agent.title + " " + index },
+        project: templates[0]!.project,
+      }))
+    : clustered
+      ? templates.flatMap((entry) => Array.from({ length: 8 }, () => ({ ...entry })))
+      : templates;
 const previousPrepare = baseline
   ? ((await import(baseline)).prepareAgentHistoryQuery as typeof prepareAgentHistoryQuery)
   : undefined;
@@ -53,6 +63,12 @@ for (const query of queryFlag ? [queryFlag] : ["stripe bulling", "missing result
   }
   const beforeMs: number[] = [];
   const afterMs: number[] = [];
+  if (singleSample) {
+    const oldMs = measure(before, expected);
+    const newMs = measure(after, expected);
+    console.log(JSON.stringify({ query, count, beforeMs: oldMs, afterMs: newMs }));
+    continue;
+  }
   for (let run = 0; run < runs; run++) {
     const oldMs = measure(before, expected);
     const newMs = measure(after, expected);

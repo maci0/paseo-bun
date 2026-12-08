@@ -3282,3 +3282,24 @@ for the typo-tolerant fixture. The comparison checked each fixture's spans
 and the aggregate span count. It measures computation before DOM rendering.
 
 Run `bun benchmarks/search-highlights.ts 100000000 /absolute/path/to/baseline/highlighted-text-segments.ts --mixed --single-sample`.
+
+### Repeated titles in History search
+
+Archived search can reuse the last title match when the same placement
+leaves the same query tokens to check. The cache holds one title per prepared
+matcher. First-time placement checks also avoid constructing a temporary field
+array for each record.
+
+On Linux x64, the predicate took 25.99 s before and 4.00 s after for 100 million
+checks in synthetic groups of eight identical titles per placement. A
+one-million-record control with unique titles in the same placement took
+96.5 ms before and 54.1 ms after, the median of five runs with a query that
+required a title match. Both variants returned the same results. The
+100-million-check pair ran under a 512 MiB cap with swap disabled.
+
+A separate 500,000-record sparse SQLite search took 1.11 s and had a 15.8 ms
+first heartbeat under a 1 GiB cap. That run measured the current catalog
+search without a paired baseline. Search still scans candidate batches and
+its end-to-end cost grows with the number of candidates.
+
+Run `bun benchmarks/agent-history-matching.ts 100000000 --baseline=/absolute/path/to/baseline/agent-history-search.ts --clustered --single-sample --query='stripe bulling'`.

@@ -494,6 +494,12 @@ misses. At 100 million fields, add `--single-sample` for a warmed pair of runs.
 Run `bun benchmarks/agent-history-matching.ts 100000` to compare History
 metadata matching with query preparation per row and per request.
 
+Use `--clustered` for groups of eight records sharing a title and placement,
+or `--unique-titles` for distinct titles in one placement. To compare against
+a baseline, pass `--baseline=/absolute/path/to/baseline/agent-history-search.ts`
+and point that copy's matcher import at the same compiled protocol module.
+Use `--single-sample` for a paired large run.
+
 Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/project-equivalence.ts 100000`
 to time selection among equivalent projects. Pass the prior
 `host-project-model.ts` as the second argument to compare the selected
