@@ -7081,3 +7081,18 @@ in-memory profiles. Mean scope selection went from 4.7445 to 0.0257 ms
 Measurements exclude registry writes and index construction. The
 `100000000 --logical` run verified exactly five index reads using a
 generated lookup fixture without allocating the full registry.
+
+## Reducing cold project page allocations
+
+Run `bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page --single-project`.
+The revised path compacts the SQLite projection in place while collecting
+workspace IDs and reuses repeated creation timestamps. This fixture uses
+the same creation timestamp for all one million rows. Each run projected
+all rows, hydrated 200 full records, and preserved the same history count.
+
+Process RSS at the end of the request was 484.7 MiB in the baseline and
+352.5–427.3 MiB in two revised runs. Unit peak was 1 GiB in all runs. Full
+request time was 1,714.72 ms before and 1,344.82–1,941.38 ms after. The
+longest callback gap was 297.60 ms before and 278.04–365.65 ms after.
+These samples establish an ending RSS reduction in this fixture. Latency
+varied with the SQLite read, and the page still scans every candidate.
