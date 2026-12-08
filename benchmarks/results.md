@@ -6817,3 +6817,31 @@ peaked at 1.8 GiB, including initial fixture generation and storage.
 
 The first lookup still decodes one group synchronously. The browser reads
 the full set of paths only for snapshots without the hashed group index.
+
+## Reading one saved path entry from its group
+
+Use the `--baseline-sources` procedure from the responsiveness benchmark
+with `ae5149913` as the baseline fork commit and run both variants at ten
+million workspaces. The fixture measures a first lookup through IndexedDB
+and the first edit through transaction commit, then reloads to check the
+edit and unrelated workspaces.
+
+In one Chromium run per variant, the lookup fell from 16.60 ms to 1.90 ms
+(8.74×) and the edit fell from 32.50 ms to 5.00 ms (6.50×). The app still
+reads and writes the encoded group. Existing entries only decode and replace
+the selected workspace's JSON array. New entries still build the affected
+group.
+
+## Disk-backed Chromium fixture with 100 million panel entries
+
+Run `bun benchmarks/panel-browser-storage-scale.ts 100000000`. The fixture
+generates 100 million unique workspace keys in bounded buffers, streams 256
+groups to a persistent Chromium context, and commits each group to IndexedDB.
+Each entry has one saved path. It reopens the catalog, looks up the last
+workspace, edits its paths, and reloads again to verify the edit and two
+unrelated entries.
+
+One run recorded 2.10 ms to open the catalog, 6.30 ms for the first lookup,
+and 24.00 ms through the first edit commit. The entire isolated run took
+2 minutes 9 seconds including fixture generation, storage, and cleanup.
+It peaked at 2.9 GiB under a 3,000 MiB memory cap.
