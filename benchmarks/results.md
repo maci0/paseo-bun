@@ -6977,3 +6977,12 @@ same ten-million-candidate fixture, median preparation fell from 764.67 to
 604.89 ms (1.26×) and full iteration from 1,007.76 to 793.12 ms (1.27×).
 Peak unit memory was 1.9 GiB for both versions. The fixture's shared priority
 and narrow timestamp range leave some digits invariant.
+
+## Ranking workspace switcher backfill
+
+Run `bun benchmarks/workspace-switcher-candidates.ts 1000000`. The fixture
+supplies a million in-memory candidates without visit history and compares
+the first five entries against the full-sort path. The mean of two
+alternating samples per variant fell from 1,151.24 to 383.02 ms (3.01×).
+The samples cover indexing and ranking. Live project assembly, rendering,
+and browser input latency are outside the measurement.
