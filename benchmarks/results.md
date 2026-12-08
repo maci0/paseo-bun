@@ -5925,3 +5925,8 @@ checks the canonical path of every entry.
 
 Both variants returned all 100,000 files. These are single paired runs
 with the candidate reading second on the same open filesystem cache.
+
+The candidate also listed one million actual files under a 1,200 MiB
+unit cap with swap disabled. Listing took 10.53 s with a longest
+callback gap of 430.84 ms and 502.53 MiB process RSS after the list.
+This was a candidate-only run and excludes fixture creation and removal.
