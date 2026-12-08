@@ -195,6 +195,28 @@ try {
           rssBytes: process.memoryUsage.rss(),
         }),
       );
+      if (process.argv.includes("--second-page")) {
+        const cursor = result.pageInfo.nextCursor;
+        assert(cursor);
+        const started = performance.now();
+        const second = await directory.listFetchEntries({
+          type: "fetch_workspaces_request",
+          requestId: "project-page-2",
+          filter: { projectId },
+          page: { limit: 200, cursor },
+        });
+        const elapsedMs = performance.now() - started;
+        assert.equal(second.entries.length, Math.min(200, Math.ceil(count / activeStride) - 200));
+        assert(result.entries.at(-1)!.id.localeCompare(second.entries[0]!.id) < 0);
+        console.log(
+          JSON.stringify({
+            action: "project-page-2",
+            count,
+            elapsedMs,
+            rssBytes: process.memoryUsage.rss(),
+          }),
+        );
+      }
     } else {
       const started = performance.now();
       const listed = hydrate

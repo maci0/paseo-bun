@@ -812,6 +812,8 @@ and measure paging when the project filter is broad.
 
 ```sh
 bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page --single-project
+bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page --single-project --second-page
+bun benchmarks/workspace-rank-latency.ts 10000000
 ```
 
 ### Recent directory sync cursor reads

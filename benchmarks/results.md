@@ -5500,3 +5500,30 @@ scope, and the pager still processes the matching workspace records.
 ```sh
 bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page --single-project
 ```
+
+### Cooperative ranking for workspace cursor pages
+
+Large single-key workspace pages use the bounded pager to apply the
+cursor and rank the next page in one pass. The ranker yields between
+batches of 8,192 candidates, and keeps one extra result to compute
+`hasMore`.
+
+The isolated fixture ranks 200 results on the second page with every
+activity timestamp tied. It checks that both paths return the same
+rows. Service delay measures when a callback queued alongside ranking
+first runs. Each timing is the median of seven runs.
+
+| Candidates | Previous ranking | Cooperative ranking | Previous service delay | Cooperative service delay |
+| ---: | ---: | ---: | ---: | ---: |
+| 1,000,000 | 23.58 ms | 14.25 ms | 23.59 ms | 0.167 ms |
+| 10,000,000 | 549.34 ms | 267.20 ms | 584.22 ms | 0.376 ms |
+
+This isolates cursor selection and ranking. In the full dense fixture,
+a project with one million active SQLite rows still took 2.98 s for
+the first page and 3.34 s for the second. The SQL read and preview
+construction still process the matching workspace records.
+
+```sh
+bun benchmarks/workspace-rank-latency.ts 10000000
+bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page --single-project --second-page
+```
