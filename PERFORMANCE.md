@@ -1,7 +1,7 @@
 # Paseo Bun performance improvements
 
 This table indexes the performance work recorded in [the benchmark results](benchmarks/results.md)
-through 0.20.2-bun.71. Each row uses the baseline and workload in its source
+through 0.20.2-bun.72. Each row uses the baseline and workload in its source
 section. Browser, storage, and synthetic measurements cover different scopes.
 “Baseline only” marks a diagnostic checkpoint and “No paired timing” marks a
 measurement without a comparable before sample. Successful scale checks,
@@ -144,6 +144,9 @@ explicitly and include regressions alongside improvements.
 | Expand one folder among one million logical siblings · Bun entry reads | 1,000,001 | 22 | ~45,455× fewer | [Benchmark](benchmarks/results.md#expanding-a-folder-among-millions-of-sibling-folders) | [#12541](https://github.com/getpaseo/paseo/pull/12541) |
 | Expand one folder among one million logical siblings · Upstream warm row index | 248.33 ms | 1.99 ms | 124.62× | [Benchmark](benchmarks/results.md#expanding-a-folder-among-millions-of-sibling-folders) | [#12541](https://github.com/getpaseo/paseo/pull/12541) |
 | Expand one folder among 100 million logical siblings | No paired timing | 28 reads | — | [Benchmark](benchmarks/results.md#expanding-a-folder-among-millions-of-sibling-folders) | [#12541](https://github.com/getpaseo/paseo/pull/12541) |
+| Restore a saved folder among one million logical siblings · Bun entry reads | 1,000,000 | 22 | ~45,455× fewer | [Benchmark](benchmarks/results.md#restoring-a-saved-folder-in-a-large-explorer-listing) | — |
+| Restore a saved folder among one million logical siblings · Bun lookup | 85.08 ms | 0.50 ms | 169.24× | [Benchmark](benchmarks/results.md#restoring-a-saved-folder-in-a-large-explorer-listing) | — |
+| Restore a saved folder among 100 million logical siblings · Bun entry reads | — | 28 | — | [Benchmark](benchmarks/results.md#restoring-a-saved-folder-in-a-large-explorer-listing) | — |
 | Reveal a file past one million unrelated size-sorted rows · Bun unrelated reads | 1,000,000 | 0 | Scan removed | [Benchmark](benchmarks/results.md#revealing-a-file-without-scanning-unrelated-explorer-folders) | [#12541](https://github.com/getpaseo/paseo/pull/12541) |
 | Reveal a file past one million unrelated size-sorted rows · Upstream lookup | 14.38 ms | 0.25 ms | 57.01× | [Benchmark](benchmarks/results.md#revealing-a-file-without-scanning-unrelated-explorer-folders) | [#12541](https://github.com/getpaseo/paseo/pull/12541) |
 | Reveal a file past 100 million unrelated logical rows · Bun | — | 0 unrelated reads | — | [Benchmark](benchmarks/results.md#revealing-a-file-without-scanning-unrelated-explorer-folders) | [#12541](https://github.com/getpaseo/paseo/pull/12541) |

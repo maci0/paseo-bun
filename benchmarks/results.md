@@ -6570,3 +6570,24 @@ opening its workspace. These samples do not establish a browser speedup.
 PASEO_BENCH_EXPLORER_REFRESH_BASELINE=/absolute/path/to/baseline.ts \
   bun benchmarks/explorer-refresh-cache.ts 1000000 --unchanged-listing
 ```
+
+## Restoring a saved folder in a large Explorer listing
+
+A loaded directory whose daemon metadata confirms the local name order can
+find a small set of saved folder paths by binary search during restore.
+Matches are processed in listing order, and the usual hidden-file and
+depth rules still apply. A missing or legacy name key uses the existing scan.
+
+Restoring the last saved folder among one million generated siblings
+read 22 entries instead of one million. The paired Bun sample fell from
+85.08 ms to 0.50 ms. A 100-million-sibling logical fixture read 28
+entries. Both fixtures checked which folder was requested and stubbed
+its listing. The measurements cover selection of saved folders from
+already loaded rows, including the stubbed request, and exclude disk,
+transfer, and rendering.
+
+```sh
+PASEO_BENCH_FILE_EXPLORER_BASELINE=/absolute/path/to/baseline.ts \
+  bun benchmarks/file-explorer-expansion.ts 1000000 --restore --last-name-ordered
+bun benchmarks/file-explorer-expansion.ts 100000000 --restore --last-name-ordered
+```

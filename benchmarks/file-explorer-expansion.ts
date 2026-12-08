@@ -230,6 +230,38 @@ if (process.argv.includes("--restore")) {
         ["candidate", restoreExpandedDirectories],
       ]
     : [["candidate", restoreExpandedDirectories]];
+  if (process.argv.includes("--last-name-ordered")) {
+    const width = String(count - 1).length;
+    const nameAt = (index: number) => `folder-${String(index).padStart(width, "0")}`;
+    const target = nameAt(count - 1);
+    const expected = [".", target];
+    const sort = { by: "name", locale: new Intl.Collator().resolvedOptions().locale } as const;
+    for (const [variant, restore] of variants) {
+      let reads = 0;
+      const entries = new Proxy([], {
+        get(array, key, receiver) {
+          if (key === "length") return count;
+          if (typeof key !== "string" || !/^\d+$/.test(key))
+            return Reflect.get(array, key, receiver);
+          reads++;
+          const name = nameAt(Number(key));
+          return { name, path: name, kind: "directory", size: 0, modifiedAt: "" };
+        },
+      }) as Entries;
+      const started = performance.now();
+      const result = await restore({
+        rootDirectory: { path: ".", entries, sort },
+        persistedExpandedPaths: new Set(expected),
+        showHiddenFiles: true,
+        requestDirectoryListing: async (path) => ({ path, entries: [] }),
+      });
+      const elapsedMs = performance.now() - started;
+      assert.deepEqual(result, expected);
+      if (variant === "candidate") assert(reads < 40);
+      console.log(JSON.stringify({ variant, count, reads, elapsedMs }));
+    }
+    process.exit(0);
+  }
   const file = { name: "file", path: "file", kind: "file", size: 0, modifiedAt: "" } as const;
   const folder = { ...file, name: "src", path: "src", kind: "directory" } as const;
   for (const [variant, restore] of variants) {
