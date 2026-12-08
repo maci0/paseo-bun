@@ -5733,3 +5733,19 @@ reduced the largest callback gaps from 694.06 to 268.23 ms on the first
 page and from 343.17 to 192.04 ms on the second. Full page times were
 1,536.75 and 1,400.50 ms respectively. These single-run peak comparisons
 include scheduler and garbage collector variance.
+
+### Idle workspace status history
+
+A Bun microbenchmark isolated status history for one million idle workspaces
+and 200 selected previews. It ran three times per strategy and verified
+the history size and every selected timestamp. The idle path updates the
+history directly and uses full preview updates only for the selected rows.
+
+| Stage | General loop median | Idle loop median | Improvement |
+| --- | ---: | ---: | ---: |
+| Initialize history | 248.70 ms | 183.89 ms | 1.35× |
+| Revisit existing history | 119.13 ms | 74.76 ms | 1.59× |
+
+The synthetic timings isolate the history loop. A concurrent full SQLite
+run showed substantial registry I/O variance, so these results do not
+establish a full-request speedup.

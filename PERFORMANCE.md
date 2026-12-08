@@ -285,6 +285,8 @@ explicitly and include regressions alongside improvements.
 | Fetch the first 200 workspaces in a hydrated million-workspace project | 2,701.28 ms | 1,830.48 ms · adaptive registry | 1.48× | [Benchmark](benchmarks/results.md#hydrated-workspace-reads-for-dense-projects) | — |
 | Rank before building activity previews in a hydrated million-workspace project | 1,943.53 ms · first page | 703.90 ms · first page | 2.76× | [Benchmark](benchmarks/results.md#rank-activity-pages-before-building-workspace-previews) | — |
 | Retained heap growth after the first page in a hydrated million-workspace project without active agents or terminals | 145.09 MiB | 114.47 MiB | 1.27× memory | [Benchmark](benchmarks/results.md#compact-history-for-inactive-workspace-status) | — |
+| Initialize status history for one million idle workspaces · Synthetic median | 248.70 ms | 183.89 ms · next revision | 1.35× | [Benchmark](benchmarks/results.md#idle-workspace-status-history) | — |
+| Revisit status history for one million idle workspaces · Synthetic median | 119.13 ms | 74.76 ms · next revision | 1.59× | [Benchmark](benchmarks/results.md#idle-workspace-status-history) | — |
 | First activity page in a cold SQLite project with one million active workspaces | 2,546.70 ms | 1,509.69 ms | 1.69× | [Benchmark](benchmarks/results.md#projecting-cold-workspace-activity-pages) | — |
 | Full workspace records read for that page | 1,000,000 | 200 | 5,000× fewer | [Benchmark](benchmarks/results.md#projecting-cold-workspace-activity-pages) | — |
 | Service a queued callback during the first cold page of a million-workspace project | 1,005.96 ms | 7.14 ms | 140.90× | [Benchmark](benchmarks/results.md#event-loop-delay-during-cold-workspace-pages) | — |
