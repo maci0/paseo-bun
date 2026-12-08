@@ -3516,3 +3516,22 @@ cd paseo/packages/app
 PASEO_BENCH_DIFF_PUSH=1 node --expose-gc ../../node_modules/vitest/vitest.mjs \
   run src/data/push-router.test.ts -t 'updates retained diff scopes' --maxWorkers=1
 ```
+
+## Batching SQLite agent catalog snapshot imports
+
+Legacy catalog import now sends up to 256 records per SQLite statement and
+flushes when the accumulated bindings reach 1 Mi UTF-16 code units. It still
+uses one transaction, so an interrupted import rolls back completed batches
+and leaves the import marker unset. A single oversized record is accepted.
+Repeated IDs retain their last input value.
+
+In the capped one-million-record fixture, the final batched implementation
+seeded and closed the database in 12.32 s, down from 17.01 s in the preceding
+single-row run. Initial trials also favored batching, with wall time varying
+between runs. Both final runs reopened the catalog, verified the record count,
+read 32 active workspace entries, and completed a sparse request spanning
+one million workspace IDs.
+
+```sh
+bun benchmarks/agent-catalog.ts 1000000 --mostly-archived --sparse-workspace-request
+```
