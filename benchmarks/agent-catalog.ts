@@ -63,6 +63,7 @@ const sparseWorkspaceCount = sparseWorkspaceArg
   : 0;
 const sparseSecondMatch = process.argv.includes("--sparse-second-match");
 const sparsePromptRequest = process.argv.includes("--sparse-prompt-request");
+const loadedSparseWorkspaces = process.argv.includes("--loaded-sparse-workspaces");
 if (
   sparseWorkspaceArg &&
   (!Number.isSafeInteger(sparseWorkspaceCount) || sparseWorkspaceCount < 1)
@@ -377,6 +378,7 @@ async function reopen(directory: string) {
         if (!record) throw new Error("Missing record for the second matching workspace");
         catalog.upsert({ ...record, id: "sparse-second-agent", workspaceId: secondWorkspace });
       }
+      if (loadedSparseWorkspaces) await storage.listAll();
       const samples: number[] = [];
       for (let sample = 0; sample < 5; sample++) {
         const lookupStarted = performance.now();
@@ -440,6 +442,7 @@ async function reopen(directory: string) {
         executionLookupWallMs,
         sparseWorkspaceCount: sparseWorkspaceCount || undefined,
         sparseSecondMatch: sparseSecondMatch || undefined,
+        loadedSparseWorkspaces: loadedSparseWorkspaces || undefined,
         sparseWorkspaceLookupWallMs,
         sparsePromptLookupWallMs,
       }),
@@ -475,6 +478,7 @@ if (process.argv[3] === "--reopen" && process.argv[4]) {
         ...(sparseWorkspaceArg ? [sparseWorkspaceArg] : []),
         ...(sparseSecondMatch ? ["--sparse-second-match"] : []),
         ...(sparsePromptRequest ? ["--sparse-prompt-request"] : []),
+        ...(loadedSparseWorkspaces ? ["--loaded-sparse-workspaces"] : []),
         ...(historyMigration ? ["--history-migration"] : []),
         ...(scanHistoryTies ? ["--scan-history-ties"] : []),
         ...(historyTies ? ["--history-ties"] : []),

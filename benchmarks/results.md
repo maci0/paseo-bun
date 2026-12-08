@@ -3604,3 +3604,23 @@ set and catalog fixture.
 bun benchmarks/agent-catalog.ts 100000 --mostly-archived \
   --sparse-workspace-request=10000000 --sparse-prompt-request
 ```
+
+## Sparse requests against loaded workspace indexes
+
+The loaded agent store checks its smaller workspace index for wide Set
+requests. If zero or one indexed workspace matches, it can return results
+without walking the request. Multiple matches still follow request order.
+
+The benchmark loaded 100,000 records before measuring either lookup. Five
+samples per run used one matching workspace with 32 active conversations.
+Request creation and catalog loading are outside the lookup timer.
+
+| Requested workspace IDs | Conversation lookup before | After | Prompt lookup before | After |
+| ---: | ---: | ---: | ---: | ---: |
+| 1,000,000 | 11.95 ms | 0.0088 ms | 3.97 ms | 0.0036 ms |
+| 10,000,000 | 105.68 ms | 0.0091 ms | 37.20 ms | 0.0040 ms |
+
+```sh
+bun benchmarks/agent-catalog.ts 100000 --mostly-archived \
+  --sparse-workspace-request=10000000 --sparse-prompt-request --loaded-sparse-workspaces
+```
