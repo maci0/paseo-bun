@@ -740,3 +740,10 @@ bun benchmarks/workspace-label-assignment-noop.ts \
 For the compact-journal comparison, use fork source `2f4953c2c` as the
 baseline and run the toggle workload with either 10,000 or 100,000 labels.
 The output includes the serialized size of the final committed marker.
+
+### Unchanged client label catalog catch-up
+
+Run `bun benchmarks/workspace-label-replica-catchup.ts /absolute/path/to/baseline/host-replica.ts`
+with the pre-change replica from a checkout with dependencies. The default
+fixture applies 500 empty responses to a 100,000-label catalog per sample.
+Pass the label, response and sample counts to change the workload.

@@ -5164,3 +5164,18 @@ workspace update. The 100,000-label cold index lookup took 63.60 ms before
 and 59.02 ms after. The combined unit peaked at 427.5 MiB under a 512 MiB cap.
 The targeted suite covers recovery from older markers and restart recovery
 of a compact prepared marker without a catalog write.
+
+### Unchanged client label catalog catch-up
+
+The host replica now reuses its label array until a response changes the
+catalog. Reading its cursor does not read the catalog. The workspace-label
+store suppresses publications when the catalog reference, host status and
+error are unchanged. A status or error change still publishes.
+
+The Bun fixture hydrates 100,000 generated definitions and applies 500
+empty catch-up responses per sample. The previous controller path copied
+the catalog when reading the cursor and when publishing, for 100 million
+copied label references per sample. The candidate made neither copy.
+Five alternating samples gave 880.55 ms baseline median and 0.07472 ms
+candidate median. The combined unit peaked at 193.7 MiB. Fixture hydration,
+the store's React subscribers, and network traffic are outside the timer.
