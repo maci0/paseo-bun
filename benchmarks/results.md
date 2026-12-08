@@ -5828,3 +5828,16 @@ ID index when there is no ancestry to resolve.
 The mean preparation time improved 5.29×. The branch that needs an
 ancestry index still builds it without allocating an intermediate
 array of ID and agent pairs. The workload measures preparation only.
+
+### Selecting the newest workspace status timestamp
+
+`bun benchmarks/workspace-status-timestamps.ts 1000000` exercises the
+production timestamp selector with one million permuted agent timestamps
+and one newer terminal timestamp. Set `PASEO_BENCH_TIMESTAMP_BASELINE` to
+a baseline workspace directory module to compare both implementations.
+
+The old path filtered, combined, and sorted the candidates in
+160.99–176.09 ms. The one-pass selector took 8.93–12.08 ms, a 16.04×
+improvement by mean. Both returned the same terminal timestamp.
+Process RSS after selection was 252.26–252.75 MiB before and
+178.58–178.79 MiB after. These results isolate timestamp selection.
