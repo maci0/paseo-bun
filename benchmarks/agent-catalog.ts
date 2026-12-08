@@ -59,6 +59,7 @@ if (denseArchivedSearch && (!archivedSearch || archivedPage || archivedPlacement
 }
 const searchBaseline = process.argv.includes("--search-baseline");
 const scanUntitled = process.argv.includes("--scan-untitled");
+const abortArchivedSearch = process.argv.includes("--abort-archived-search");
 const archivedListing = process.argv.includes("--archived-listing");
 const importList = process.argv.includes("--import-list");
 const mixedImportProviders = process.argv.includes("--mixed-import-providers");
@@ -141,6 +142,8 @@ async function reopen(directory: string) {
     if (archivedSearch || archivedPage) {
       let indexedRows = 0;
       let unrankedRows = 0;
+      const cancellation = abortArchivedSearch ? new AbortController() : undefined;
+      let abortAt = 0;
       const readBatch = catalog.readHistoryBatch.bind(catalog);
       catalog.readHistoryBatch = (...args) => {
         const rows = readBatch(...args);
@@ -151,6 +154,12 @@ async function reopen(directory: string) {
         const read = catalog[method].bind(catalog);
         catalog[method] = (...args) => {
           const rows = read(...args);
+          if (cancellation && rows.length > 0 && unrankedRows === 0) {
+            setImmediate(() => {
+              abortAt = performance.now();
+              cancellation.abort();
+            });
+          }
           unrankedRows += rows.length;
           return rows;
         };
@@ -192,6 +201,7 @@ async function reopen(directory: string) {
         limit: 200,
         pager,
         sort,
+        signal: cancellation?.signal,
       };
       const indexedSearch =
         options.search && !scanUntitled
@@ -212,15 +222,31 @@ async function reopen(directory: string) {
             })
           : await collectAgentDirectorySearchPage({ ...options, candidates });
       } else {
-        result = await collectAgentDirectoryBatches({
-          ...options,
-          batches: (await agents.archivedCandidateBatches(
-            filter,
-            historyIndex ? {} : undefined,
-            indexedSearch,
-          ))!,
-        });
+        try {
+          result = await collectAgentDirectoryBatches({
+            ...options,
+            batches: (await agents.archivedCandidateBatches(
+              filter,
+              historyIndex ? {} : undefined,
+              indexedSearch,
+              cancellation?.signal,
+            ))!,
+          });
+        } catch (error) {
+          if (!cancellation?.signal.aborted || error !== cancellation.signal.reason) throw error;
+          console.log(
+            JSON.stringify({
+              count,
+              cancelled: true,
+              rowsRead: indexedRows + unrankedRows,
+              beforeAbortMs: abortAt - started,
+              afterAbortMs: performance.now() - abortAt,
+            }),
+          );
+          return;
+        }
       }
+      if (cancellation) throw new Error("Expected archive search to stop after cancellation");
       const searchWallMs = performance.now() - started;
       const firstPageRowsRead = indexedRows + unrankedRows;
       if (
@@ -538,6 +564,7 @@ if (process.argv[3] === "--reopen" && process.argv[4]) {
         ...(denseArchivedSearch ? ["--dense-archived-search"] : []),
         ...(searchBaseline ? ["--search-baseline"] : []),
         ...(scanUntitled ? ["--scan-untitled"] : []),
+        ...(abortArchivedSearch ? ["--abort-archived-search"] : []),
         ...(archivedListing ? ["--archived-listing"] : []),
         ...(importList ? ["--import-list"] : []),
         ...(mixedImportProviders ? ["--mixed-import-providers"] : []),

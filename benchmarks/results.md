@@ -3730,3 +3730,24 @@ pages still read 256 rows each.
 bun benchmarks/agent-catalog.ts 1000000 --mostly-archived --archived-page \
   --decimal-history-ties --decimal-id-index-migration
 ```
+
+## Cancelling superseded History searches
+
+A newer request in the same History view can stop an older request on the
+same connection. The database reader checks for cancellation between batches.
+The app also cancels its wait when the query is replaced. Independent History
+views and separate connections keep their own requests.
+
+The benchmark deliberately used the full archived scan and scheduled
+cancellation after the first fetched batch. Both catalog sizes read exactly
+2,048 records before stopping. These figures exclude catalog seeding.
+
+| Catalog records | Search start to abort | Abort to stop |
+| ---: | ---: | ---: |
+| 1,000,000 | 10.93 ms | 0.047 ms |
+| 10,000,000 | 12.68 ms | 0.047 ms |
+
+```sh
+bun benchmarks/agent-catalog.ts 10000000 --mostly-archived --archived-search \
+  --scan-untitled --abort-archived-search
+```
