@@ -6913,3 +6913,18 @@ run peaked at 39.63 ms. Mean total ranking time fell from 6,772.74 ms to
 4,407.01 ms. The isolated unit peaked at 2.5 GiB, including the fixture
 and verification. These timings exclude workspace enumeration and
 observer registration.
+
+## Yielding during workspace watch reconciliation
+
+Run `bun benchmarks/workspace-observer-reconcile.ts 1000000`. The fixture
+registers one million workspace IDs sharing one checkout through injected
+watch adapters, verifies all IDs are retained, and checks that the checkout
+has one Git subscription.
+
+Across two runs per variant, the longest 10 ms heartbeat gap fell from
+2,260.96 ms to 194.96 ms. Mean reconciliation time rose from 2,157.25 ms
+to 2,361.75 ms. A five-million-ID run with `--batched-only` finished in
+11,220.24 ms, peaked at a 523.34 ms heartbeat gap, and used 2.3 GiB peak
+memory. These timings cover daemon bookkeeping with mock watch adapters.
+Real filesystem registration and large numbers of distinct checkouts
+are outside the measured workload.
