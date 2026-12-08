@@ -3670,3 +3670,22 @@ With ten million records, the pruned search read one candidate and took
 3.90 ms after a 1.34 ms reopen. Catalog import and close took 118.82 s
 under a 2 GiB cgroup limit. The optimized 100-million-record run was
 started separately under the same 1 GiB limit as its baseline.
+
+### Sparse archived search with a workspace-name match
+
+The indexed path can also include sparse placement matches. It combines
+matching positions from the workspace index with titled positions and
+deduplicates them before applying the existing matcher. The general
+paging path still handles dense matches and unbounded workspace inventories.
+
+In a one-million-record catalog with a single matching title and a separate
+untitled record whose workspace name matched, search fell from 3,441.86 ms
+to 4.51 ms. Both paths returned the same two records. Candidate reads fell
+from one million to two.
+
+```sh
+bun benchmarks/agent-catalog.ts 1000000 --mostly-archived --archived-search \
+  --archived-placement-search --scan-untitled
+bun benchmarks/agent-catalog.ts 1000000 --mostly-archived --archived-search \
+  --archived-placement-search
+```

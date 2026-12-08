@@ -43,6 +43,10 @@ const fixtureId = (index: number) =>
   historyTies ? `00000000-0000-4000-8000-${index.toString(16).padStart(12, "0")}` : String(index);
 const archivedPage = process.argv.includes("--archived-page");
 const archivedSearch = process.argv.includes("--archived-search");
+const archivedPlacementSearch = process.argv.includes("--archived-placement-search");
+if (archivedPlacementSearch && (!archivedSearch || count < 2)) {
+  throw new Error("A placement match needs an archived search with at least two records");
+}
 const searchBaseline = process.argv.includes("--search-baseline");
 const scanUntitled = process.argv.includes("--scan-untitled");
 const archivedListing = process.argv.includes("--archived-listing");
@@ -91,7 +95,7 @@ function* fixture(): Iterable<StoredAgentRecord> {
       id: fixtureId(i),
       provider,
       cwd: "/fixture",
-      workspaceId: "0",
+      workspaceId: archivedPlacementSearch && i === count - 1 ? "matching-workspace" : "0",
       createdAt: timestamp,
       updatedAt:
         historyIndex && !historyTies
@@ -133,7 +137,7 @@ async function reopen(directory: string) {
         indexedRows += rows.length;
         return rows;
       };
-      for (const method of ["readBatch", "readTitledBatch"] as const) {
+      for (const method of ["readBatch", "readSparseSearchBatch"] as const) {
         const read = catalog[method].bind(catalog);
         catalog[method] = (...args) => {
           const rows = read(...args);
@@ -169,8 +173,10 @@ async function reopen(directory: string) {
         projectName: "Fixture",
         checkout: { currentBranch: "main" },
       } as ProjectPlacementPayload;
+      const matchingPlacement = { ...placement, workspaceName: "Needle" };
       const options = {
-        getPlacement: () => placement,
+        getPlacement: (id: string | undefined) =>
+          id === "matching-workspace" ? matchingPlacement : placement,
         search: archivedPage ? undefined : "needle",
         filter,
         limit: 200,
@@ -205,11 +211,20 @@ async function reopen(directory: string) {
       const searchWallMs = performance.now() - started;
       const firstPageRowsRead = indexedRows + unrankedRows;
       if (
-        result.length !== (archivedPage ? Math.min(count, options.limit + 1) : 1) ||
+        result.length !==
+          (archivedPage
+            ? Math.min(count, options.limit + 1)
+            : 1 + Number(archivedPlacementSearch)) ||
         result[0]!.agent.id !==
           fixtureId(archivedPage && historyIndex && !historyTies ? count - 1 : 0)
       ) {
         throw new Error("Unexpected archive search results");
+      }
+      if (
+        archivedPlacementSearch &&
+        !result.some(({ agent }) => agent.id === fixtureId(count - 1))
+      ) {
+        throw new Error("Missing archived workspace-name match");
       }
       let deepPageMs: number | undefined;
       let deepPageRowsRead: number | undefined;
@@ -505,6 +520,7 @@ if (process.argv[3] === "--reopen" && process.argv[4]) {
         ...(historyIndex ? ["--history-index"] : []),
         ...(archivedPage ? ["--archived-page"] : []),
         ...(archivedSearch ? ["--archived-search"] : []),
+        ...(archivedPlacementSearch ? ["--archived-placement-search"] : []),
         ...(searchBaseline ? ["--search-baseline"] : []),
         ...(scanUntitled ? ["--scan-untitled"] : []),
         ...(archivedListing ? ["--archived-listing"] : []),
