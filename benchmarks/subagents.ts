@@ -10,9 +10,15 @@ import {
 import { ProviderSubagentStore } from "../paseo/packages/server/src/server/agent/provider-subagents/store.ts";
 
 const activityOnly = process.argv.includes("--activity");
+const runningCount = Number(
+  process.argv.find((arg) => arg.startsWith("--running="))?.slice(10) ?? 12,
+);
+const repeats = Number(process.argv.find((arg) => arg.startsWith("--repeats="))?.slice(10) ?? 1);
+if (![runningCount, repeats].every((value) => Number.isSafeInteger(value) && value > 0))
+  throw new Error("Expected positive running and repeat counts");
 const counts = process.argv
   .slice(2)
-  .filter((arg) => arg !== "--activity")
+  .filter((arg) => !arg.startsWith("--"))
   .map(Number);
 const timestamp = "2026-01-01T00:00:00.000Z";
 for (const count of counts.length ? counts : [100, 1_000, 10_000]) {
@@ -28,7 +34,7 @@ for (const count of counts.length ? counts : [100, 1_000, 10_000]) {
   const agentId = "subagent-benchmark";
   const ids = Array.from({ length: activityOnly ? 0 : count }, (_, index) => String(index));
   const running = new Set(
-    Array.from({ length: Math.min(count, 12) }, (_, index) => String(count - 1 - index)),
+    Array.from({ length: Math.min(count, runningCount) }, (_, index) => String(count - 1 - index)),
   );
   try {
     for (const id of ids) {
@@ -100,7 +106,8 @@ for (const count of counts.length ? counts : [100, 1_000, 10_000]) {
       for (let sample = 0; sample <= 9; sample++) {
         const used = process.cpuUsage();
         const started = performance.now();
-        const complete = await read();
+        let complete = true;
+        for (let iteration = 0; iteration < repeats; iteration++) complete &&= await read();
         const elapsed = performance.now() - started;
         const consumed = process.cpuUsage(used);
         if (!complete) throw new Error(`Incomplete subagent ${kind}`);
@@ -113,6 +120,8 @@ for (const count of counts.length ? counts : [100, 1_000, 10_000]) {
         JSON.stringify({
           count,
           kind,
+          repeats,
+          runningCount: activityOnly ? running.size : undefined,
           wallMs: wall.sort((a, b) => a - b)[4],
           processCpuMs: cpu.sort((a, b) => a - b)[4],
         }),

@@ -7158,3 +7158,13 @@ parent IDs in the baseline and zero in the revised path. At 100 million
 logical parents, the revised path made zero visits and zero store
 requests. Workspace activity supplies parent IDs lazily, so an empty
 running index also avoids building a parent-ID array.
+
+## Seeking one running provider child
+
+Run `bun benchmarks/subagents.ts 1000000 --activity --running=1 --repeats=1000`.
+With one million child descriptors for one parent, a singleton activity
+lookup binds the child ID directly instead of serializing a one-item JSON
+scope. Across nine measured samples per implementation, the median for
+1,000 reads fell from 8.67 to 3.59 ms (2.42×), and median process CPU
+from 14.28 to 6.54 ms. Both variants checked every returned ID. Bulk
+seeding and ingesting provider events are outside the timing.
