@@ -6321,3 +6321,24 @@ to 4,144.25 ms (1.52×). The result was still capped at 30 suggestions.
 bun benchmarks/directory-suggestions.ts 100000 /absolute/path/to/baseline.ts --workspace
 bun benchmarks/directory-suggestions.ts 1000000 /absolute/path/to/baseline.ts
 ```
+
+## Bounding the directory suggestion cache by child count
+
+The cache charges one unit for each listed child and one for the directory
+itself. Its budget is 200,000 units across at most 4,000 directory listings.
+A directory that exceeds the budget is read as needed without retaining its
+listing across requests. Directory metadata still validates cache hits.
+
+In separate Bun processes, one search per directory across 20 directories
+of 25,000 real files each left 36,841,254 bytes of incremental retained heap
+before the change and 14,045,022 bytes after it (2.62× smaller). The harness
+forces garbage collection before and after the searches and checks the first
+match in each directory. Retained heap includes other search allocations.
+A cold directory read still materializes a listing.
+
+The upstream PR branch measured 52,024,464 bytes before and 18,824,928
+bytes after (2.76× smaller) on the same workload.
+
+```sh
+bun benchmarks/directory-suggestion-cache.ts 20 25000 /absolute/path/to/baseline.ts
+```
