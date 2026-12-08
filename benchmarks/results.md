@@ -5859,3 +5859,12 @@ Subsequent rebuilds were 25.30× faster in this synthetic run. The first
 build still filters and sorts the root. The harness verifies the visible
 row count and order at the expanded directory. Rendering is outside
 the timer.
+
+With the same fixture and the `modified` sort, parsing each entry's
+date once brought the initial build from 8,154.64 ms to 957.62 ms
+(8.52×), with directory row reuse enabled on both sides. The test suite
+verifies directories stay first and files with equal instants keep
+their original order, including timestamps with different offsets.
+
+The isolated Chromium file Explorer collapse and filter suites also
+passed all seven tests for the directory row reuse change.
