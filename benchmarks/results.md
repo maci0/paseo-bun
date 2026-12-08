@@ -3457,3 +3457,11 @@ baseline and 166.3 ms in the candidate. Workspace switching, which does not
 use the shared picker selector, also varied between the runs (167.8 ms vs
 117.3 ms median renderer task time). Treat the dialog timings as observations
 from two runs. The paired selector benchmark isolates the cache's effect.
+
+A repeat of the 500-workspace profile with CPU sampling scoped to workspace
+switches captured four switches. Median renderer task time was 198.11 ms,
+including 118.54 ms of script time and 16.76 ms of style recalculation.
+The repeat used the same static build as the earlier run and shows
+run-to-run variation. In a separate source-mapped 200-workspace capture,
+React context propagation was the largest named JavaScript cost across the
+four switch profiles, at 88.73 ms of sampled self time in total.
