@@ -7110,3 +7110,13 @@ in two revised runs. Its longest callback gap fell from 291.77 ms to
 against 1,801.68 ms before. Each page still projected one million rows
 and hydrated 200 records. These are preliminary measurements from one
 baseline run and two revised runs.
+
+## Reusing agent directory workspace scopes
+
+Run `bun benchmarks/agent-directory-workspace-scope.ts 1000000`.
+An existing set passes through to storage without being copied. Across
+two alternating samples, scoped request preparation averaged 18.84 ms
+with an equivalent copy and 0.014 ms when reusing the set. A logical
+100-million-ID set rejects iteration and passed to the storage stub
+untouched. The test measures request preparation with stub storage.
+It excludes loading agent records and projecting payloads.
