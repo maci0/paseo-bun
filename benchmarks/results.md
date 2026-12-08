@@ -5549,3 +5549,32 @@ starting PTYs or building workspace descriptors.
 ```sh
 bun benchmarks/workspace-terminal-scope.ts 1000000
 ```
+
+### Hydrated workspace reads for dense projects
+
+The hydrated SQLite registry probes the project index to choose which
+read path to use. For a dense project it filters the in-memory active
+records in registry order. For a sparse project it reads only the
+matching IDs from SQLite and looks those IDs up in the existing cache.
+Cold registries still read matching persisted records.
+
+| Warm fixture | Previous | Adaptive | Speedup |
+| --- | ---: | ---: | ---: |
+| Select one million active workspaces in the same project | 1,163.94 ms | 133.61 ms | 8.71× |
+| Fetch the first 200 workspaces in the same project | 2,701.28 ms | 1,830.48 ms | 1.48× |
+| Registry read within that first page | 1,081.04 ms | 202.46 ms | 5.34× |
+
+These are single paired runs against real SQLite fixtures. Seeding,
+index creation, and registry hydration are outside the timer. The
+page fixture verifies the page size and uses a lightweight descriptor
+builder. In a separate run, a sparse project with ten matching
+workspaces in a hydrated million-row registry took 0.486 ms.
+
+The ID-only query on its own took 1,355.29 ms in the dense selection
+trial. The adaptive path avoids a SQLite lookup for each matching row
+when too much of the cache would be read that way.
+
+```sh
+bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project --single-project --warm
+bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page --single-project --warm
+```

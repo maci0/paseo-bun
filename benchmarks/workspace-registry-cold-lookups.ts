@@ -241,6 +241,9 @@ try {
       const elapsedMs = performance.now() - started;
       assert.equal(listed.length, Math.ceil(count / activeStride));
       assert.equal(listed[0]?.workspaceId, "workspace-0");
+      assert(
+        listed.every((record, index) => record.workspaceId === `workspace-${index * activeStride}`),
+      );
       console.log(
         JSON.stringify({
           action: "project",
