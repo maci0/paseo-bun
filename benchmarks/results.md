@@ -6301,3 +6301,23 @@ scan budget, with the confidence threshold enabled.
 bun benchmarks/directory-suggestions.ts 100000 /absolute/path/to/baseline.ts --workspace
 bun benchmarks/directory-suggestions.ts 1000000 /absolute/path/to/baseline.ts
 ```
+
+## Keeping only the top file suggestions during a search
+
+A fuzzy tree search retains at most the requested number of ranked matches
+while walking the directory. The scan budget and the order of the returned
+matches stay the same. Directory enumeration and caching still have their
+own memory costs.
+
+Across five alternating before/after pairs using 100,000 real files and the
+workspace scan budget, the median search time fell from 67.57 ms to 58.20 ms
+(1.16×). The upstream branch measured 104.18 ms to 76.14 ms (1.37×) in a
+separate run. The harness verifies the same ordered top 30 for each run.
+
+In the wider one-million-file scan, the Bun median fell from 6,291.98 ms
+to 4,144.25 ms (1.52×). The result was still capped at 30 suggestions.
+
+```sh
+bun benchmarks/directory-suggestions.ts 100000 /absolute/path/to/baseline.ts --workspace
+bun benchmarks/directory-suggestions.ts 1000000 /absolute/path/to/baseline.ts
+```
