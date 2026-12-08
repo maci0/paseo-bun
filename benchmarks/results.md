@@ -3962,3 +3962,18 @@ set to limit repeated scans.
 
 Each result covers ten actions. The 100M run peaked at 1.5 GiB. The baseline
 includes the preceding optimization for layouts without parent relationships.
+
+The `--dense-parents` variant uses nine valid relationships to exercise the
+membership set. Building the set directly from panes removes the full tab-list
+copies. At one million unrelated entries, peak process memory fell from
+191.5 MiB to 32.9 MiB.
+
+| Action | Before, 1M entries | After, 1M entries | After, 100M entries |
+| --- | ---: | ---: | ---: |
+| Close | 406.81 ms | 74.84 ms | 6198.06 ms |
+| Move | 180.53 ms | 31.33 ms | 3104.20 ms |
+| Split | 156.25 ms | 32.50 ms | 3066.55 ms |
+
+Each result covers ten actions. The 100M run peaked at 1.5 GiB. This path
+still scans every tab per action, and this fixture repeats references in the
+unrelated pane, so it does not measure memory for 100M distinct set entries.

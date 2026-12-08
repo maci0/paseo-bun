@@ -11,7 +11,8 @@ import type { WorkspaceTab } from "../paseo/packages/app/src/workspace-tabs/mode
 
 const count = Number(process.argv[2] ?? 1_000_000);
 const iterations = Number(process.argv[3] ?? 10);
-const withParent = process.argv.includes("--parent");
+const denseParents = process.argv.includes("--dense-parents");
+const withParent = denseParents || process.argv.includes("--parent");
 assert(Number.isSafeInteger(count) && count > 0);
 assert(Number.isSafeInteger(iterations) && iterations > 0);
 
@@ -27,9 +28,16 @@ function pane(id: string, tabs: WorkspaceTab[], tabIds: string[]): SplitNode {
 }
 
 const unrelated = agentTab("unrelated");
+const sourceIds = ["active", "neighbor"];
+if (denseParents) {
+  for (let index = 0; index < 8; index++) sourceIds.push(`child-${index}`);
+}
+const parentTabIdByTabId = withParent
+  ? Object.fromEntries(sourceIds.slice(1).map((id) => [id, "target-tab"]))
+  : undefined;
 const layout: WorkspaceLayout = {
   focusedPaneId: "source",
-  ...(withParent ? { parentTabIdByTabId: { neighbor: "target-tab" } } : {}),
+  parentTabIdByTabId,
   root: {
     kind: "group",
     group: {
@@ -37,7 +45,7 @@ const layout: WorkspaceLayout = {
       direction: "horizontal",
       sizes: [33, 33, 34],
       children: [
-        pane("source", [agentTab("active"), agentTab("neighbor")], ["active", "neighbor"]),
+        pane("source", sourceIds.map(agentTab), sourceIds),
         pane("target", [agentTab("target-tab")], ["target-tab"]),
         pane("unrelated", Array(count).fill(unrelated), Array(count).fill(unrelated.tabId)),
       ],
@@ -65,5 +73,5 @@ for (const [name, change] of [
     assert.deepEqual(result.parentTabIdByTabId, layout.parentTabIdByTabId);
     assert.equal(findPaneById(result.root, "unrelated"), findPaneById(layout.root, "unrelated"));
   }
-  console.log(JSON.stringify({ name, count, iterations, withParent, ms: performance.now() - start }));
+  console.log(JSON.stringify({ name, count, iterations, parentLinks: withParent ? sourceIds.length - 1 : 0, ms: performance.now() - start }));
 }
