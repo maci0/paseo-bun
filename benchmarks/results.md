@@ -6731,3 +6731,27 @@ Across eight warm commits per variant, the mean fell from 77.10 ms to
 after across two samples per variant. The first save and restore still
 process the whole catalog. Existing snapshots stay readable on upgrade.
 Older builds cannot read the new large-snapshot marker.
+
+## Restoring panel catalogs directly from IndexedDB fragments
+
+Run `bun benchmarks/panel-browser-storage.ts 1000000 --restore-parts`. Both
+variants commit the same incremental IndexedDB format and reopen it using a
+fresh adapter. The baseline joins the fragments, parses one large snapshot,
+validates the flat catalogs, and builds the runtime lookup tables. The new
+path validates and imports each fragment without building the full string or
+a flat record.
+
+Across two restores per variant, mean Chromium restore time fell from
+1,830.00 ms to 716.90 ms (2.55×) with one million saved workspaces. The fixture
+checks both the edited workspace and an unrelated workspace. Restore still
+reads all fragments and validates every saved path.
+
+A single five-million-workspace run with `--restore-parts-only` restored the
+catalog in 5,984.20 ms. The four warm-commit samples in that run
+averaged 3.23 ms. The isolated benchmark unit peaked at 1.6 GiB.
+
+At ten million workspaces, the same optimized-only run restored the catalog
+in 12,012.80 ms and averaged 3.98 ms across four warm commits. The unit
+peaked at 3.1 GiB. The original fixture hit Chromium's flat-object
+enumeration limit at this size, so the harness now generates bounded batches
+and imports them directly into the bucketed catalog.

@@ -128,13 +128,21 @@ export async function measure(
   }
 }
 
-export async function measureParts(workspaces: number, incremental: boolean) {
+export async function measureParts(
+  workspaces: number,
+  incremental: boolean,
+  readFragments?: boolean,
+) {
   const key = "panel-parts-perf";
-  const expandedPathsByWorkspace: Record<string, string[]> = {};
-  for (let index = 0; index < workspaces; index++) {
-    expandedPathsByWorkspace[`workspace:${index}`] = [".", "src"];
+  function* fixtureRecords() {
+    for (let start = 0; start < workspaces; start += 50_000) {
+      const record: Record<string, string[]> = {};
+      const end = Math.min(start + 50_000, workspaces);
+      for (let index = start; index < end; index++) record[`workspace:${index}`] = [".", "src"];
+      yield record;
+    }
   }
-  let catalog = PanelPathCatalog.fromRecord(expandedPathsByWorkspace);
+  let catalog = PanelPathCatalog.fromRecords(fixtureRecords());
   const schemas = createBucketedPanelPersistenceSchemas();
   function openStorage() {
     const browser = incremental
@@ -145,6 +153,7 @@ export async function measureParts(workspaces: number, incremental: boolean) {
       writeSchema: schemas.writeSchema,
       serialize: createPanelSerializer(),
       write: browser?.write,
+      read: readFragments ? browser?.read : undefined,
     });
   }
   const storage = openStorage();
@@ -164,18 +173,21 @@ export async function measureParts(workspaces: number, incremental: boolean) {
       await save(321 + index);
       commits.push(performance.now() - started);
     }
+    const restoreStarted = performance.now();
     const restored = await openStorage().getItem(key);
+    const paths = restored?.state.expandedPathsByWorkspace;
+    const restoredCatalog =
+      paths instanceof PanelPathCatalog ? paths : PanelPathCatalog.fromRecord(paths);
+    const restoreMs = performance.now() - restoreStarted;
     if (
       !restored ||
       restored.state.sidebarWidth !== 324 ||
-      Object.keys(restored.state.expandedPathsByWorkspace ?? {}).length !== workspaces ||
-      (restored.state.expandedPathsByWorkspace as Record<string, string[]>)[
-        `workspace:${workspaces - 1}`
-      ]?.[1] !== "src/3"
+      restoredCatalog.get(`workspace:${workspaces - 1}`)?.[1] !== "src/3" ||
+      restoredCatalog.get("workspace:0")?.[1] !== "src"
     ) {
       throw new Error("Unexpected panel state after IndexedDB commit");
     }
-    return { workspaces, incremental, coldMs, commits };
+    return { workspaces, incremental, coldMs, commits, readFragments, restoreMs };
   } finally {
     await storage.removeItem(key);
   }
