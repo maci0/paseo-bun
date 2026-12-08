@@ -73,10 +73,16 @@ bun benchmarks/conversation-pages.ts
 bun benchmarks/conversation-pages.ts 10000000 --ordered
 bun benchmarks/conversation-pages.ts 10000000 --bounded
 bun benchmarks/conversation-pages.ts 10000000 --prefix
-bun benchmarks/conversation-pages.ts 100000000 --legacy-cursor
-bun benchmarks/conversation-pages.ts 100000000 --cursor
+bun benchmarks/conversation-pages.ts 1000000 --legacy-cursor
+bun benchmarks/conversation-pages.ts 100000000 --cursor --lazy --once
+bun benchmarks/conversation-pages.ts 100000000 --cursor --lazy --cooperative --once
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/live-groups.ts
 ```
+
+The lazy conversation fixture generates each row on indexed access and
+verifies the exact cursor page independently. It uses numeric timestamps
+and works with bounded ranking modes. The cooperative mode runs the same
+bounded ranking with scheduled yields and records lateness of a 5 ms timer.
 
 - History hydrates a canonical transcript with prompts, tool calls, and replies.
   It accepts optional turn counts, for example `benchmarks/history.ts 100 1000 5000`.

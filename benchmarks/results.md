@@ -4456,3 +4456,34 @@ Playwright test and 22 unit tests.
 An independent Open with menu experiment eliminated its hook samples,
 but median renderer time was 291.34 ms against 286.43 ms. The experiment
 passed the file-panel picker test and was left out.
+
+### Tab width changes and measured labels
+
+Once the container has a measured width, changing that width does not
+invalidate the natural label measurements. Key the measured-track effect
+on the presence of a measured width so repeated resize events skip the
+label scan. Changes to the label widths, label text, tab order, or
+measurement readiness still update the track.
+
+The populated Chromium scenario and both overflow tests passed. In the
+same 256-chat, 64-workspace, and 2,000-layout scenario, median task time
+across four drags was 196.67 ms before and 172.35 ms after. Median script
+time went from 67.41 ms to 57.21 ms. Every resize width persisted.
+These are single runs per build. The upstream overflow Playwright test
+also passed with both tab-layout changes.
+
+### Bounded-memory cursor paging over 100 million synthetic conversations
+
+The benchmark generates each candidate on indexed access. It verifies all
+201 returned IDs by inverting the fixture permutation. It avoids allocating
+a 100-million-record array and uses numeric timestamps for the lazy mode.
+
+| One cursor page | Wall time | Transient unit peak memory |
+| --- | ---: | ---: |
+| Bounded synchronous scan | 6.70 s | 68 MiB |
+| Cooperative bounded scan | 14.09 s | 54.1 MiB |
+
+The cooperative scan recorded 2,392 samples from a 5 ms timer. Lateness
+was 2.22 ms at p95 and 34.88 ms at the maximum. Both runs used a 512 MiB
+memory cap and a one-CPU quota. These are synthetic ranking workloads
+that exclude record loading, network, and browser rendering.
