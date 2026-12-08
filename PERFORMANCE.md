@@ -1,7 +1,7 @@
 # Paseo Bun performance improvements
 
 This table indexes the performance work recorded in [the benchmark results](benchmarks/results.md)
-through 0.20.2-bun.43. Each row uses the baseline and workload in its source
+through 0.20.2-bun.44. Each row uses the baseline and workload in its source
 section. Browser, storage, and synthetic measurements cover different scopes.
 “Baseline only” marks a diagnostic checkpoint and “No paired timing” marks a
 measurement without a comparable before sample. Successful scale checks,
@@ -102,14 +102,14 @@ explicitly and include regressions alongside improvements.
 | Find the last tab in a million-tab pane before moving or splitting it | 14.38 ms · median | 3.61 ms first lookup, <0.01 ms repeated | 3.98× first lookup | [Benchmark](benchmarks/results.md#tab-lookup-before-closing-moving-or-splitting) | [#12538](https://github.com/getpaseo/paseo/pull/12538) |
 | Find an existing tab by predicate at the end of a million-tab pane | 12.55 ms | 7.38 ms | 1.70× | [Benchmark](benchmarks/results.md#tab-lookup-before-closing-moving-or-splitting) | [#12538](https://github.com/getpaseo/paseo/pull/12538) |
 | Expand or collapse a folder beside one million files · Tree rebuild median | 666.61 ms | 26.35 ms | 25.30× | [Benchmark](benchmarks/results.md#expanding-a-folder-beside-a-large-file-listing) | [#12541](https://github.com/getpaseo/paseo/pull/12541) |
-| List 100,000 actual files in one directory · Daemon metadata | 795.62 ms | 459.78 ms · next revision | 1.73× | [Benchmark](benchmarks/results.md#bounded-metadata-reads-for-large-directory-listings) | — |
-| Longest daemon callback gap while listing 100,000 files | 783.98 ms | 31.00 ms · next revision | 25.29× | [Benchmark](benchmarks/results.md#bounded-metadata-reads-for-large-directory-listings) | — |
-| List one million actual files in one directory · Daemon metadata | No paired timing | 10.53 s · next revision | — | [Benchmark](benchmarks/results.md#bounded-metadata-reads-for-large-directory-listings) | — |
-| Longest daemon callback gap listing one million actual files · Cooperative sort | 2,459.00 ms | 32.28 ms paired run, 1,431.37 ms separate run · next revision | 76.17× paired run | [Benchmark](benchmarks/results.md#bounded-metadata-reads-for-large-directory-listings) | — |
-| Longest daemon callback gap listing one million actual files · Streaming directory enumeration | 1,282.50 ms | 29.10 ms · next revision | 44.07× | [Benchmark](benchmarks/results.md#streaming-directory-enumeration) | — |
+| List 100,000 actual files in one directory · Daemon metadata | 795.62 ms | 459.78 ms | 1.73× | [Benchmark](benchmarks/results.md#bounded-metadata-reads-for-large-directory-listings) | — |
+| Longest daemon callback gap while listing 100,000 files | 783.98 ms | 31.00 ms | 25.29× | [Benchmark](benchmarks/results.md#bounded-metadata-reads-for-large-directory-listings) | — |
+| List one million actual files in one directory · Daemon metadata | No paired timing | 10.53 s | — | [Benchmark](benchmarks/results.md#bounded-metadata-reads-for-large-directory-listings) | — |
+| Longest daemon callback gap listing one million actual files · Cooperative sort | 2,459.00 ms | 32.28 ms paired run, 1,431.37 ms separate run | 76.17× paired run | [Benchmark](benchmarks/results.md#bounded-metadata-reads-for-large-directory-listings) | — |
+| Longest daemon callback gap listing one million actual files · Streaming directory enumeration | 1,282.50 ms | 29.10 ms | 44.07× | [Benchmark](benchmarks/results.md#streaming-directory-enumeration) | — |
 | First file Explorer tree build sorted by modified time · One million files | 8,154.64 ms | 957.62 ms | 8.52× | [Benchmark](benchmarks/results.md#expanding-a-folder-beside-a-large-file-listing) | [#12541](https://github.com/getpaseo/paseo/pull/12541) |
-| First name-sorted Explorer tree build · One million files · Filtered listing | 1,423–1,555 ms | 1,297–1,355 ms · next revision | 1.12× mean | [Benchmark](benchmarks/results.md#avoiding-a-second-copy-of-visible-explorer-entries) | — |
-| Update the file filter 10,000 times while retaining 100 displayed matches | 111.52–116.19 ms | 0.33–0.46 ms · next revision | 289× mean | [Benchmark](benchmarks/results.md#reusing-file-filter-matches-while-typing) | — |
+| First name-sorted Explorer tree build · One million files · Filtered listing | 1,423–1,555 ms | 1,297–1,355 ms | 1.12× mean | [Benchmark](benchmarks/results.md#avoiding-a-second-copy-of-visible-explorer-entries) | — |
+| Update the file filter 10,000 times while retaining 100 displayed matches | 111.52–116.19 ms | 0.33–0.46 ms | 289× mean | [Benchmark](benchmarks/results.md#reusing-file-filter-matches-while-typing) | — |
 | Prepare reveal lookup after a million-row Explorer list update with no pending reveal | 9.06 ms | <0.01 ms | Full scan removed | [Benchmark](benchmarks/results.md#file-explorer-reveal-lookup-on-demand) | [#12541](https://github.com/getpaseo/paseo/pull/12541) |
 | Find a pending reveal at the end of a million-row Explorer list following an update | 12.38 ms | 8.36 ms | 1.48× | [Benchmark](benchmarks/results.md#file-explorer-reveal-lookup-on-demand) | [#12541](https://github.com/getpaseo/paseo/pull/12541) |
 | Check whether a file is open among one million agent tabs | 12.27 ms | 6.53 ms | 1.88× | [Benchmark](benchmarks/results.md#tab-lookup-before-closing-moving-or-splitting) | [#12538](https://github.com/getpaseo/paseo/pull/12538) |

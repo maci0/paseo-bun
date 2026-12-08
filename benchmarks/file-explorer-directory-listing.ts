@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, opendir, rmdir, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { listDirectoryEntries } from "../paseo/packages/server/src/server/file-explorer/service.ts";
@@ -22,7 +22,8 @@ try {
     );
   }
   for (const [variant, list] of variants) {
-    Bun.gc(true);
+    if (typeof Bun !== "undefined") Bun.gc(true);
+    else globalThis.gc?.();
     const started = performance.now();
     let previous = started;
     let maxCallbackGapMs = 0;
@@ -67,5 +68,14 @@ try {
     }
   }
 } finally {
-  await rm(root, { recursive: true, force: true });
+  const pending: string[] = [];
+  for await (const entry of await opendir(root, { bufferSize: 128 })) {
+    pending.push(join(root, entry.name));
+    if (pending.length === 128) {
+      await Promise.all(pending.map((file) => unlink(file)));
+      pending.length = 0;
+    }
+  }
+  await Promise.all(pending.map((file) => unlink(file)));
+  await rmdir(root);
 }
