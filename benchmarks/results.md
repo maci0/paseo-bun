@@ -5640,3 +5640,20 @@ identical on both runs. Timings exclude seeding and index creation.
 The directory still scans all one million matching activity rows to rank the
 page. The benchmark uses the server directory and a lightweight descriptor
 builder. It measures the cold backend path.
+
+### Covering index for cold workspace activity
+
+`bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --compare-projection-index --single-project`
+compares the shipped project index with a temporary covering expression index
+on one million active workspaces. Both variants read and validate the same
+projection in the same order. The run alternated the indexes after each pair.
+
+| Metric | Shipped project index | Experimental covering index |
+| --- | ---: | ---: |
+| Scan one million projections, two runs | 883.06–938.45 ms | 286.78–287.05 ms |
+| Additional storage | — | 21,681 SQLite pages (84.69 MiB at 4 KiB per page) |
+| Additional index build | — | 1,097.97 ms |
+
+Mean scan time improved 3.17×. This measures registry projection only.
+The index is experimental. A production migration would need separate
+large-registry disk usage, write overhead, and daemon startup measurements.

@@ -16,7 +16,8 @@ const count = Number(process.argv[2] ?? 1_000_000);
 const hydrate = process.argv.includes("--hydrate");
 const active = process.argv.includes("--active");
 const projectPage = process.argv.includes("--project-page");
-const project = projectPage || process.argv.includes("--project");
+const compareProjection = process.argv.includes("--compare-projection-index");
+const project = projectPage || compareProjection || process.argv.includes("--project");
 const batch = process.argv.includes("--batch");
 const warm = process.argv.includes("--warm");
 const activeStride = project && process.argv.includes("--single-project") ? 1 : 100_000;
@@ -121,7 +122,49 @@ try {
     });
     const projectId = "project-0";
     if (warm) await registry.listAll();
-    if (projectPage) {
+    if (compareProjection) {
+      const before = database.read((sql) => sql.get<{ page_count: number }>("PRAGMA page_count"));
+      const indexStarted = performance.now();
+      database.write((sql) =>
+        sql.exec(`CREATE INDEX benchmark_workspace_projection ON workspace_registry_records(
+          json_extract(record, '$.projectId'), position, id, json_extract(record, '$.workspaceId'),
+          json_extract(record, '$.createdAt'), json_type(record, '$.background')
+        ) WHERE coalesce(json_extract(record, '$.archivedAt'), '') = ''`),
+      );
+      const indexMs = performance.now() - indexStarted;
+      const after = database.read((sql) => sql.get<{ page_count: number }>("PRAGMA page_count"));
+      assert(before && after);
+      console.log(
+        JSON.stringify({ indexMs, additionalPages: after.page_count - before.page_count }),
+      );
+      for (const index of [
+        "workspace_registry_active_project",
+        "benchmark_workspace_projection",
+        "benchmark_workspace_projection",
+        "workspace_registry_active_project",
+      ]) {
+        const started = performance.now();
+        let scanned = 0;
+        database.read((sql) => {
+          for (const row of sql.iterate<{ id: string; workspaceId: string; createdAt: string }>(
+            `SELECT id, json_extract(record, '$.workspaceId') AS workspaceId,
+              json_extract(record, '$.createdAt') AS createdAt,
+              json_type(record, '$.background') AS backgroundType
+            FROM workspace_registry_records INDEXED BY ${index}
+            WHERE coalesce(json_extract(record, '$.archivedAt'), '') = ''
+              AND json_extract(record, '$.projectId') = ? ORDER BY position`,
+            projectId,
+          )) {
+            if (row.id !== row.workspaceId || row.createdAt !== timestamp) {
+              throw new Error("Unexpected workspace projection");
+            }
+            scanned++;
+          }
+        });
+        assert.equal(scanned, Math.ceil(count / activeStride));
+        console.log(JSON.stringify({ index, scanned, elapsedMs: performance.now() - started }));
+      }
+    } else if (projectPage) {
       let promptWorkspaceIds = 0;
       let archiveStateReads = 0;
       let projectedRecords = 0;
