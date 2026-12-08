@@ -4677,3 +4677,21 @@ eliminated both iterations. An ID-less legacy update with the first
 workspace matching consumed exactly one iterator entry, independent of
 the number of following workspaces. The focused agent replica and directory
 sync suite passed all 58 tests on upstream with the patch applied.
+
+### Workspace tab visibility with unrelated agent updates
+
+The agent-directory update path now carries visibility forward when the
+changed agent keeps the same ownership, parent, archive state, background
+state, and creation time. On the 1,024-agent fleet, both builds received
+a median 29.87 updates per second across five 15-second windows. Median
+renderer task time fell from 0.95 to 0.88 ms per update. Renderer CPU time
+fell from 3.16 to 3.01 ms per update. These are separate Chromium runs with
+React render instrumentation.
+
+The follow-up only sorts active agents owned by the open workspace. In a
+one-million-agent generated directory with one local agent and permuted
+creation timestamps, the first visibility calculation took 1,135.17 ms
+before and 449.70 ms after. Cgroup peak memory fell from 311.7 to 187.1 MiB
+under a 768 MiB cap. In the candidate, 1,000 subsequent updates took 0.60 ms
+total in the selector and read zero directory entries. The fixture excludes
+agent map construction, transport, and rendering.

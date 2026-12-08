@@ -383,6 +383,13 @@ timestamp and avoids scanning the directory. Until the distribution submodule
 includes the [incremental activity change](https://github.com/maci0/paseo/commit/311a42322),
 set `PASEO_BENCH_FORK` and the TypeScript config path to a checkout containing it.
 
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-agent-visibility.ts 1000000`
+to measure the first tab-visibility calculation and verify that 1,000 usage
+updates reuse it. The fixture generates one local agent and gives the other
+agents permuted creation timestamps. If the submodule predates the
+[visibility reuse change](https://github.com/maci0/paseo/commit/689b73b0a),
+set `PASEO_BENCH_FORK` and use that checkout's TypeScript config.
+
 ## UI action coverage
 
 Enable the shared browser recorder to measure trusted events against production
