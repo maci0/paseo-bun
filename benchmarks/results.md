@@ -6682,3 +6682,20 @@ Across four samples at ten million workspaces, the mean update fell from
 51,100×). The benchmark excludes initial bucket construction and snapshot
 serialization. The disk format remains flat, so a changed catalog is still
 materialized for a save. On web this happens when the deferred write flushes.
+
+## Coalescing saves during an active browser write
+
+Extract the baseline adapter and replay the same burst against both implementations.
+
+```sh
+git -C paseo show 2b546b126:packages/app/src/storage/deferred-web-persist-storage.ts > /tmp/paseo-deferred-baseline.ts
+bun benchmarks/deferred-panel-burst.ts /tmp/paseo-deferred-baseline.ts 1000000
+```
+
+The fixture holds the first commit open and schedules eight updates 60 ms
+apart. With a million saved workspaces, the old adapter wrote eight snapshots.
+The new adapter writes the first and latest snapshots, and the harness checks
+the final width. Mean elapsed JSON encoding time across two runs fell from
+272.34 ms to 66.04 ms (4.12×). This models a slow commit using an in-memory
+adapter. It excludes browser storage I/O and uses full JSON encoding for both
+variants.
