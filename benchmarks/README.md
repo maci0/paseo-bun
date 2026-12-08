@@ -675,3 +675,14 @@ path to a baseline copy of `project-suggestions.ts` as the second
 argument. Keep that copy alongside its original module so relative
 imports resolve. The fixture uses real directory checks and a stub
 checkout reader.
+
+### Workspace service summaries
+
+From the distribution root, extract the pre-change selector and run both
+versions on 100 million generated service visits per sample.
+
+```sh
+baseline=$(mktemp -d)/service-summary.ts
+git -C paseo show 400976b4e:packages/app/src/components/sidebar/workspace-meta-row/service-summary.ts > "$baseline"
+bun benchmarks/workspace-service-summary.ts "$baseline" 10000 10000 5
+```

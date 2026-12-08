@@ -1,7 +1,7 @@
 # Paseo Bun performance improvements
 
 This table indexes the performance work recorded in [the benchmark results](benchmarks/results.md)
-through 0.20.2-bun.26. Each row uses the baseline and workload in its source
+through 0.20.2-bun.27. Each row uses the baseline and workload in its source
 section. Browser, storage, and synthetic measurements cover different scopes.
 “Baseline only” marks a diagnostic checkpoint and “No paired timing” marks a
 measurement without a comparable before sample. Successful scale checks,
@@ -327,6 +327,8 @@ explicitly and include regressions alongside improvements.
 | Improvement or workload | Before | After | Speedup | Details | Upstream PR |
 | --- | --- | --- | --- | --- | --- |
 | Open desktop Settings to visible Language control | 75.94 ms median automation wall | 63.22 ms | 1.2× | [Benchmark](benchmarks/results.md#opening-desktop-settings) | — |
+| Summarize 100 million generated workspace-service visits, Bun | 474.09 ms median | 304.94 ms median | 1.55× | [Benchmark](benchmarks/results.md#workspace-service-summaries-during-row-interactions) | [#12524](https://github.com/getpaseo/paseo/pull/12524) |
+| Probe style cleanup on 50,000 DOM elements, Chromium · 200 checks | 19.25 ms median | 33.10 ms with class collection · discarded | 0.58× | [Benchmark](benchmarks/results.md#workspace-menu-style-cleanup-profile) | — |
 | Reveal New Workspace action from a project row | 60 ms explicit hover timer | Timer removed · 14.25 ms median automation wall on the new path | — | [Benchmark](benchmarks/results.md#project-new-workspace-action) | — |
 | Mount New Workspace with its project picker closed, 100,000 projects | 75.55 ms | 5.26 ms | 14.36× | [Benchmark](benchmarks/results.md#opening-new-workspace-with-its-project-picker-closed) | — |
 | Prepare an unchanged empty-query option list | RangeError at one million entries | 0.22 ms array reuse at 100 million entries (after allocation) | — | [Benchmark](benchmarks/results.md#preparing-large-combobox-option-lists) | — |

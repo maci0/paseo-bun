@@ -5014,3 +5014,46 @@ Workspace hover and workspace menu timings reversed direction between the
 three-reload and one-reload runs. The isolated baseline test unit reported a
 failure in the separate tooltip test because OpenCode was unavailable. The
 candidate passed that test after changing its fixture to the existing mock provider.
+
+### Workspace-menu style cleanup profile
+
+Four right-click workspace-menu opens in the .26 Chromium export were
+profiled after one saved-layout reload at 128 workspaces, 512 chats and
+10,000 saved layouts. The sum of sampled self time for the Unistyles
+style-registry cleanup's document-wide `querySelector` was 54.01 ms.
+The Playwright locator engine separately accounted for 24.43 ms in DOM
+queries and 26.09 ms reading element attributes across the four profiles.
+The instrumented sweep passed under the isolated 3 GiB cap. These are CPU
+profile samples from the automation workload.
+
+A standalone Chromium probe cycled 200 temporary classes on a document
+with 50,000 attached elements. It exercised both retained and removed
+classes. Across four runs per implementation, median probe time was
+19.25 ms for `querySelector` and 33.10 ms for
+`getElementsByClassName(...).item(0)`. The class-collection replacement
+was slower in this fixture and was discarded.
+
+A second probe replaced individual queries with one combined selector.
+For 200 selectors its median was 80.60 ms, compared with 21.15 ms for
+individual queries on the same 50,000-element document. An idle-drain
+prototype moved cleanup after the next animation callback but registered
+similar median callback times of 16.60 and 16.70 ms over four attempts.
+Median cleanup elapsed time rose from 16.60 to 392.00 ms. Neither
+alternative was shipped.
+
+### Workspace service summaries during row interactions
+
+The workspace sidebar now reuses its service summary when the scripts
+snapshot is unchanged. The selector also keeps a reference to the first
+running service during the scan and only creates the returned summary.
+An unhealthy running service still takes priority.
+
+The Bun fixture reads 10,000 synthetic healthy services for 10,000 scans
+per sample, for 100 million script visits each time. Five alternating
+measured samples after warm-up gave a median of 474.09 ms for the baseline
+and 304.94 ms for the candidate, a 1.55× speedup. The combined benchmark
+unit peaked at 104.3 MiB. Each baseline scan constructs a summary for
+every running service, while the candidate constructs one per scan.
+This isolates the production selector on a generated workload and
+excludes React, browser paint and daemon traffic. The row memoization
+was not timed by this benchmark.
