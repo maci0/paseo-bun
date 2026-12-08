@@ -6050,3 +6050,21 @@ Missing saved paths can still require scanning a full listing.
 PASEO_BENCH_FILE_EXPLORER_BASELINE=/absolute/path/to/baseline.ts \\
   bun benchmarks/file-explorer-expansion.ts 100000000 --restore
 ```
+
+## Reusing cached ancestors when revealing files
+
+File reveal can reuse an ancestor listing when it contains the next directory
+in the requested path. It refreshes the file's parent so missing or newly
+created files are checked against the daemon. An ancestor with a cache miss or
+a missing connecting directory also gets refreshed.
+
+With 15 cached ancestors and a mocked 10 ms delay per request, revealing the
+file went from 16 requests and 163.18 ms to one request and 10.93 ms (14.92×).
+Both runs expanded the same 16 paths. The absolute timings reflect the
+simulated request delay. The benchmark excludes network transfer, directory
+enumeration, and rendering.
+
+```sh
+PASEO_BENCH_FILE_EXPLORER_BASELINE=/absolute/path/to/baseline.ts \\
+  bun benchmarks/file-explorer-expansion.ts 16 --reveal-cached
+```

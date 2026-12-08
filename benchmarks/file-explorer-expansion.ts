@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { setTimeout } from "node:timers/promises";
 import {
   flattenExplorerTree,
+  revealExplorerEntry,
   restoreExpandedDirectories,
 } from "../paseo/packages/app/src/file-explorer/tree.ts";
 
@@ -8,6 +10,58 @@ const count = Number(process.argv[2] ?? 1_000_000);
 const sortOption = process.argv[3] === "modified" ? "modified" : "name";
 assert(Number.isSafeInteger(count) && count > 1);
 const previous = process.env.PASEO_BENCH_FILE_EXPLORER_BASELINE;
+if (process.argv.includes("--reveal-cached")) {
+  const variants: [string, typeof revealExplorerEntry][] = previous
+    ? [
+        ["baseline", (await import(previous)).revealExplorerEntry],
+        ["candidate", revealExplorerEntry],
+      ]
+    : [["candidate", revealExplorerEntry]];
+  const paths = Array.from({ length: count }, (_, index) =>
+    index === 0 ? "." : Array(index).fill("folder").join("/"),
+  );
+  const file = `${paths.at(-1)}/file`;
+  const cached = new Map(
+    paths.map((path, index) => {
+      const child = paths[index + 1] ?? file;
+      return [
+        path,
+        {
+          path,
+          entries: [
+            {
+              name: child.split("/").at(-1)!,
+              path: child,
+              kind: index < count - 1 ? ("directory" as const) : ("file" as const),
+              size: 0,
+              modifiedAt: "",
+            },
+          ],
+        },
+      ];
+    }),
+  );
+  for (const [variant, reveal] of variants) {
+    let requests = 0;
+    const started = performance.now();
+    const found = await reveal({
+      entryPath: file,
+      getCachedDirectory: (path) => cached.get(path),
+      requestDirectoryListing: async (path) => {
+        requests++;
+        await setTimeout(10);
+        return cached.get(path) ?? null;
+      },
+      expandPaths: (expanded) => assert.deepEqual(expanded, paths),
+      showHiddenFiles: () => {},
+    });
+    const elapsedMs = performance.now() - started;
+    assert(found);
+    assert.equal(requests, variant === "candidate" ? 1 : count);
+    console.log(JSON.stringify({ variant, count, requests, elapsedMs }));
+  }
+  process.exit(0);
+}
 if (process.argv.includes("--restore")) {
   type Entries = Parameters<typeof restoreExpandedDirectories>[0]["rootDirectory"]["entries"];
   const variants: [string, typeof restoreExpandedDirectories][] = previous
