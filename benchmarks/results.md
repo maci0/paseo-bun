@@ -3088,3 +3088,26 @@ placement, network, and rendering. Each archived listing still materializes
 the returned records and a repeat listing rereads them from SQLite.
 
 Run `bun benchmarks/agent-catalog.ts 500000 --mostly-archived --archived-listing`.
+
+### Paseo Bun 0.20.1-bun.18 archived search batches
+
+Archived History search reads the SQLite catalog in 2,048-row batches,
+yields between batches, and keeps only the best page between batches.
+The existing rank and cursor comparisons still break timestamp ties.
+An in-flight scan has an upper position bound. Edits and deletions can
+affect batches that have yet to be read.
+
+In a sparse search over 500,000 SQLite records, elapsed time fell from
+1,002 to 795 ms, peak process RSS fell from 426 to 214 MiB, and the first
+event-loop heartbeat fell from 930 to 10 ms. At one million records the
+search took 1.59 seconds and peaked at 217 MiB RSS. At ten million records
+it took 16.88 seconds, the first heartbeat ran after 10.35 ms, and peak
+RSS was 220 MiB. The benchmarks ran with a 1 GiB cap and swap disabled.
+They exercise real catalog reads, candidate filtering and page ranking
+with fixture workspace lookups. They exclude transport and UI rendering.
+
+Indexed candidate selection is still needed to reduce scan time at scale.
+An unfiltered History listing still uses the array-backed path.
+
+Run `bun benchmarks/agent-catalog.ts 10000000 --mostly-archived --archived-search`.
+For a matched baseline, use 500,000 records and add `--search-baseline`.
