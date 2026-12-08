@@ -3465,3 +3465,20 @@ The repeat used the same static build as the earlier run and shows
 run-to-run variation. In a separate source-mapped 200-workspace capture,
 React context propagation was the largest named JavaScript cost across the
 four switch profiles, at 88.73 ms of sampled self time in total.
+
+## Push subscription reconciliation with retained query caches
+
+The push router keeps track of queries with observers and uses that set for
+subscription reconciliation and terminal payload delivery. In the opt-in
+benchmark, a QueryClient retained 100,000 inactive queries while a terminal
+observer attached and detached 333 times. Timed work fell from 1,961 ms to
+4.16 ms on the fork and from 3,558 ms to 6.29 ms in a separate upstream run.
+Both baselines scanned the full cache 1,000 times, visiting 100 million
+inactive entries in total. Both candidates performed zero full-cache reads
+during the timed loop. The router's initial scan and fixture construction
+are outside the timed interval.
+
+```sh
+cd paseo
+PASEO_BENCH_PUSH_ROUTER=1 npm -w @getpaseo/app test -- src/data/push-router.test.ts
+```
