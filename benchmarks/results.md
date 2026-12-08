@@ -4577,3 +4577,23 @@ including the visible overflow shade. Median renderer task time rose from
 experiment was dropped. The profile after the tab container width change
 still attributed 865.63 ms across four drags to React Native Web's offset
 reads, down from 1,040.05 ms in the baseline.
+
+### Explorer resize alongside a three-pane split
+
+A horizontal and a vertical split were present before the four 120-step
+Explorer drags. The fixture used 256 chats, 64 workspaces, and 2,000 cached
+layouts. On web, split groups now measure the relevant axis once when a
+divider drag begins. This avoids measuring them during Explorer resizing.
+
+| Median per Explorer drag | Before | After |
+| --- | ---: | ---: |
+| Renderer task time | 1,217.57 ms | 1,138.43 ms |
+| Script time | 556.58 ms | 487.54 ms |
+| Automation wall time | 2,087.04 ms | 2,088.26 ms |
+
+Both runs persisted all four Explorer widths. The candidate passed the
+eight Chromium scenarios covering the populated workload, Explorer preview,
+and split divider dragging. These figures cover one run per build on Linux
+Chromium. Run with `PASEO_EXPLORER_RESIZE_SPLIT=1` and
+`PASEO_EXPLORER_RESIZE_STEPS=120` using the
+[fork benchmark](https://github.com/maci0/paseo/commit/260474870).
