@@ -3129,3 +3129,24 @@ The first page still requires scanning the archive.
 
 Run `bun benchmarks/agent-catalog.ts 10000000 --mostly-archived --archived-page`.
 For a matched baseline, use 500,000 records and add `--search-baseline`.
+
+### Paseo Bun 0.20.1-bun.20 indexed History pages
+
+History's default newest-first order can now seek by the later of the stored
+update and activity timestamps. The daemon keeps SQLite positions internal to
+its scan and preserves the public cursor's locale-aware conversation-ID tie
+order. It stops after a complete page only once the next unread timestamps
+are strictly older than the last selected row. Catalogs with timestamps
+outside the supported UTC formats use the bounded scan.
+
+On a one-million-record SQLite fixture with distinct activity times, the
+first 200-row page plus lookahead took 5.39 ms and a page halfway through
+took 1.82 ms. Migrating that existing catalog took 1.82 seconds under a
+512 MiB cap with swap disabled. At ten million records, the first and
+midpoint pages took 5.46 and 3.49 ms, with 192 MiB peak process RSS under
+a 1 GiB cap. The fixture uses mock workspace placement. Timings exclude
+transport and rendering. Sparse queries and very large timestamp tie
+groups can still require a long scan.
+
+Run `bun benchmarks/agent-catalog.ts 10000000 --mostly-archived --archived-page --history-index`.
+To time index creation on an existing catalog, add `--history-migration`.

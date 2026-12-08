@@ -34,6 +34,8 @@ const count = Number(process.argv[2] ?? 100_000);
 if (!Number.isSafeInteger(count) || count < 1) throw new Error("Expected a positive agent count");
 const mostlyArchived = process.argv.includes("--mostly-archived");
 const providerHandles = process.argv.includes("--provider-handles");
+const historyMigration = process.argv.includes("--history-migration");
+const historyIndex = process.argv.includes("--history-index");
 const archivedPage = process.argv.includes("--archived-page");
 const archivedSearch = process.argv.includes("--archived-search");
 const searchBaseline = process.argv.includes("--search-baseline");
@@ -51,11 +53,16 @@ const executionOwner = {
 } as const;
 const sparseWorkspaceRequest = process.argv.includes("--sparse-workspace-request");
 const logger = pino({ level: "silent" });
-const open = (directory: string) =>
+const open = (directory: string, beforeHistoryIndex = false) =>
   openDaemonDatabase({
     path: join(directory, "paseo.db"),
     logger,
-    modules: [timelineSchema, agentCatalogSchema],
+    modules: [
+      timelineSchema,
+      beforeHistoryIndex
+        ? { ...agentCatalogSchema, migrations: agentCatalogSchema.migrations.slice(0, -1) }
+        : agentCatalogSchema,
+    ],
   });
 
 function* fixture(): Iterable<StoredAgentRecord> {
@@ -68,7 +75,9 @@ function* fixture(): Iterable<StoredAgentRecord> {
       cwd: "/fixture",
       workspaceId: "0",
       createdAt: timestamp,
-      updatedAt: timestamp,
+      updatedAt: historyIndex
+        ? new Date(Date.parse(timestamp) + i * 1000).toISOString()
+        : timestamp,
       lastUserMessageAt: timestamp,
       lastStatus: "closed",
       labels: {},
@@ -91,6 +100,7 @@ async function reopen(directory: string) {
   const start = performance.now();
   const usage = process.cpuUsage();
   const database = open(directory);
+  const openWallMs = performance.now() - start;
   try {
     const catalog = new SqliteAgentCatalog(database);
     const storage = new AgentStorage(join(directory, "agents"), logger, catalog);
@@ -147,22 +157,40 @@ async function reopen(directory: string) {
       } else {
         result = await collectAgentDirectoryBatches({
           ...options,
-          batches: (await agents.archivedCandidateBatches(filter))!,
+          batches: (await agents.archivedCandidateBatches(filter, historyIndex ? {} : undefined))!,
         });
       }
       const searchWallMs = performance.now() - started;
       if (
         result.length !== (archivedPage ? Math.min(count, options.limit + 1) : 1) ||
-        result[0]!.agent.id !== "0"
+        result[0]!.agent.id !== String(archivedPage && historyIndex ? count - 1 : 0)
       ) {
         throw new Error("Unexpected archive search results");
+      }
+      let deepPageMs: number | undefined;
+      if (archivedPage && historyIndex && !searchBaseline && count > 402) {
+        const middle = Math.floor(count / 2);
+        const through = Date.parse("2026-01-01T00:00:00.000Z") + middle * 1000;
+        const deepStarted = performance.now();
+        const deep = await collectAgentDirectoryBatches({
+          ...options,
+          batches: (await agents.archivedCandidateBatches(filter, { through }))!,
+          cursor: { id: String(middle), sort, values: { updated_at: through } },
+        });
+        deepPageMs = performance.now() - deepStarted;
+        if (deep.length !== options.limit + 1 || deep[0]?.agent.id !== String(middle - 1)) {
+          throw new Error("Unexpected indexed cursor results");
+        }
       }
       console.log(
         JSON.stringify({
           count,
           archivedPage,
+          historyIndex,
+          openWallMs,
           searchBaseline,
           searchWallMs,
+          deepPageMs,
           heartbeatMs: await heartbeat,
           peakRssKiB: process.resourceUsage().maxRSS,
         }),
@@ -339,7 +367,7 @@ if (process.argv[3] === "--reopen" && process.argv[4]) {
   const directory = mkdtempSync(join(tmpdir(), "paseo-agent-catalog-"));
   try {
     const started = performance.now();
-    const database = open(directory);
+    const database = open(directory, historyMigration);
     try {
       new SqliteAgentCatalog(database).importSnapshot(fixture());
     } finally {
@@ -357,6 +385,8 @@ if (process.argv[3] === "--reopen" && process.argv[4]) {
         ...(providerHandles ? ["--provider-handles"] : []),
         ...(executionLookup ? ["--execution-lookup"] : []),
         ...(sparseWorkspaceRequest ? ["--sparse-workspace-request"] : []),
+        ...(historyMigration ? ["--history-migration"] : []),
+        ...(historyIndex ? ["--history-index"] : []),
         ...(archivedPage ? ["--archived-page"] : []),
         ...(archivedSearch ? ["--archived-search"] : []),
         ...(searchBaseline ? ["--search-baseline"] : []),
