@@ -330,7 +330,8 @@ The `explorer-resize-drag` action uses four 12-step pointer drags by default.
 Set `PASEO_EXPLORER_RESIZE_STEPS=120` to exercise finer pointer input. After
 each drag the scenario verifies that the visible width changed and that
 the width in local storage matches. The renderer action sample ends at
-pointer release.
+pointer release. Set `PASEO_EXPLORER_RESIZE_SPLIT=1` to add a horizontal
+and a vertical split before the Explorer drags.
 
 The profile reports `seedWorkspacesMs` separately from browser interaction
 timings. Workspace setup uses one connection to the isolated daemon and
@@ -349,6 +350,24 @@ background renderer work during each sample and do not measure display latency.
 
 Run `bun benchmarks/diff-highlight.ts 100000` to measure highlighting a
 one-line edit in line-dense TypeScript and verify the returned tokens.
+
+## Background agent updates
+
+Run the Chromium profile with one idle chat open and 1,024 background
+agents across 32 workspaces on the isolated daemon. During each load
+window 64 agents run mock turns. The report records renderer work and
+React commits per received update, with an idle window for comparison.
+
+```sh
+cd paseo/packages/app
+CI=1 E2E_WORKERS=1 E2E_METRO_PRODUCTION=1 \
+  PASEO_AGENT_UPDATE_WORKSPACES=32 PASEO_AGENT_UPDATE_AGENTS=32 \
+  PASEO_AGENT_UPDATE_RUNNING=64 PASEO_AGENT_UPDATE_WINDOW_MS=10000 \
+  npm run test:e2e:agent-update-cost -- --retries=0
+```
+
+Set `PASEO_AGENT_UPDATE_OUT` to save the JSON report and
+`PASEO_AGENT_UPDATE_CPU_PROFILE` to save the first load window's CPU profile.
 
 ## UI action coverage
 
