@@ -1,7 +1,7 @@
 # Paseo Bun performance improvements
 
 This table indexes the performance work recorded in [the benchmark results](benchmarks/results.md)
-through 0.20.2-bun.38. Each row uses the baseline and workload in its source
+through 0.20.2-bun.39. Each row uses the baseline and workload in its source
 section. Browser, storage, and synthetic measurements cover different scopes.
 “Baseline only” marks a diagnostic checkpoint and “No paired timing” marks a
 measurement without a comparable before sample. Successful scale checks,
@@ -287,9 +287,9 @@ explicitly and include regressions alongside improvements.
 | Retained heap growth after the first page in a hydrated million-workspace project without active agents or terminals | 145.09 MiB | 114.47 MiB | 1.27× memory | [Benchmark](benchmarks/results.md#compact-history-for-inactive-workspace-status) | — |
 | First activity page in a cold SQLite project with one million active workspaces | 2,546.70 ms | 1,509.69 ms | 1.69× | [Benchmark](benchmarks/results.md#projecting-cold-workspace-activity-pages) | — |
 | Full workspace records read for that page | 1,000,000 | 200 | 5,000× fewer | [Benchmark](benchmarks/results.md#projecting-cold-workspace-activity-pages) | — |
-| Service a queued callback during the first cold page of a million-workspace project | 1,005.96 ms | 7.14 ms · next revision | 140.90× | [Benchmark](benchmarks/results.md#event-loop-delay-during-cold-workspace-pages) | — |
-| Service a queued callback during the second cold page of that project | 1,071.33 ms | 15.29 ms · next revision | 70.05× | [Benchmark](benchmarks/results.md#event-loop-delay-during-cold-workspace-pages) | — |
-| Collect one million scoped workspace IDs · Synthetic peak RSS | 280.89–281.66 MiB | 273.08–273.14 MiB · next revision | 1.03× lower | [Benchmark](benchmarks/results.md#scoped-workspace-id-set-allocation) | — |
+| Service a queued callback during the first cold page of a million-workspace project | 1,005.96 ms | 7.14 ms | 140.90× | [Benchmark](benchmarks/results.md#event-loop-delay-during-cold-workspace-pages) | — |
+| Service a queued callback during the second cold page of that project | 1,071.33 ms | 15.29 ms | 70.05× | [Benchmark](benchmarks/results.md#event-loop-delay-during-cold-workspace-pages) | — |
+| Collect one million scoped workspace IDs · Synthetic peak RSS | 280.89–281.66 MiB | 273.08–273.14 MiB | 1.03× lower | [Benchmark](benchmarks/results.md#scoped-workspace-id-set-allocation) | — |
 | Scan one million cold activity projections · Experimental covering index | 883.06–938.45 ms | 286.78–287.05 ms | 3.17× mean | [Benchmark](benchmarks/results.md#covering-index-for-cold-workspace-activity) | — |
 | Scan one million cold activity projections · Experimental compact covering index | 714.37–743.75 ms | 142.89–152.27 ms | 4.94× mean | [Benchmark](benchmarks/results.md#covering-index-for-cold-workspace-activity) | — |
 | Update 10,000 SQLite workspace titles · Experimental covering index | 41.76 ms | 47.72 ms | 1.14× slower | [Benchmark](benchmarks/results.md#covering-index-for-cold-workspace-activity) | — |
