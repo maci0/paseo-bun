@@ -6196,3 +6196,24 @@ WebSocket transfer and rendering.
 ```sh
 bun benchmarks/file-explorer-directory-listing.ts 100000 --compare-name-order
 ```
+
+## Skipping visibility scans for Explorer listings without hidden entries
+
+For an ordered listing, the daemon also reports whether the returned entries
+include a dotfile. The Explorer can use the original sorted array directly
+when there are no hidden entries. Older replies and listings with hidden files
+still use the existing visibility filter.
+
+In a paired Bun fixture holding four million generated files in acknowledged
+name order, cold client tree construction took 253.17 ms before and 0.154 ms
+after adding the visibility metadata (about 1,644×). A separate 100-million-row
+logical fixture built the index in 0.178 ms with zero entry reads. Looking up
+the first and last rows then read two entries. That fixture generates rows on
+access. These results cover construction after the listing reaches the
+client and exclude directory reading, sorting, transfer, and rendering.
+
+```sh
+PASEO_BENCH_FILE_EXPLORER_BASELINE=/absolute/path/to/baseline.ts \\
+  bun benchmarks/file-explorer-expansion.ts 4000000 name --server-visible
+bun benchmarks/file-explorer-expansion.ts 100000000 --logical-visible
+```

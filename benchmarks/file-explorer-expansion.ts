@@ -12,6 +12,45 @@ const count = Number(process.argv[2] ?? 1_000_000);
 const sortOption = process.argv[3] === "modified" ? "modified" : "name";
 assert(Number.isSafeInteger(count) && count > 1);
 const previous = process.env.PASEO_BENCH_FILE_EXPLORER_BASELINE;
+if (process.argv.includes("--logical-visible")) {
+  let reads = 0;
+  const entries = new Proxy([], {
+    get(_target, key) {
+      if (key === "length") return count;
+      assert(
+        typeof key === "string" && /^\d+$/.test(key),
+        `Unexpected array access: ${String(key)}`,
+      );
+      reads++;
+      return { name: `file-${key}`, path: `file-${key}`, kind: "file", size: 0, modifiedAt: "" };
+    },
+  }) as ExplorerDirectory["entries"];
+  const started = performance.now();
+  const rows = indexExplorerTree({
+    directories: new Map([
+      [
+        ".",
+        {
+          path: ".",
+          entries,
+          hasHiddenEntries: false,
+          sort: { by: "name", locale: new Intl.Collator().resolvedOptions().locale },
+        },
+      ],
+    ]),
+    expandedPaths: new Set(["."]),
+    sortOption: "name",
+    showHiddenFiles: false,
+  });
+  const constructionMs = performance.now() - started;
+  assert.equal(reads, 0);
+  assert.equal(rows.length, count);
+  assert.equal(rows.at(0).entry.path, "file-0");
+  assert.equal(rows.at(count - 1).entry.path, `file-${count - 1}`);
+  assert.equal(reads, 2);
+  console.log(JSON.stringify({ count, constructionMs, reads }));
+  process.exit(0);
+}
 if (process.argv.includes("--reveal-cached")) {
   const variants: [string, typeof revealExplorerEntry][] = previous
     ? [
@@ -150,7 +189,8 @@ type BuildRows = (input: Parameters<typeof indexExplorerTree>[0]) => {
   length: number;
   at(index: number): ExplorerTreeRow | undefined;
 };
-const serverSorted = process.argv.includes("--server-sorted");
+const serverVisible = process.argv.includes("--server-visible");
+const serverSorted = serverVisible || process.argv.includes("--server-sorted");
 assert(!serverSorted || sortOption === "name", "--server-sorted uses the name order fixture");
 const sortedDirectories = serverSorted
   ? new Map(directories).set(".", {
@@ -163,6 +203,9 @@ const sortedDirectories = serverSorted
     })
   : directories;
 const baselineModule = previous ? await import(previous) : null;
+const visibleDirectories = serverVisible
+  ? new Map(sortedDirectories).set(".", { ...sortedDirectories.get(".")!, hasHiddenEntries: false })
+  : sortedDirectories;
 const variants: [string, BuildRows][] = baselineModule
   ? [
       ["baseline", baselineModule.indexExplorerTree ?? baselineModule.flattenExplorerTree],
@@ -179,7 +222,12 @@ for (const [variant, flatten] of variants) {
     const expanded = index % 2 === 1;
     const started = performance.now();
     const rows = flatten({
-      directories: variant === "candidate" ? sortedDirectories : directories,
+      directories:
+        variant === "candidate"
+          ? visibleDirectories
+          : serverVisible
+            ? sortedDirectories
+            : directories,
       expandedPaths: new Set(expanded ? ["src"] : []),
       sortOption,
       showHiddenFiles: false,
