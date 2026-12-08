@@ -6015,3 +6015,16 @@ the raw directory cache still scale with the number of children.
 ```sh
 bun benchmarks/directory-suggestions.ts 1000000 /absolute/path/to/baseline.ts --browse
 ```
+
+## Streaming explicit directory browse suggestions
+
+Explicit browse requests read directory entries in batches of 128 and keep
+only the requested number of ranked suggestions. They skip the full sorted
+directory cache. Blank browsing computes the rank fields shared by every
+child once per request.
+
+With one million real files and a 30-result limit, a paired Bun confirmation
+run took a median of 774.48 ms with the previous bounded ranking and 547.81 ms
+with streaming and shared rank fields (1.41×). All 30 paths and kinds matched.
+The benchmark includes opening and reading the directory and excludes
+network transfer. The scan still visits every child to preserve ranking.
