@@ -1,3 +1,4 @@
+import { indexExplorerTree } from "../paseo/packages/app/src/file-explorer/tree.ts";
 import assert from "node:assert/strict";
 import { WorkspaceExplorerCache } from "../paseo/packages/app/src/file-explorer/workspace-cache.ts";
 import { setTimeout } from "node:timers/promises";
@@ -74,6 +75,50 @@ if (process.argv.includes("--stale-workspace") || process.argv.includes("--chang
   process.exit(0);
 }
 
+if (process.argv.includes("--unchanged-listing")) {
+  const entries = Array.from({ length: count }, (_, index) => ({
+    name: `file-${index}`,
+    path: `file-${index}`,
+    kind: "file" as const,
+    size: (index * 65_537) % count,
+    modifiedAt: "2026-01-01T00:00:00.000Z",
+  }));
+  const listing = { path: ".", entries, hasHiddenEntries: false, sort: { by: "name" as const } };
+  const response = structuredClone(listing);
+  const variants: [string, typeof loadExplorerDirectory][] = baseline
+    ? [
+        ["baseline", (await import(baseline)).loadExplorerDirectory],
+        ["candidate", loadExplorerDirectory],
+      ]
+    : [["candidate", loadExplorerDirectory]];
+  for (const [variant, load] of variants) {
+    let state = updateExplorerWorkspaceEntry(new WorkspaceExplorerCache(), "focus", (initial) => ({
+      ...initial,
+      directories: new Map([[".", listing]]),
+    })).get("focus")!;
+    const build = () =>
+      indexExplorerTree({
+        directories: state.directories,
+        expandedPaths: new Set(["."]),
+        sortOption: "size",
+        showHiddenFiles: true,
+      });
+    const before = build().at(0);
+    const start = performance.now();
+    await load({
+      path: ".",
+      updateState: (update) => (state = update(state)),
+      listDirectory: async () => response,
+      fallbackError: "Listing failed",
+    });
+    const after = build().at(0);
+    const elapsedMs = performance.now() - start;
+    assert.equal(after.entry.path, before.entry.path);
+    assert.equal(after === before, variant === "candidate");
+    console.log(JSON.stringify({ variant, count, elapsedMs, reusedRow: after === before }));
+  }
+  process.exit(0);
+}
 const directories = logical ? new LogicalDirectoryCache() : new Map<string, ExplorerDirectory>();
 directories.set(".", root);
 directories.set("docs", docs);

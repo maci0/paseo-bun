@@ -6545,3 +6545,28 @@ and are a diagnostic baseline for subsequent work.
 cd paseo
 PASEO_EXPLORER_LIST_PERF_FILES=10000 npm run test:e2e -w @getpaseo/app -- explorer-list-performance.spec.ts --workers=1
 ```
+
+## Reusing unchanged listings after Explorer refresh
+
+The Explorer reuses the prior entry array when a refreshed listing has
+the same order and metadata. That preserves cached rows and their sort
+order. Individual replies keep a distinct listing identity so an older
+batch cannot overwrite a newer result. Unchanged batch results can keep
+the existing directory map.
+
+In a paired Bun sample over one million generated files, applying an
+unchanged name-ordered reply and looking up the first size-sorted row
+took 284.66 ms before and 16.60 ms after (17.15×). Both selected the
+same file, and the candidate reused the existing row object. The
+measurement excludes network and rendering.
+
+The Chromium 10,000-file scenario completed all seven actions and passed
+with video capture disabled. This diagnostic run recorded 16.7 ms hover,
+72.6 ms expand, 98.1 ms collapse, 209.0 ms sort, 63.6 ms hide, 98.3 ms show,
+and 277.1 ms refresh. The previous-implementation worktree timed out while
+opening its workspace. These samples do not establish a browser speedup.
+
+```sh
+PASEO_BENCH_EXPLORER_REFRESH_BASELINE=/absolute/path/to/baseline.ts \
+  bun benchmarks/explorer-refresh-cache.ts 1000000 --unchanged-listing
+```
