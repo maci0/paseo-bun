@@ -3043,3 +3043,14 @@ three runs was 75.0 ms to build the index and 0.22 µs per cached lookup.
 Each run performed 100 cached lookups with zero additional row reads.
 These measurements cover index work only under a 512 MiB memory cap
 with swap disabled. Run `bun benchmarks/history-page-rows.ts 100000000 --revisit`.
+
+### Paseo Bun 0.20.1-bun.15 History date boundaries
+
+Date headers now bound the search to the sections represented in the
+ordered snapshot. A 100-million-row history containing only older sessions
+dropped from 108 row reads to one. A snapshot entirely from today takes
+two reads. A fixture spanning all five date sections took 106 reads,
+up from 104 because the two endpoint reads establish the section range.
+Both 100-million-row fixtures ran under a 512 MiB memory cap with swap disabled.
+Run `bun benchmarks/history-date-index.ts 100000000 --older` and
+`bun benchmarks/history-date-index.ts 100000000`.
