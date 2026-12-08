@@ -4695,3 +4695,18 @@ before and 449.70 ms after. Cgroup peak memory fell from 311.7 to 187.1 MiB
 under a 768 MiB cap. In the candidate, 1,000 subsequent updates took 0.60 ms
 total in the selector and read zero directory entries. The fixture excludes
 agent map construction, transport, and rendering.
+
+### Foreign workspace ownership without a catalog-sized set
+
+Layout reconciliation only needs foreign ownership for explicitly pinned
+chats. It now checks their IDs against the current session directory and
+historical details. Directory ownership takes precedence, and a pinned tab
+whose ownership is unknown remains open.
+
+With the one-million-agent generated fixture, the first visibility calculation
+took 98.30 ms and the transient unit peaked at 26.5 MiB. The preceding
+materialized-set run took 449.70 ms and peaked at 187.1 MiB. At 100 million
+generated agents, the initial scan took 13.42 s and peaked at 68.3 MiB
+under a 512 MiB cap with swap disabled. The next 1,000 usage updates took
+0.54 ms total in the selector and read no catalog rows. These runs exclude
+creation of the in-memory agent map, transport, and browser rendering.
