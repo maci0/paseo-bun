@@ -4764,3 +4764,12 @@ The isolated browser, test runner, and fixture daemon peaked at 2.6 GiB.
 At 256 workspaces, 512 chats, and 10,000 saved layouts the fixture seeded
 successfully, then the benchmark's 3 GiB cgroup hit its memory limit during
 reload. This workload yielded no action latency data.
+
+Workspace layout hydration now reuses the output of storage validation.
+A matched 11-sample Vitest fixture decoded and restored 10,000 one-tab saved
+layouts on each iteration. Median hydration on the upstream base changed
+from 121.05 to 104.73 ms. On the Bun fork it changed from 156.68 to 151.78 ms,
+with individual samples varying substantially across both runs. The fixture
+uses an in-memory JSON adapter and excludes browser startup, rendering,
+and disk I/O. The upstream change and measurements are in
+[getpaseo/paseo#12509](https://github.com/getpaseo/paseo/pull/12509).
