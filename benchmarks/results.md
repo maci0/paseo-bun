@@ -3435,3 +3435,17 @@ profile used the static build from before the project array reuse change.
 | Reopen History | First row visible, median of 3 cached opens | 326.20 ms |
 | Open New Workspace | Dialog visible, first open | 440.80 ms |
 | Reopen New Workspace | Dialog visible, median of 3 reopens | 367.50 ms |
+
+## Reopening the host project catalog
+
+New Workspace and Import Session reuse the selector across mounts for the same
+host IDs. The selector checks the current project and workspace maps before
+reusing its result. In 12 paired samples with 100,000 projects and one workspace
+per project, median catalog selection fell from 203.36 ms with a fresh selector
+to 0.022 ms with a warmed selector. The benchmark measures catalog selection
+with unchanged data.
+
+```sh
+cd paseo
+PASEO_BENCH_HOST_CATALOG=1 npm -w @getpaseo/app test -- src/stores/session-store-hooks/selectors.test.ts
+```
