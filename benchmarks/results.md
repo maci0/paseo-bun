@@ -7120,3 +7120,17 @@ with an equivalent copy and 0.014 ms when reusing the set. A logical
 100-million-ID set rejects iteration and passed to the storage stub
 untouched. The test measures request preparation with stub storage.
 It excludes loading agent records and projecting payloads.
+
+## Reading sparse activity agents
+
+Run `bun benchmarks/agent-catalog.ts 1000 --mostly-archived --sparse-workspace-request=10000000 --sparse-second-match --compare-sparse-storage-order`
+with and without `--loaded-sparse-workspaces`. Activity reduction can
+consume matching agents in storage order, so this path walks the sparse
+agent index. The ordered listing continues to follow the workspace scope.
+
+Across five samples per variant, median cold SQLite lookup fell from
+50.45 to 0.272 ms, and loaded catalog lookup from 48.24 to 0.0163 ms.
+Both paths verified the same 33 agent IDs. A logical 100-million-ID
+scope that throws on iteration returned the same 33 agents in 0.237 ms
+cold and 0.0215 ms loaded. The fixture measures agent storage lookup
+after receipt of the scope. It excludes workspace listing and browser work.

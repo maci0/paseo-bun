@@ -88,6 +88,7 @@ const sparseWorkspaceArg = process.argv.find(
 const sparseWorkspaceCount = sparseWorkspaceArg
   ? Number(sparseWorkspaceArg.split("=")[1] ?? 1_000_000)
   : 0;
+const compareSparseStorageOrder = process.argv.includes("--compare-sparse-storage-order");
 const sparseSecondMatch = process.argv.includes("--sparse-second-match");
 const sparsePromptRequest = process.argv.includes("--sparse-prompt-request");
 const loadedSparseWorkspaces = process.argv.includes("--loaded-sparse-workspaces");
@@ -508,6 +509,8 @@ async function reopen(directory: string) {
       throw new Error("Incomplete agent catalog");
     }
     let sparseWorkspaceLookupWallMs: number | undefined;
+    let sparseStorageOrderWallMs: number | undefined;
+    let logicalScopeStorageOrderMs: number | undefined;
     let sparsePromptLookupWallMs: number | undefined;
     if (sparseWorkspaceCount > 0) {
       const requested = new Set<string>();
@@ -533,6 +536,40 @@ async function reopen(directory: string) {
         }
       }
       sparseWorkspaceLookupWallMs = samples.sort((a, b) => a - b)[2];
+      if (compareSparseStorageOrder) {
+        const reference = (await storage.listByWorkspaces(requested))
+          .map(({ id }) => id)
+          .toSorted();
+        const scopedSamples: number[] = [];
+        for (let sample = 0; sample < 5; sample++) {
+          const started = performance.now();
+          const records = await storage.listByWorkspaces(requested, { workspaceOrder: "storage" });
+          scopedSamples.push(performance.now() - started);
+          if (
+            JSON.stringify(records.map(({ id }) => id).toSorted()) !== JSON.stringify(reference)
+          ) {
+            throw new Error("Workspace scope changed the selected agents");
+          }
+        }
+        sparseStorageOrderWallMs = scopedSamples.sort((a, b) => a - b)[2];
+        class LogicalWorkspaceScope extends Set<string> {
+          override get size() {
+            return 100_000_000;
+          }
+          override [Symbol.iterator](): SetIterator<string> {
+            throw new Error("The storage read iterated the logical scope");
+          }
+        }
+        const logicalScope = new LogicalWorkspaceScope(
+          sparseSecondMatch ? ["0", secondWorkspace] : ["0"],
+        );
+        const started = performance.now();
+        const records = await storage.listByWorkspaces(logicalScope, { workspaceOrder: "storage" });
+        logicalScopeStorageOrderMs = performance.now() - started;
+        if (JSON.stringify(records.map(({ id }) => id).toSorted()) !== JSON.stringify(reference)) {
+          throw new Error("Logical workspace scope changed the selected agents");
+        }
+      }
       if (sparsePromptRequest) {
         const promptSamples: number[] = [];
         for (let sample = 0; sample < 5; sample++) {
@@ -585,6 +622,8 @@ async function reopen(directory: string) {
         sparseSecondMatch: sparseSecondMatch || undefined,
         loadedSparseWorkspaces: loadedSparseWorkspaces || undefined,
         sparseWorkspaceLookupWallMs,
+        sparseStorageOrderWallMs,
+        logicalScopeStorageOrderMs,
         sparsePromptLookupWallMs,
       }),
     );
@@ -626,6 +665,7 @@ if (process.argv[3] === "--reopen" && process.argv[4]) {
         ...(executionLookup ? ["--execution-lookup"] : []),
         ...(sparseWorkspaceArg ? [sparseWorkspaceArg] : []),
         ...(sparseSecondMatch ? ["--sparse-second-match"] : []),
+        ...(compareSparseStorageOrder ? ["--compare-sparse-storage-order"] : []),
         ...(sparsePromptRequest ? ["--sparse-prompt-request"] : []),
         ...(loadedSparseWorkspaces ? ["--loaded-sparse-workspaces"] : []),
         ...(historyMigration ? ["--history-migration"] : []),
