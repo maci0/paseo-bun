@@ -6845,3 +6845,20 @@ One run recorded 2.10 ms to open the catalog, 6.30 ms for the first lookup,
 and 24.00 ms through the first edit commit. The entire isolated run took
 2 minutes 9 seconds including fixture generation, storage, and cleanup.
 It peaked at 2.9 GiB under a 3,000 MiB memory cap.
+
+## Checking whether an archived workspace left its project empty
+
+Run `bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --empty-project`.
+This creates a SQLite registry with one million active workspaces and checks
+a project with no active workspace. The old path loaded every active record
+to decide whether to include that project in a removal event. The new path
+seeks by project in the existing partial index and stops at the first
+visible workspace. It ignores archived, background, and deferred records.
+
+The full-registry read and check took 4,188.53 ms in one run. The median of
+31 indexed checks was 0.009879 ms. The benchmark excludes fetching the project
+descriptor and sending the removal event. A project with many background
+or deferred workspaces can still require checking rows within that project.
+
+The indexed-only run at ten million active workspaces reported a 0.006482 ms
+median across 31 checks. The benchmark's on-disk fixture was 5.91 GB.

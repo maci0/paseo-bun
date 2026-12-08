@@ -639,3 +639,9 @@ explicitly and include regressions alongside improvements.
 | Read 100 archived agents, second page of upstream WebSocket A/B | 24.50 ms | 21.69 ms | 1.13× | PR measurements | [#10664](https://github.com/getpaseo/paseo/pull/10664) |
 | Open 500-file Changes view, upstream Chromium ready time | 3,036.65 ms | 3,576.43 ms | 0.85× | PR measurements | [#10668](https://github.com/getpaseo/paseo/pull/10668) |
 | Scroll 500-file Changes view, upstream Chromium p95 frame | 32.35 ms | 39.30 ms | 0.82× p95 | PR measurements | [#10668](https://github.com/getpaseo/paseo/pull/10668) |
+
+### Archived workspace updates
+
+| Operation | Before | After | Speedup | Reproduction | Change |
+| --- | ---: | ---: | ---: | --- | --- |
+| Check whether the archived workspace's project is empty · 1,000,000 active SQLite records | 4,188.53 ms | 0.009879 ms | ~424,000× | [Benchmark](benchmarks/results.md#checking-whether-an-archived-workspace-left-its-project-empty) | [Fork commit](https://github.com/maci0/paseo/commit/b172a930f) |

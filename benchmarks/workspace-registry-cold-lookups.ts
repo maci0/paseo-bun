@@ -16,6 +16,8 @@ import { workspaceRegistrySchema } from "../paseo/packages/server/src/server/wor
 const count = Number(process.argv[2] ?? 1_000_000);
 const hydrate = process.argv.includes("--hydrate");
 const active = process.argv.includes("--active");
+const emptyProject = process.argv.includes("--empty-project");
+const indexedOnly = process.argv.includes("--indexed-only");
 const projectPage = process.argv.includes("--project-page");
 const compareProjectionWrites = process.argv.includes("--compare-projection-writes");
 const compactProjectionIndex = process.argv.includes("--compact-projection-index");
@@ -23,7 +25,8 @@ const compareProjection =
   compactProjectionIndex ||
   compareProjectionWrites ||
   process.argv.includes("--compare-projection-index");
-const project = projectPage || compareProjection || process.argv.includes("--project");
+const project =
+  emptyProject || projectPage || compareProjection || process.argv.includes("--project");
 const batch = process.argv.includes("--batch");
 const warm = process.argv.includes("--warm");
 const activeStride = project && process.argv.includes("--single-project") ? 1 : 100_000;
@@ -125,7 +128,43 @@ try {
       }),
     );
   }
-  if (project) {
+  if (emptyProject) {
+    const migrationStarted = performance.now();
+    database = open();
+    const indexBuildMs = performance.now() - migrationStarted;
+    const registry = new FileBackedWorkspaceRegistry(join(home, "workspaces.json"), logger, {
+      database,
+    });
+    const projectId = "project-0";
+    const legacyProjectId = "empty-project";
+    const timings = [];
+    for (let sample = 0; sample < 31; sample++) {
+      const started = performance.now();
+      assert.equal(await registry.hasVisibleWorkspaceForProject(legacyProjectId), false);
+      timings.push(performance.now() - started);
+    }
+    timings.sort((a, b) => a - b);
+    let baselineMs: number | undefined;
+    if (!indexedOnly) {
+      const started = performance.now();
+      const visible = (await registry.listActive()).some(
+        (record) => record.projectId === legacyProjectId && !record.background,
+      );
+      baselineMs = performance.now() - started;
+      assert.equal(visible, false);
+    }
+    assert.equal(await registry.hasVisibleWorkspaceForProject(projectId), true);
+    console.log(
+      JSON.stringify({
+        action: "empty-project",
+        count,
+        baselineMs,
+        indexedMs: timings[15],
+        indexBuildMs,
+      }),
+    );
+  }
+  if (project && !emptyProject) {
     const migrationStarted = performance.now();
     database = open();
     const indexBuildMs = performance.now() - migrationStarted;
