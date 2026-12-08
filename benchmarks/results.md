@@ -4075,3 +4075,18 @@ Under the 24-workspace launcher profile, first click-to-visible moved from
 164.10 ms maximum, versus 81.20 ms and 103.20 ms in the preceding run.
 The source-mapped profiles attributed about 7.4 ms to height measurement in
 both runs, so the avoided DOM setup does not establish a launcher speedup.
+
+### Provider subagent activity beside idle agents
+
+`bun benchmarks/provider-subagent-activity.ts 100000 10` calls the agent
+manager's activity reader with one running public parent, one internal
+parent, one unloaded parent in the running index, and a synthetic iterator
+of idle parents. The store stub returns both a running and a completed child,
+and the harness checks that only the running child is returned.
+
+At 100,000 idle entries, ten reads fell from 176.81 ms to 0.25 ms and
+peak process memory fell from 190.7 MiB to 71.1 MiB. Idle-parent visits fell
+from one million to zero. With the idle iterator sized to 100M entries,
+ten candidate reads took 0.26 ms with ten store calls and zero idle visits.
+The 100M entries were available through a generator. This isolates the
+manager's dispatch and excludes database I/O and the cost of retaining agents.
