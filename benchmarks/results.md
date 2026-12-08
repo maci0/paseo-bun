@@ -4430,3 +4430,29 @@ A separate Chromium component test forces the document to scroll 80 pixels
 during a drag with the pointer held still. It failed on upstream main with
 the document still at 80 pixels and passed with the event-driven correction.
 The test also checks that the resize commits the expected width.
+
+### Reusing the layout of overflowing pointer tabs
+
+Pointer-mode tabs preserve their natural widths while the row is too
+narrow to fit their minimum widths. The layout hook now shares one
+memoized width input throughout that range. It uses the actual viewport
+width once the row can fit the minimum widths.
+
+| Median of four 12-step Explorer drags | Before | After |
+| --- | ---: | ---: |
+| Renderer task time | 286.43 ms | 196.67 ms |
+| Script time | 150.32 ms | 67.41 ms |
+| Style recalculation | 65.76 ms | 63.65 ms |
+| Automation wall time | 391.49 ms | 283.22 ms |
+
+The source-mapped production Chromium fixture used 256 backend chats,
+64 workspaces, and 2,000 cached layouts. Inclusive samples in the desktop
+tab row fell from 147.78 ms to 28.47 ms across the four drags. All widths
+persisted. Two Chromium overflow tests verified wheel panning and active
+tab reveal. Twenty-two unit tests passed, including the fit boundary.
+An upstream-main build with the equivalent patch passed its overflow
+Playwright test and 22 unit tests.
+
+An independent Open with menu experiment eliminated its hook samples,
+but median renderer time was 291.34 ms against 286.43 ms. The experiment
+passed the file-panel picker test and was left out.
