@@ -5605,3 +5605,21 @@ candidate IDs and this benchmark has no browser or network activity.
 ```sh
 bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page --single-project --warm
 ```
+
+### Compact history for inactive workspace status
+
+The directory retains the timestamp alone for workspaces in the done
+bucket. Other buckets retain the status and timestamp together, so the
+directory can still detect transitions and retain their times.
+
+After a page from a hydrated million-workspace project with no running
+agents or terminals, the directory retained one million history entries
+in both versions. Those entries contained one million status objects
+before and zero after. Bun's JavaScript heap growth across the page
+fell from 145.09 MiB to 114.47 MiB in a paired run with garbage collection
+before and after each timed read. These figures measure retained heap
+growth from the whole page, including the status table.
+
+```sh
+bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page --single-project --warm --retained-heap
+```

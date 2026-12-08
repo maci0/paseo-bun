@@ -186,6 +186,9 @@ try {
           githubRuntime: null,
         }),
       });
+      const heap = process.argv.includes("--retained-heap") ? await import("bun:jsc") : undefined;
+      if (heap) Bun.gc(true);
+      const heapBefore = heap?.heapStats().heapSize;
       const started = performance.now();
       const result = await directory.listFetchEntries({
         type: "fetch_workspaces_request",
@@ -198,6 +201,15 @@ try {
       assert.equal(result.pageInfo.hasMore, Math.ceil(count / activeStride) > 200);
       assert(result.entries.every((entry) => entry.projectId === projectId));
       assert.deepEqual(result.emptyProjects, []);
+      const history = (
+        directory as unknown as {
+          bucketHistoryByWorkspaceId: ReadonlyMap<string, unknown>;
+        }
+      ).bucketHistoryByWorkspaceId;
+      let historyObjects = 0;
+      for (const value of history.values()) if (typeof value === "object") historyObjects++;
+      if (heap) Bun.gc(true);
+      const heapAfter = heap?.heapStats().heapSize;
       console.log(
         JSON.stringify({
           action: "project-page",
@@ -208,6 +220,12 @@ try {
           resultCount: result.entries.length,
           promptWorkspaceIds,
           archiveStateReads,
+          historyEntries: history.size,
+          historyObjects,
+          retainedHeapGrowthBytes:
+            heapBefore !== undefined && heapAfter !== undefined
+              ? heapAfter - heapBefore
+              : undefined,
           registryReadMs,
           elapsedMs,
           indexBuildMs,
