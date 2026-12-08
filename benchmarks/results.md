@@ -5789,3 +5789,9 @@ Both strategies return the same tab, and the harness also checks a miss.
 
 The lookup stage avoids allocating a full tab list. The numbers exclude
 the action's layout mutation, persistence, and rendering.
+
+The same harness also measures predicate lookup, used to locate existing
+file, diff, and pull request tabs. At one million tabs, a match in the
+first position took 4.08 ms with flattening and under 0.01 ms with an
+early-exit tree walk. A match in the last position took 12.55 ms and
+7.38 ms respectively (1.70×). These are medians from the lookup stage.

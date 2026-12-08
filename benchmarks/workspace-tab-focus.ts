@@ -10,6 +10,7 @@ import {
   findPaneById,
   findPaneContainingTab,
   findTabById,
+  findTabMatching,
   focusTabInLayout,
   normalizeLayout,
 } from "../paseo/packages/app/src/stores/workspace-layout-actions.ts";
@@ -148,12 +149,29 @@ for (const count of counts) {
       return (samples[5]! + samples[6]!) / 2;
     });
     assert.equal(findTabById(initial.root, "missing-tab"), undefined);
+    const predicateMeasurements = [tabs[0]!.tabId, tabId].map((id) => {
+      const matches: Parameters<typeof findTabMatching>[1] = (tab) => tab.tabId === id;
+      const expected = collectAllTabs(initial.root).find(matches);
+      return [
+        () => collectAllTabs(initial.root).find(matches),
+        () => findTabMatching(initial.root, matches),
+      ].map((find) => {
+        const samples = Array.from({ length: 12 }, () => {
+          const start = performance.now();
+          assert.equal(find(), expected);
+          return performance.now() - start;
+        }).sort((left, right) => left - right);
+        return (samples[5]! + samples[6]!) / 2;
+      });
+    });
     console.log(
       JSON.stringify({
         tabs: count,
         coldLookupMs,
         flattenMedianMs: measurements[0],
         lookupMedianMs: measurements[1],
+        predicateFirstMs: predicateMeasurements[0],
+        predicateLastMs: predicateMeasurements[1],
       }),
     );
     continue;
