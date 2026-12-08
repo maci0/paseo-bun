@@ -4199,3 +4199,14 @@ across 166 event-and-target groups.
 These are renderer task-time samples from one run per build. They include
 background activity and do not establish an end-to-end speedup for each
 action. The workspace-switch maximum regressed in this sample.
+
+The larger chat scenario used 128 chats and 64 Git workspaces created
+through the daemon, alongside 2,000 single-tab cached layouts. It passed
+in 50.5 seconds and recorded 472 trusted events across 166 groups.
+Renderer task medians were 2.74 ms for workspace hover, 7.87 ms for chat
+hover, 89.55 ms for chat switching, and 233.31 ms for cached History open.
+The first launcher took 588.30 ms from click to visible, and repeat opens
+took 59.70 to 65.10 ms. This run peaked at 2.4 GiB. The first attempt hit
+Chromium's localStorage quota because the harness cloned the 128-tab
+layout into every cached workspace. Cached layouts now use a separate
+single-tab fixture.

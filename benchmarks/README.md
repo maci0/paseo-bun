@@ -279,7 +279,8 @@ CI=1 E2E_WORKERS=1 E2E_METRO_PRODUCTION=1 \
 ```
 
 Set `PASEO_SIDEBAR_INTERACTION_STATUS_GROUPING=1` to profile the status
-grouping. Set `PASEO_SIDEBAR_INTERACTION_CACHED_LAYOUTS=1000` to load saved
+grouping. Set `PASEO_SIDEBAR_INTERACTION_CHATS=128` to seed 128 chats in
+the active workspace through the isolated daemon. Set `PASEO_SIDEBAR_INTERACTION_CACHED_LAYOUTS=1000` to load saved
 layouts for 1,000 additional workspaces. Chrome DevTools can open the CPU
 profile from the Playwright output.
 
