@@ -4301,3 +4301,22 @@ These are layout-action timings in Bun. They exclude hydration, persistence,
 and rendering. The million-tab run peaked at 1.5 GiB within a 3 GiB cap.
 The pinned .7 History date index also passed a separate 100-million-row
 synthetic boundary check with 106 reads.
+
+### Restoring parent-linked tabs with unique IDs
+
+Layout normalization now skips duplicate-ID link cleanup after tab repair
+finds no ambiguities. The first normalization pass still validates every
+parent and child endpoint. A layout with ambiguous IDs still uses the
+existing cleanup.
+
+| Tabs | Baseline median | Median with cleanup skipped |
+| ---: | ---: | ---: |
+| 10,000 | 4.71 ms | 4.59 ms |
+| 100,000 | 62.63 ms | 49.35 ms |
+| 1,000,000 | 1,040.76 ms | 869.41 ms |
+
+Five normalizations per build used synthetic tabs with one parent link per
+child and stayed below 1.8 GiB in a 3 GiB transient unit. Results exclude
+browser startup and painting. An additional experiment that also replaced
+entry enumeration with a key lookup loop took 1,295 ms at one million
+tabs against 1,222 ms for its baseline and was dropped.

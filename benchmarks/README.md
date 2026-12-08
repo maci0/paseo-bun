@@ -298,6 +298,8 @@ Set `PASEO_BENCH_PARENT_LINKS=1` when running
 to measure focus changes with one parent link per child tab. Set
 `PASEO_BENCH_PARENT_LINKS_COMPARE` to the absolute path of a second
 `workspace-layout-actions.ts` to compare implementations.
+Add `PASEO_BENCH_PARENT_LINKS_RESTORE=1` to time layout normalization
+instead of focus changes.
 
 Set `PASEO_SIDEBAR_INTERACTION_PROFILE_ACTION=workspace-switch` to capture
 one CPU profile per workspace switch. The value can be any action name in

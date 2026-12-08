@@ -90,6 +90,23 @@ for (const count of counts) {
       ["checkout", { normalizeLayout, focusTabInLayout }],
       ...(other ? [["compare", other] as const] : []),
     ] as const) {
+      if (process.env.PASEO_BENCH_PARENT_LINKS_RESTORE === "1") {
+        const restoreTimings = [];
+        for (let iteration = 0; iteration < 5; iteration++) {
+          const start = performance.now();
+          const restored = actions.normalizeLayout(initialInput);
+          restoreTimings.push(performance.now() - start);
+          assert.equal(Object.keys(restored.parentTabIdByTabId ?? {}).length, count - 1);
+        }
+        console.log(
+          JSON.stringify({
+            tabs: count,
+            build,
+            restoreMedianMs: restoreTimings.sort((a, b) => a - b)[2],
+          }),
+        );
+        continue;
+      }
       let layout = actions.normalizeLayout(initialInput);
       const timings: number[] = [];
       for (let iteration = 0; iteration < 15; iteration++) {
