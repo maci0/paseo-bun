@@ -5522,6 +5522,10 @@ This isolates cursor selection and ranking. In the full dense fixture,
 a project with one million active SQLite rows still took 2.98 s for
 the first page and 3.34 s for the second. The SQL read and preview
 construction still process the matching workspace records.
+In a repeat that timed the stages separately, SQLite record retrieval
+and validation inside the registry took 3.31 s of a 4.45 s first page
+and 3.51 s of a 4.45 s second page. Those totals come from the
+instrumented run and vary with the environment.
 
 ```sh
 bun benchmarks/workspace-rank-latency.ts 10000000

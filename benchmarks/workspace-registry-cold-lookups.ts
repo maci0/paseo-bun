@@ -123,6 +123,15 @@ try {
     if (warm) await registry.listAll();
     if (projectPage) {
       let promptWorkspaceIds = 0;
+      let registryReadMs = 0;
+      const readWorkspaces = async (read: () => Promise<(typeof template)[]>) => {
+        const started = performance.now();
+        try {
+          return await read();
+        } finally {
+          registryReadMs += performance.now() - started;
+        }
+      };
       const projectRecord = createPersistedProjectRecord({
         projectId,
         rootPath: "/workspace",
@@ -133,9 +142,13 @@ try {
       });
       const directory = new WorkspaceDirectory({
         logger,
-        workspaceRegistry: hydrate
-          ? { listActive: () => registry.listActive(), get: (id) => registry.get(id) }
-          : registry,
+        workspaceRegistry: {
+          listActive: () => readWorkspaces(() => registry.listActive()),
+          listActiveForProject: hydrate
+            ? undefined
+            : (id) => readWorkspaces(() => registry.listActiveForProject(id)),
+          get: (id) => registry.get(id),
+        },
         projectRegistry: {
           list: async () => [projectRecord],
           get: async (id) => (id === projectId ? projectRecord : null),
@@ -190,6 +203,7 @@ try {
           warm,
           resultCount: result.entries.length,
           promptWorkspaceIds,
+          registryReadMs,
           elapsedMs,
           indexBuildMs,
           rssBytes: process.memoryUsage.rss(),
@@ -198,6 +212,7 @@ try {
       if (process.argv.includes("--second-page")) {
         const cursor = result.pageInfo.nextCursor;
         assert(cursor);
+        registryReadMs = 0;
         const started = performance.now();
         const second = await directory.listFetchEntries({
           type: "fetch_workspaces_request",
@@ -213,6 +228,7 @@ try {
             action: "project-page-2",
             count,
             elapsedMs,
+            registryReadMs,
             rssBytes: process.memoryUsage.rss(),
           }),
         );
