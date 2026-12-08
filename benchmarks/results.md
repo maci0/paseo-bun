@@ -3668,8 +3668,15 @@ bun benchmarks/agent-catalog.ts 1000000 --mostly-archived --archived-search --ti
 
 With ten million records, the pruned search read one candidate and took
 3.90 ms after a 1.34 ms reopen. Catalog import and close took 118.82 s
-under a 2 GiB cgroup limit. The optimized 100-million-record run was
-started separately under the same 1 GiB limit as its baseline.
+under a 2 GiB cgroup limit.
+
+At 100 million persisted records under the same 1 GiB cgroup limit as the
+baseline, the indexed search read one candidate and returned it in 4.24 ms.
+The earlier full scan took 240.93 s. This run spent 35 min 8 s seeding and
+closing the catalog and 22.07 s reopening it. Both stages are outside the
+search timer. The child reported 343,556 KiB peak RSS and a 4.29 ms timer
+heartbeat. The fixture has one titled conversation and a workspace name that
+cannot match the query.
 
 ### Sparse archived search with a workspace-name match
 
