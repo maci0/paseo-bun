@@ -5349,6 +5349,9 @@ and index migration are outside the timer.
 
 The indexed page took 1,107× less time in this single paired comparison.
 The fixture completed under a 3 GiB unit memory cap with swap disabled.
+At ten million active rows, the indexed first page returned all 100
+workspaces in 38.77 ms with 58.3 MiB process RSS. The additive index took
+30.46 s to build outside the timer in that 2 GiB run.
 
 ```sh
 bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page --hydrate
