@@ -5416,10 +5416,34 @@ with synthetic records and verify the exact result. The timer excludes
 seeding, descriptor rebuilding, wire serialization, and UI work.
 On the upstream checkout under Node 26.14.0, the same fixture measured
 185.210 ms before and 0.001432 ms after (129,337×).
+The indexed Bun read also ran against ten million retained entities.
+Its median was 0.962 µs with about 2.76 GiB process RSS for the seeded
+collection. The run used a 4 GiB memory cap with swap disabled. It had
+no paired baseline at that size.
 
 ```sh
 baseline=$(mktemp --suffix=.ts)
 git -C paseo show ffec4cc0a:packages/server/src/server/sync/versioned-collection.ts > "$baseline"
 bun benchmarks/directory-sync-cursor.ts 1000000 "$baseline"
 bun benchmarks/directory-sync-cursor.ts 1000000
+```
+
+### Content-equal workspace store updates
+
+An incoming workspace descriptor that matches the current store entry
+now skips the full workspace map copy. An update that only clears restore
+status also reuses the descriptor map.
+
+In the Bun fixture, merging one content-equal descriptor into the actual
+Zustand store containing one million synthetic workspaces took
+17.825 ms before and 0.003597 ms after (4,956× median of 11 trials). Each
+trial checks that the store retained the same map. The timing covers the
+store call, without browser work or rendering.
+
+```sh
+baseline=$(mktemp "$PWD/paseo/packages/app/src/stores/.workspace-store-baseline.XXXXXX.ts")
+git -C paseo show 73336730e:packages/app/src/stores/session-store.ts > "$baseline"
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-store-merge.ts 1000000 "$baseline"
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-store-merge.ts 1000000
+unlink "$baseline"
 ```

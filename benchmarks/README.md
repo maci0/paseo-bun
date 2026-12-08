@@ -815,3 +815,11 @@ a path to the previous `versioned-collection.ts` to compare implementations.
 ```sh
 bun benchmarks/directory-sync-cursor.ts 1000000
 ```
+
+### Content-equal workspace store updates
+
+Time a content-equal descriptor merge in the production app store.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-store-merge.ts 1000000
+```
