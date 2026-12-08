@@ -6236,3 +6236,24 @@ PASEO_BENCH_FILE_EXPLORER_BASELINE=/absolute/path/to/baseline.ts \\
   bun benchmarks/file-explorer-expansion.ts 4000000 name --server-visible --lookup
 bun benchmarks/file-explorer-expansion.ts 100000000 --logical-visible
 ```
+
+## Paging large directory responses
+
+An opt-in daemon request returns up to the requested limit and a continuation
+cursor. It scans the live directory on each request and keeps at most
+`limit + 1` candidates. The desktop Explorer still uses the full-list request.
+
+In a single paired run against 100,000 real files, the name-ordered full listing
+took 415.95 ms and produced 11,277,867 bytes of serialized JSON. The first 200
+entries took 394.09 ms and produced 22,726 bytes, a 496.25× reduction in
+serialized size. Timing covers the service call and excludes serialization and
+transport. The run did not isolate per-variant peak memory.
+
+The production selector processed 100 million generated candidates in 4.36 s,
+returned 200 entries, and reached 86 MiB peak process RSS. This workload
+excludes filesystem I/O and transport.
+
+```sh
+bun benchmarks/file-explorer-directory-listing.ts 100000 --compare-page
+bun benchmarks/explorer-directory-page.ts 100000000 200
+```

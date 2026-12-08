@@ -10,6 +10,8 @@ assert(Number.isSafeInteger(count) && count > 0);
 const baseline = process.env.PASEO_BENCH_DIRECTORY_LISTING_BASELINE;
 const compareProbe = process.argv.includes("--compare-probe");
 const compareNameOrder = process.argv.includes("--compare-name-order");
+const comparePage = process.argv.includes("--compare-page");
+assert(!comparePage || count > 200);
 const guard = new DaemonStateGuard({ paseoHome: tmpdir(), canAccessDaemonState: () => true });
 const compareGuard = process.argv.includes("--compare-guard");
 const variants: [string, typeof listDirectoryEntries][] = compareGuard
@@ -62,6 +64,22 @@ if (compareNameOrder) {
     ["requested-name-order", ({ root }) => listDirectoryEntries({ root, sort: { by: "name" } })],
   );
 }
+if (comparePage) {
+  variants.splice(
+    0,
+    variants.length,
+    ["full-name-order", ({ root }) => listDirectoryEntries({ root, sort: { by: "name" } })],
+    [
+      "first-page",
+      ({ root }) =>
+        listDirectoryEntries({
+          root,
+          sort: { by: "name" },
+          page: { limit: 200 },
+        }),
+    ],
+  );
+}
 const root = await mkdtemp(join(tmpdir(), "paseo-list-directory-"));
 try {
   for (let start = 0; start < count; start += 128) {
@@ -70,6 +88,7 @@ try {
       Array.from({ length }, (_, index) => writeFile(join(root, `file-${start + index}.txt`), "")),
     );
   }
+  let expectedFirstPage: string[] | undefined;
   for (const [variant, list] of variants) {
     if (typeof Bun !== "undefined") Bun.gc(true);
     else globalThis.gc?.();
@@ -91,15 +110,26 @@ try {
       const elapsedMs = performance.now() - started;
       sample();
       assert.equal(result.path, ".");
-      assert.equal(result.entries.length, variant === "probe" ? 0 : count);
-      if (variant !== "probe") {
+      const paged = variant === "first-page";
+      const expectedCount = paged ? 200 : variant === "probe" ? 0 : count;
+      assert.equal(result.entries.length, expectedCount);
+      if (paged) {
+        assert(result.page?.next);
+        assert.deepEqual(
+          result.entries.map((entry) => entry.path),
+          expectedFirstPage,
+        );
+      } else if (comparePage) {
+        expectedFirstPage = result.entries.slice(0, 200).map((entry) => entry.path);
+      }
+      if (variant !== "probe" && !paged) {
         assert(result.entries.some((entry) => entry.path === `file-${count - 1}.txt`));
       }
       for (let index = 1; index < result.entries.length; index++) {
         const previousEntry = result.entries[index - 1]!;
         const current = result.entries[index]!;
         assert(
-          compareNameOrder
+          compareNameOrder || comparePage
             ? previousEntry.name.localeCompare(current.name) <= 0
             : previousEntry.modifiedAt > current.modifiedAt ||
                 (previousEntry.modifiedAt === current.modifiedAt &&
@@ -114,6 +144,12 @@ try {
           maxCallbackGapMs,
           maxGapStartedAtMs,
           rssBytes: process.memoryUsage.rss(),
+          ...(comparePage
+            ? {
+                entries: result.entries.length,
+                jsonBytes: Buffer.byteLength(JSON.stringify(result)),
+              }
+            : {}),
         }),
       );
     } finally {
