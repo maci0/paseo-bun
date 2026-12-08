@@ -6145,3 +6145,23 @@ sorting on the cold path. It excludes daemon requests and browser rendering.
 PASEO_BENCH_FILE_EXPLORER_BASELINE=/absolute/path/to/baseline.ts \\
   bun benchmarks/file-explorer-expansion.ts 1000000 name
 ```
+
+## Allocating Explorer rows on demand
+
+The indexed tree now caches sorted entries and creates render-row objects as
+the virtual list asks for them. A directory keeps at most 2,048 render-row
+objects for reuse. Index construction and path lookups can use the sorted
+entries directly.
+
+In isolated Bun processes with four million generated files, peak process
+RSS fell from 1,684,980 KiB to 1,334,128 KiB (20.8%). Median warm tree
+construction was 251.47 ms before and 5.25 µs after. Cold sorting times varied
+across runs. The isolated lazy-row run took 7.13 s and its baseline 8.90 s,
+while a prior isolated run of the first indexed implementation took 6.71 s
+against a 3.92 s baseline. These fixtures exclude loading files and rendering.
+
+```sh
+PASEO_BENCH_FILE_EXPLORER_BASELINE=/absolute/path/to/baseline.ts \\
+  bun benchmarks/file-explorer-expansion.ts 4000000 name --baseline-only
+bun benchmarks/file-explorer-expansion.ts 4000000 name
+```

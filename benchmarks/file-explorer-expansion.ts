@@ -156,7 +156,10 @@ const variants: [string, BuildRows][] = previous
     ]
   : [["candidate", indexExplorerTree]];
 
+const baselineOnly = process.argv.includes("--baseline-only");
+assert(!baselineOnly || previous, "Set PASEO_BENCH_FILE_EXPLORER_BASELINE for --baseline-only");
 for (const [variant, flatten] of variants) {
+  if (baselineOnly && variant !== "baseline") continue;
   let reference: ExplorerTreeRow | undefined;
   const samples = Array.from({ length: 7 }, (_, index) => {
     const expanded = index % 2 === 1;
