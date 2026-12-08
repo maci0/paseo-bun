@@ -7210,3 +7210,15 @@ alternating samples fell from 17.45 ms to 0.0062 ms. The logical
 100-million-descriptor fixture completed in 0.0254 ms while forbidding
 iteration of the unrelated bucket. Timings cover the descriptor data
 structure and exclude separate timelines, row projection, and rendering.
+
+## Updating provider descriptors across many parents
+
+Run `bun benchmarks/provider-subagent-parent-index.ts 1000000 --many-parents`.
+One million parent keys share a fixture child bucket. Updating one child
+took 17.85 ms median with a full parent map copy and 0.0089 ms with
+a sharded parent index over ten samples per path. The process peaked at
+906.5 MiB under systemd unit memory accounting, including
+both indexes and setup. The test checks that the previous snapshot and an
+unrelated bucket still point to their original values. Each update copies
+one shard and the affected child bucket. Rendering and separate timeline
+storage are outside the measurement.
