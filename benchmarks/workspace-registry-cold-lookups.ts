@@ -17,8 +17,11 @@ const hydrate = process.argv.includes("--hydrate");
 const active = process.argv.includes("--active");
 const projectPage = process.argv.includes("--project-page");
 const compareProjectionWrites = process.argv.includes("--compare-projection-writes");
+const compactProjectionIndex = process.argv.includes("--compact-projection-index");
 const compareProjection =
-  compareProjectionWrites || process.argv.includes("--compare-projection-index");
+  compactProjectionIndex ||
+  compareProjectionWrites ||
+  process.argv.includes("--compare-projection-index");
 const project = projectPage || compareProjection || process.argv.includes("--project");
 const batch = process.argv.includes("--batch");
 const warm = process.argv.includes("--warm");
@@ -125,12 +128,15 @@ try {
     const projectId = "project-0";
     if (warm) await registry.listAll();
     if (compareProjection) {
+      const workspaceIdProjection = compactProjectionIndex
+        ? "(json_extract(record, '$.workspaceId') IS +id)"
+        : "json_extract(record, '$.workspaceId')";
       const before = database.read((sql) => sql.get<{ page_count: number }>("PRAGMA page_count"));
       if (compareProjectionWrites) measureProjectionWrites("shipped-index", database);
       const indexStarted = performance.now();
       database.write((sql) =>
         sql.exec(`CREATE INDEX benchmark_workspace_projection ON workspace_registry_records(
-          json_extract(record, '$.projectId'), position, id, json_extract(record, '$.workspaceId'),
+          json_extract(record, '$.projectId'), position, id, ${workspaceIdProjection},
           json_extract(record, '$.createdAt'), json_type(record, '$.background')
         ) WHERE coalesce(json_extract(record, '$.archivedAt'), '') = ''`),
       );
@@ -138,7 +144,11 @@ try {
       const after = database.read((sql) => sql.get<{ page_count: number }>("PRAGMA page_count"));
       assert(before && after);
       console.log(
-        JSON.stringify({ indexMs, additionalPages: after.page_count - before.page_count }),
+        JSON.stringify({
+          compactProjectionIndex,
+          indexMs,
+          additionalPages: after.page_count - before.page_count,
+        }),
       );
       for (const index of [
         "workspace_registry_active_project",
@@ -149,8 +159,12 @@ try {
         const started = performance.now();
         let scanned = 0;
         database.read((sql) => {
-          for (const row of sql.iterate<{ id: string; workspaceId: string; createdAt: string }>(
-            `SELECT id, json_extract(record, '$.workspaceId') AS workspaceId,
+          for (const row of sql.iterate<{
+            id: string;
+            identity: string | number;
+            createdAt: string;
+          }>(
+            `SELECT id, ${workspaceIdProjection} AS identity,
               json_extract(record, '$.createdAt') AS createdAt,
               json_type(record, '$.background') AS backgroundType
             FROM workspace_registry_records INDEXED BY ${index}
@@ -158,7 +172,10 @@ try {
               AND json_extract(record, '$.projectId') = ? ORDER BY position`,
             projectId,
           )) {
-            if (row.id !== row.workspaceId || row.createdAt !== timestamp) {
+            if (
+              row.identity !== (compactProjectionIndex ? 1 : row.id) ||
+              row.createdAt !== timestamp
+            ) {
               throw new Error("Unexpected workspace projection");
             }
             scanned++;

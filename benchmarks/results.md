@@ -5671,3 +5671,11 @@ experimental index. Archive batches alternate archive and restore.
 The second shipped-index run was faster than the first for both operations.
 These exploratory timings show the size of the possible write cost. Run
 order and concurrent I/O are still sources of variance.
+
+A second one-million-row run used `--compact-projection-index` to store a
+boolean identity check in place of the duplicate JSON workspace ID. The
+shipped index took 714.37–743.75 ms, while the compact expression index
+took 142.89–152.27 ms (4.94× by mean). The compact index built in 949.03 ms
+and used 17,533 additional pages (68.49 MiB), 19% fewer pages than the
+first covering-index experiment on the same fixture. The timing ranges
+are paired within each run.
