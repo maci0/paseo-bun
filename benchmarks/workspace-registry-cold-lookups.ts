@@ -173,6 +173,15 @@ try {
         measureProjectionWrites("shipped-index", database);
       }
     } else if (projectPage) {
+      const matching = Math.ceil(count / activeStride);
+      // Keep the reference sort bounded while asserting exact pages on sparse registries.
+      const expectedIds =
+        matching <= 10_000
+          ? Array.from(
+              { length: matching },
+              (_, index) => `workspace-${index * activeStride}`,
+            ).sort((left, right) => left.localeCompare(right))
+          : null;
       let promptWorkspaceIds = 0;
       let archiveStateReads = 0;
       let projectedRecords = 0;
@@ -264,8 +273,13 @@ try {
         page: { limit: 200 },
       });
       const elapsedMs = performance.now() - started;
-      assert.equal(result.entries.length, Math.min(200, Math.ceil(count / activeStride)));
-      assert.equal(result.pageInfo.hasMore, Math.ceil(count / activeStride) > 200);
+      assert.equal(result.entries.length, Math.min(200, matching));
+      assert.equal(result.pageInfo.hasMore, matching > 200);
+      if (expectedIds)
+        assert.deepEqual(
+          result.entries.map(({ id }) => id),
+          expectedIds.slice(0, 200),
+        );
       assert(result.entries.every((entry) => entry.projectId === projectId));
       assert.deepEqual(result.emptyProjects, []);
       const history = (
@@ -281,7 +295,7 @@ try {
         JSON.stringify({
           action: "project-page",
           count,
-          matching: Math.ceil(count / activeStride),
+          matching,
           hydrate,
           warm,
           resultCount: result.entries.length,
@@ -305,6 +319,10 @@ try {
         const cursor = result.pageInfo.nextCursor;
         assert(cursor);
         registryReadMs = 0;
+        projectedRecords = 0;
+        hydratedRecords = 0;
+        promptWorkspaceIds = 0;
+        archiveStateReads = 0;
         const started = performance.now();
         const second = await directory.listFetchEntries({
           type: "fetch_workspaces_request",
@@ -313,12 +331,26 @@ try {
           page: { limit: 200, cursor },
         });
         const elapsedMs = performance.now() - started;
-        assert.equal(second.entries.length, Math.min(200, Math.ceil(count / activeStride) - 200));
+        assert.equal(second.entries.length, Math.min(200, matching - 200));
+        assert.equal(second.pageInfo.prevCursor, cursor);
+        assert.equal(second.pageInfo.hasMore, matching > 400);
+        if (expectedIds) {
+          assert.deepEqual(
+            second.entries.map(({ id }) => id),
+            expectedIds.slice(200, 400),
+          );
+        }
         assert(result.entries.at(-1)!.id.localeCompare(second.entries[0]!.id) < 0);
         console.log(
           JSON.stringify({
             action: "project-page-2",
             count,
+            matching,
+            resultCount: second.entries.length,
+            projectedRecords,
+            hydratedRecords,
+            promptWorkspaceIds,
+            archiveStateReads,
             elapsedMs,
             registryReadMs,
             rssBytes: process.memoryUsage.rss(),
