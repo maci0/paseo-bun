@@ -12,11 +12,22 @@ import { workspaceRegistrySchema } from "../paseo/packages/server/src/server/wor
 
 const count = Number(process.argv[2] ?? 1_000_000);
 const hydrate = process.argv.includes("--hydrate");
+const active = process.argv.includes("--active");
+const activeStride = 100_000;
 assert(Number.isSafeInteger(count) && count > 1);
 const home = await mkdtemp(join(tmpdir(), "paseo-registry-cold-"));
 const file = join(home, "workspaces.sqlite");
 const logger = pino({ level: "silent" });
-const open = () => openDaemonDatabase({ path: file, modules: [workspaceRegistrySchema], logger });
+const open = (beforeActiveIndex = false) =>
+  openDaemonDatabase({
+    path: file,
+    modules: [
+      beforeActiveIndex
+        ? { ...workspaceRegistrySchema, migrations: workspaceRegistrySchema.migrations.slice(0, 1) }
+        : workspaceRegistrySchema,
+    ],
+    logger,
+  });
 const timestamp = "2026-01-01T00:00:00.000Z";
 const template = createPersistedWorkspaceRecord({
   workspaceId: "seed",
@@ -28,7 +39,7 @@ const template = createPersistedWorkspaceRecord({
   updatedAt: timestamp,
   archivedAt: timestamp,
 });
-let database = open();
+let database = open(active);
 try {
   const seedStart = performance.now();
   for (let offset = 0; offset < count; offset += 50_000) {
@@ -42,11 +53,14 @@ try {
         `WITH RECURSIVE ids(n) AS (SELECT CAST(? AS INTEGER) UNION ALL SELECT n + 1 FROM ids WHERE n + 1 < ?)
          INSERT INTO workspace_registry_records (id, cwd, record)
          SELECT 'workspace-' || n, '/workspace/' || n,
-           json_set(?, '$.workspaceId', 'workspace-' || n, '$.cwd', '/workspace/' || n)
+           json_set(?, '$.workspaceId', 'workspace-' || n, '$.cwd', '/workspace/' || n,
+             '$.archivedAt', CASE WHEN ? AND n % ${activeStride} = 0 THEN NULL ELSE ? END)
          FROM ids`,
         offset,
         Math.min(offset + 50_000, count),
         JSON.stringify(template),
+        active ? 1 : 0,
+        timestamp,
       );
       sql.run("INSERT OR IGNORE INTO workspace_registry_state VALUES (1)");
     });
@@ -54,7 +68,41 @@ try {
   database.close();
   const diskBytes = (await stat(file)).size;
   console.log(JSON.stringify({ count, diskBytes, seedMs: performance.now() - seedStart }));
-  for (const action of ["id", "path"] as const) {
+  if (active) {
+    const migrationStarted = performance.now();
+    database = open();
+    const indexBuildMs = performance.now() - migrationStarted;
+    const registry = new FileBackedWorkspaceRegistry(join(home, "workspaces.json"), logger, {
+      database,
+    });
+    const started = performance.now();
+    if (hydrate) await registry.listAll();
+    else await registry.initialize();
+    const listed = await registry.listActive();
+    const elapsedMs = performance.now() - started;
+    assert.equal(listed.length, Math.ceil(count / activeStride));
+    assert.equal(listed[0]?.workspaceId, "workspace-0");
+    const updateStarted = performance.now();
+    const updated = await registry.update("workspace-0", (record) => ({
+      ...record,
+      title: "updated",
+    }));
+    const updateMs = performance.now() - updateStarted;
+    assert.equal(updated?.title, "updated");
+    assert.equal((await registry.get("workspace-0"))?.title, "updated");
+    console.log(
+      JSON.stringify({
+        action: "active",
+        count,
+        hydrate,
+        indexBuildMs,
+        elapsedMs,
+        updateMs,
+        rssBytes: process.memoryUsage.rss(),
+      }),
+    );
+  }
+  for (const action of active ? [] : (["id", "path"] as const)) {
     database = open();
     const registry = new FileBackedWorkspaceRegistry(join(home, "workspaces.json"), logger, {
       database,
@@ -62,7 +110,7 @@ try {
     const id = `workspace-${count - 1}`;
     const cwd = `/workspace/${count - 1}`;
     const time = performance.now();
-    if (hydrate) await registry.initialize();
+    if (hydrate) await registry.listAll();
     const record = action === "id" ? await registry.get(id) : (await registry.listAtPath(cwd))[0];
     const elapsedMs = performance.now() - time;
     assert.equal(record?.workspaceId, id);

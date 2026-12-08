@@ -760,3 +760,15 @@ bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --hydrate
 bun benchmarks/workspace-registry-cold-lookups.ts 1000000
 bun benchmarks/workspace-registry-cold-lookups.ts 10000000
 ```
+
+Add `--active` to list and update workspaces in a registry with one active
+record per 100,000 rows. The active fixture seeds the pre-index schema and
+reports the one-time index migration separately. With the current registry,
+`--hydrate` explicitly loads and lists the full registry before the timed
+operation completes.
+
+```sh
+bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --active --hydrate
+bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --active
+bun benchmarks/workspace-registry-cold-lookups.ts 10000000 --active
+```

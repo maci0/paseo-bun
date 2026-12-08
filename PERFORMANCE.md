@@ -1,7 +1,7 @@
 # Paseo Bun performance improvements
 
 This table indexes the performance work recorded in [the benchmark results](benchmarks/results.md)
-through 0.20.2-bun.30. Each row uses the baseline and workload in its source
+through 0.20.2-bun.31. Each row uses the baseline and workload in its source
 section. Browser, storage, and synthetic measurements cover different scopes.
 “Baseline only” marks a diagnostic checkpoint and “No paired timing” marks a
 measurement without a comparable before sample. Successful scale checks,
@@ -262,9 +262,11 @@ explicitly and include regressions alongside improvements.
 | Parse and deduplicate a large NUL-delimited change list | 4.87–5.35 s · 2.83–2.95 GiB RSS | 0.84–0.94 s · 1.59–1.62 GiB RSS | 5.18×–6.37× elapsed range | [Benchmark](benchmarks/results.md#large-change-lists) | — |
 | Bound pending metadata reads for 5,000 untracked files and one patch | 445–494 ms | 407–452 ms | 0.98×–1.21× elapsed range | [Benchmark](benchmarks/results.md#large-change-lists) | — |
 | Stream porcelain from 1,200 real worktrees | 37.3 ms all · 40.3 ms managed | 39.4 ms all · 43.6 ms managed | 0.95× | [Benchmark](benchmarks/results.md#streaming-worktree-discovery) | — |
-| Cold SQLite workspace ID lookup · 1 million disk-backed records | 4,189.39 ms with hydration | 0.417 ms indexed · next revision | 10,049× | [Benchmark](benchmarks/results.md#cold-sqlite-workspace-lookups) | — |
-| Cold SQLite exact workspace path lookup · 1 million disk-backed records | 4,257.47 ms with hydration | 0.381 ms indexed · next revision | 11,180× | [Benchmark](benchmarks/results.md#cold-sqlite-workspace-lookups) | — |
-| Cold SQLite workspace lookups · 10 million disk-backed records | No paired timing | 0.388 ms by ID · 0.368 ms by path · next revision | — | [Benchmark](benchmarks/results.md#cold-sqlite-workspace-lookups) | — |
+| Cold SQLite workspace ID lookup · 1 million disk-backed records | 4,189.39 ms with hydration | 0.417 ms indexed | 10,049× | [Benchmark](benchmarks/results.md#cold-sqlite-workspace-lookups) | — |
+| Cold SQLite exact workspace path lookup · 1 million disk-backed records | 4,257.47 ms with hydration | 0.381 ms indexed | 11,180× | [Benchmark](benchmarks/results.md#cold-sqlite-workspace-lookups) | — |
+| Cold SQLite workspace lookups · 10 million disk-backed records | No paired timing | 0.388 ms by ID · 0.368 ms by path | — | [Benchmark](benchmarks/results.md#cold-sqlite-workspace-lookups) | — |
+| List 10 active workspaces among 1 million disk-backed records | 3,816.88 ms with hydration | 0.747 ms indexed | 5,112× | [Benchmark](benchmarks/results.md#cold-active-workspace-lists-and-point-writes) | — |
+| List 100 active workspaces among 10 million disk-backed records | No paired timing | 7.554 ms indexed | — | [Benchmark](benchmarks/results.md#cold-active-workspace-lists-and-point-writes) | — |
 | Read a 100,000-record legacy workspace registry | 174–196 ms | 160 ms | 1.09×–1.23× elapsed range | [Benchmark](benchmarks/results.md#large-workspace-registries) | — |
 | Update one title in a ten-million-record workspace registry | 10.20 s, JSON rewrite | 0.033 ms median on reopened SQLite registry | 309,090.91× | [Benchmark](benchmarks/results.md#large-workspace-registries) | — |
 | List one million root-commit paths and open one patch | 12.44 s | 10.82 s | 1.15× | [Benchmark](benchmarks/results.md#revision-15-revision-diffs-and-workspace-pages) | — |
@@ -334,7 +336,7 @@ explicitly and include regressions alongside improvements.
 | Toggle an existing label 100 times with compact journals · 100,000-label catalog | 11,862.84 ms · 12,578,149 bytes per committed marker | 61.04 ms · 369 bytes | 194.35× elapsed · 34,087× marker size | [Benchmark](benchmarks/results.md#compact-workspace-only-label-journals) | [#12529](https://github.com/getpaseo/paseo/pull/12529) |
 | Toggle an existing label 100 times in a 10,000-label catalog | 453.90 ms median · 100 catalog writes | 352.39 ms median · zero catalog writes | 1.29× median | [Benchmark](benchmarks/results.md#existing-label-assignment-writes) | [#12529](https://github.com/getpaseo/paseo/pull/12529) |
 | Repeat 10,000 no-op assignments against 10,000 workspace labels | 9,470.19 ms warm · 100 million catalog entries scanned | 17.47 ms warm · 1.85 ms first request | 542.20× warm | [Benchmark](benchmarks/results.md#unchanged-workspace-label-assignments) | [#12529](https://github.com/getpaseo/paseo/pull/12529) |
-| Apply 500 empty client label catch-ups against 100,000 generated labels | 880.55 ms median · 100 million label references copied | 0.07472 ms median · zero catalog copies · next revision | 11,784× | [Benchmark](benchmarks/results.md#unchanged-client-label-catalog-catch-up) | [#12530](https://github.com/getpaseo/paseo/pull/12530) |
+| Apply 500 empty client label catch-ups against 100,000 generated labels | 880.55 ms median · 100 million label references copied | 0.07472 ms median · zero catalog copies | 11,784× | [Benchmark](benchmarks/results.md#unchanged-client-label-catalog-catch-up) | [#12530](https://github.com/getpaseo/paseo/pull/12530) |
 | Catch up one workspace label update 1,000 times with a 100,000-label catalog | 1,988.60 ms · 100 million definitions copied | 0.909 ms · zero catalog copies | 2,188× | [Benchmark](benchmarks/results.md#workspace-label-cursor-catch-up) | [#12528](https://github.com/getpaseo/paseo/pull/12528) |
 | Publish pending picker states for 1,000 toggles over 50,000 generated labels | 11,752.27 ms · 2,000 row-array rebuilds | 1.016 ms · zero row-array rebuilds | 11,567× model time | [Benchmark](benchmarks/results.md#pending-workspace-label-picker-mutations) | [#12527](https://github.com/getpaseo/paseo/pull/12527) |
 | Resolve assigned labels for 10,000 generated sidebar rows against 10,000 host labels | 25,715.33 ms median | 1.576 ms warm median · 1.784 ms first indexed lookup | 16,314× warm | [Benchmark](benchmarks/results.md#sidebar-label-definitions-by-host-catalog) | [#12526](https://github.com/getpaseo/paseo/pull/12526) |

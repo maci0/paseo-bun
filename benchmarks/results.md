@@ -5207,3 +5207,33 @@ The 10-million-row database occupied 5.77 GB. The indexed run reported
 its 3 GiB memory accounting cap without an OOM. That peak includes
 database seeding, filesystem pages, and both hydrated runs. The fixture
 does not measure full daemon startup or bulk active workspace listing.
+
+### Cold active workspace lists and point writes
+
+An already migrated SQLite workspace registry can initialize without
+materializing workspace records in JavaScript. Cold active listings use a
+partial index that contains only active rows, and single-record mutations
+read and write their row under the existing mutation queue. Legacy import,
+bulk listing and compound label mutations still use the full registry path.
+The additive SQLite migration builds the active index once.
+
+The disk-backed fixture leaves one active workspace per 100,000 rows.
+
+| Total rows | Active rows | Hydrated active listing | Indexed cold initialization and list |
+| ---: | ---: | ---: | ---: |
+| 1,000,000 | 10 | 3,816.88 ms | 0.747 ms |
+| 10,000,000 | 100 | — | 7.554 ms |
+
+These are single samples. The open call, index creation, and seeding are
+outside the list timer. The 10-million-row list reported 57.4 MiB process
+RSS. A repeat under concurrent fixture seeding timed both listing and the
+next update. At one million rows, the hydrated list and update took
+11,684.44 and 8.63 ms, while the indexed list and cold update took 4.00 and
+6.50 ms. This run separately timed the one-time index migration at 1.17 s.
+The indexed update was verified through the registry. It kept the
+registry cold rather than bringing in archived records.
+
+A repeat at 10 million rows under concurrent fixture seeding built the
+partial index in 20.15 s on a pre-index database. The subsequent cold
+active listing took 30.83 ms and the point update took 7.27 ms. The process
+reported 52.3 MiB RSS after the update.
