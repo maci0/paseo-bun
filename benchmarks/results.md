@@ -5702,6 +5702,14 @@ connection, which spills SQLite sort data to disk. Set
 an interrupted run to retry on its existing records. The experiment
 modifies the fixture schema and keeps a reused fixture on disk.
 
+The retry completed on the same 100-million-row fixture under the same
+2 GiB cap. The shipped index scanned the project in 81.49–82.25 s and
+the covering index in 22.03–23.52 s (3.59× by mean). The additional
+index occupied 2,319,657 pages (8.85 GiB at 4 KiB per page). Building it
+through the migration took 261.55 s with the existing project index
+already present. The workload scans all 100 million matching records
+and measures the SQL projection stage.
+
 ### Scoped workspace ID set allocation
 
 A Bun microbenchmark collected one million unique workspace IDs into a

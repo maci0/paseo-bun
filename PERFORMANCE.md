@@ -301,6 +301,7 @@ explicitly and include regressions alongside improvements.
 | Scan one million cold activity projections · Experimental covering index | 883.06–938.45 ms | 286.78–287.05 ms | 3.17× mean | [Benchmark](benchmarks/results.md#covering-index-for-cold-workspace-activity) | — |
 | Scan one million cold activity projections · Experimental compact covering index | 714.37–743.75 ms | 142.89–152.27 ms | 4.94× mean | [Benchmark](benchmarks/results.md#covering-index-for-cold-workspace-activity) | — |
 | Scan ten million cold activity projections · Experimental compact covering index | 8.75–8.93 s | 1.66–1.77 s | 5.16× mean | [Benchmark](benchmarks/results.md#covering-index-for-cold-workspace-activity) | — |
+| Scan 100 million cold activity projections · Experimental covering index | 81.49–82.25 s | 22.03–23.52 s | 3.59× mean | [Benchmark](benchmarks/results.md#covering-index-for-cold-workspace-activity) | — |
 | Update 10,000 SQLite workspace titles · Experimental covering index | 41.76 ms | 47.72 ms | 1.14× slower | [Benchmark](benchmarks/results.md#covering-index-for-cold-workspace-activity) | — |
 | Archive or restore 10,000 SQLite workspaces · Experimental covering index | 34.39 ms | 42.20 ms | 1.23× slower | [Benchmark](benchmarks/results.md#covering-index-for-cold-workspace-activity) | — |
 | Process RSS after that page | 833.8 MiB | 476.5 MiB | 1.75× lower | [Benchmark](benchmarks/results.md#projecting-cold-workspace-activity-pages) | — |
