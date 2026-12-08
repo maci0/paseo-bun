@@ -5812,3 +5812,19 @@ in both runs. This measures the lookup before opening a new file tab.
 The earlier direct-ID and early-exit lookup changes also passed seven
 isolated Chromium tests in the Explorer pane and file link suites.
 The tests used a static Expo export and a separate daemon.
+
+### Workspace status indexing for independent agents
+
+A Bun microbenchmark prepares status input for one million agents in
+10,000 workspaces. Two fresh processes per variant compared separate
+filtering and indexing with a single grouping pass that skips the agent
+ID index when there is no ancestry to resolve.
+
+| Metric | Separate preparation | Single pass without ancestry |
+| --- | ---: | ---: |
+| Wall time | 225.00–236.31 ms | 43.38–43.78 ms |
+| Peak process RSS | 427.53–427.86 MiB | 283.81–285.95 MiB |
+
+The mean preparation time improved 5.29×. The branch that needs an
+ancestry index still builds it without allocating an intermediate
+array of ID and agent pairs. The workload measures preparation only.
