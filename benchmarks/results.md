@@ -6899,3 +6899,17 @@ checked the entire result against the existing comparator. The isolated
 unit peaked at 1.7 GiB, including fixture construction and verification.
 These timings cover ordering. Fetching candidates and registering
 filesystem observers are outside the measured interval.
+
+## Yielding while ranking workspace observations
+
+Run `bun benchmarks/workspace-observer-order.ts 10000000 --cooperative`.
+The harness records gaps in a 10 ms timer while ranking ten million
+candidates. The new ranker uses stable radix passes and yields between
+batches. A newer reconciliation cancels the previous ranking.
+
+Across two final runs per variant, the synchronous sort peaked at a
+7,328.54 ms timer gap. The batched sort peaked at 174.93 ms and its other
+run peaked at 39.63 ms. Mean total ranking time fell from 6,772.74 ms to
+4,407.01 ms. The isolated unit peaked at 2.5 GiB, including the fixture
+and verification. These timings exclude workspace enumeration and
+observer registration.

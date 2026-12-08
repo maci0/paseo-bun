@@ -653,3 +653,4 @@ explicitly and include regressions alongside improvements.
 | --- | ---: | ---: | ---: | --- | --- |
 | Rank 1,000,000 shuffled workspace observer candidates | 10,742.65 ms | 519.64 ms | 20.67× | [Benchmark](benchmarks/results.md#precomputing-workspace-observation-sort-keys) | [#12584](https://github.com/getpaseo/paseo/pull/12584) |
 | Rank 1,000,000 already ordered workspace observer candidates | 372.59 ms | 231.80 ms | 1.61× | [Benchmark](benchmarks/results.md#precomputing-workspace-observation-sort-keys) | [#12584](https://github.com/getpaseo/paseo/pull/12584) |
+| Longest 10 ms heartbeat gap while ranking 10,000,000 observer candidates | 7,328.54 ms | 174.93 ms | 41.89× shorter | [Benchmark](benchmarks/results.md#yielding-while-ranking-workspace-observations) | [#12584](https://github.com/getpaseo/paseo/pull/12584) |
