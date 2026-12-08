@@ -4725,3 +4725,12 @@ still checks live ownership of the actual pinned tabs. The updated
 100-million-agent synthetic run peaked at 65.3 MiB and read no directory
 rows during 1,000 usage-only updates. Its first scan was 10.57 s in this
 run. Both samples are single runs under varying host load.
+
+On the upstream port, a matched one-million-agent generated fixture with
+one pinned foreign chat reduced the materialized foreign set from 999,999
+IDs to one. Initial visibility took 378.76 ms in full-set mode and 50.96 ms
+with pinned candidates. Peak transient-unit memory fell from 159 to 23.4 MiB.
+At 100 million generated agents, the pinned lookup preserved that single
+foreign ID, took 5.39 s for the first scan, and peaked at 64.4 MiB. These
+single runs compare modes in the same implementation and exclude rendering,
+transport, and construction of an agent map.
