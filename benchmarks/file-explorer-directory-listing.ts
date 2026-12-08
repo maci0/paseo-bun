@@ -26,15 +26,20 @@ try {
     const started = performance.now();
     let previous = started;
     let maxCallbackGapMs = 0;
-    const timer = setInterval(() => {
+    let maxGapStartedAtMs = 0;
+    const sample = () => {
       const now = performance.now();
-      maxCallbackGapMs = Math.max(maxCallbackGapMs, now - previous);
+      if (now - previous > maxCallbackGapMs) {
+        maxCallbackGapMs = now - previous;
+        maxGapStartedAtMs = previous - started;
+      }
       previous = now;
-    }, 1);
+    };
+    const timer = setInterval(sample, 1);
     try {
       const result = await list({ root });
       const elapsedMs = performance.now() - started;
-      maxCallbackGapMs = Math.max(maxCallbackGapMs, performance.now() - previous);
+      sample();
       assert.equal(result.path, ".");
       assert.equal(result.entries.length, count);
       assert(result.entries.some((entry) => entry.path === `file-${count - 1}.txt`));
@@ -53,6 +58,7 @@ try {
           count,
           elapsedMs,
           maxCallbackGapMs,
+          maxGapStartedAtMs,
           rssBytes: process.memoryUsage.rss(),
         }),
       );

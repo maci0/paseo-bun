@@ -5943,3 +5943,21 @@ A separate run of the committed sorter with a growing merge buffer
 returned all one million entries in order in 9.14 s. Its longest
 callback gap was 1,431.37 ms. The 32.28 ms result from the paired run
 therefore does not establish a bound on listing stalls.
+
+### Streaming directory enumeration
+
+The one-million-file comparison used the same metadata batches and
+cooperative sort on both sides. The candidate opened a directory
+iterator and fed batches directly to the metadata reader.
+
+| Metric | Whole-directory read | Streaming enumeration |
+| --- | ---: | ---: |
+| Full listing | 8,317.78 ms | 8,164.17 ms |
+| Longest callback gap | 1,282.50 ms | 29.10 ms |
+| Start of longest gap, after request start | 4,237.72 ms | 112.02 ms |
+| Process RSS after listing | 472.73 MiB | 531.03 MiB |
+
+The longest observed callback gap improved 44.07× in this paired run.
+The baseline stall was midway through the request. The timings do not
+attribute it to the initial directory read. Both variants verified one
+million entries in order.
