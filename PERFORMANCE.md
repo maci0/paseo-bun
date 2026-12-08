@@ -1,7 +1,7 @@
 # Paseo Bun performance improvements
 
 This table indexes the performance work recorded in [the benchmark results](benchmarks/results.md)
-through 0.20.2-bun.52. Each row uses the baseline and workload in its source
+through 0.20.2-bun.53. Each row uses the baseline and workload in its source
 section. Browser, storage, and synthetic measurements cover different scopes.
 “Baseline only” marks a diagnostic checkpoint and “No paired timing” marks a
 measurement without a comparable before sample. Successful scale checks,
@@ -119,7 +119,8 @@ explicitly and include regressions alongside improvements.
 | Apply refresh replies for 10,000 expanded Explorer directories | 845.15 ms · 20,000 state updates | 3.99 ms · one update | 211.76× | [Benchmark](benchmarks/results.md#batching-explorer-refresh-replies) | [#12548](https://github.com/getpaseo/paseo/pull/12548) |
 | Publish a ready Explorer listing with another folder delayed by 100 ms | 100.44 ms | 16.38 ms | 6.13× | [Benchmark](benchmarks/results.md#publishing-explorer-refresh-replies-while-folders-are-still-loading) | [#12548](https://github.com/getpaseo/paseo/pull/12548) |
 | Build a warm Explorer tree after expand or collapse beside one million files | 28.90 ms · median | 2.68 µs · median | ~10,780× | [Benchmark](benchmarks/results.md#indexing-cached-explorer-rows-for-the-virtual-list) | [#12541](https://github.com/getpaseo/paseo/pull/12541) |
-| Build the Explorer over four million files · Peak process RSS | 1.61 GiB | 1.27 GiB · next revision | 20.8% lower | [Benchmark](benchmarks/results.md#allocating-explorer-rows-on-demand) | [#12541](https://github.com/getpaseo/paseo/pull/12541) |
+| Build the Explorer over four million files · Peak process RSS | 1.61 GiB | 1.27 GiB | 20.8% lower | [Benchmark](benchmarks/results.md#allocating-explorer-rows-on-demand) | [#12541](https://github.com/getpaseo/paseo/pull/12541) |
+| Build a cold Explorer tree from four million files · Daemon confirms name order | 4,321.10 ms | 199.44 ms | 21.67× | [Benchmark](benchmarks/results.md#reusing-the-daemons-requested-explorer-sort-order) | — |
 | First file Explorer tree build sorted by modified time · One million files | 8,154.64 ms | 957.62 ms | 8.52× | [Benchmark](benchmarks/results.md#expanding-a-folder-beside-a-large-file-listing) | [#12541](https://github.com/getpaseo/paseo/pull/12541) |
 | First name-sorted Explorer tree build · One million files · Filtered listing | 1,423–1,555 ms | 1,297–1,355 ms | 1.12× mean | [Benchmark](benchmarks/results.md#avoiding-a-second-copy-of-visible-explorer-entries) | — |
 | Update the file filter 10,000 times while retaining 100 displayed matches | 111.52–116.19 ms | 0.33–0.46 ms | 289× mean | [Benchmark](benchmarks/results.md#reusing-file-filter-matches-while-typing) | — |

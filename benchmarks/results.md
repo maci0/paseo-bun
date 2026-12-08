@@ -6165,3 +6165,23 @@ PASEO_BENCH_FILE_EXPLORER_BASELINE=/absolute/path/to/baseline.ts \\
   bun benchmarks/file-explorer-expansion.ts 4000000 name --baseline-only
 bun benchmarks/file-explorer-expansion.ts 4000000 name
 ```
+
+## Reusing the daemon's requested Explorer sort order
+
+The Explorer asks for its current name, modification-time, or size order.
+The daemon sorts directories before files and reports which order it used.
+Name sorting also reports the resolved collation locale. The Explorer skips
+its own sort when the order and locale match. It can still sort replies from
+older daemons and apply settings that changed while a request was in flight.
+
+In a paired Bun fixture with four million generated files, cold tree
+construction took 4,321.10 ms with client-side name sorting and 199.44 ms
+with an acknowledged name-sorted listing (21.67×). The cold client workload
+includes filtering hidden entries and indexing rows. The daemon's enumeration
+and sort, transport, and rendering are outside the timed interval. The daemon
+still reads the full directory for this request.
+
+```sh
+PASEO_BENCH_FILE_EXPLORER_BASELINE=/absolute/path/to/baseline.ts \\
+  bun benchmarks/file-explorer-expansion.ts 4000000 name --server-sorted
+```

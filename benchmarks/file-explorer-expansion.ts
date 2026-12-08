@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { setTimeout } from "node:timers/promises";
+import type { ExplorerDirectory } from "../paseo/packages/app/src/stores/session-store.ts";
 import {
   indexExplorerTree,
   type ExplorerTreeRow,
@@ -113,7 +114,7 @@ const entries = Array.from({ length: count }, (_, index) => {
   };
 });
 const directory = { ...entries[0]!, name: "src", path: "src", kind: "directory" as const };
-const directories = new Map([
+const directories = new Map<string, ExplorerDirectory>([
   [".", { path: ".", entries: [directory, ...entries] }],
   ["src", { path: "src", entries: [{ ...entries[0]!, path: "src/child" }] }],
 ]);
@@ -149,9 +150,22 @@ type BuildRows = (input: Parameters<typeof indexExplorerTree>[0]) => {
   length: number;
   at(index: number): ExplorerTreeRow | undefined;
 };
-const variants: [string, BuildRows][] = previous
+const serverSorted = process.argv.includes("--server-sorted");
+assert(!serverSorted || sortOption === "name", "--server-sorted uses the name order fixture");
+const sortedDirectories = serverSorted
+  ? new Map(directories).set(".", {
+      path: ".",
+      entries: [
+        directory,
+        ...entries.toSorted((left, right) => left.name.localeCompare(right.name)),
+      ],
+      sort: { by: "name", locale: new Intl.Collator().resolvedOptions().locale },
+    })
+  : directories;
+const baselineModule = previous ? await import(previous) : null;
+const variants: [string, BuildRows][] = baselineModule
   ? [
-      ["baseline", (await import(previous)).flattenExplorerTree],
+      ["baseline", baselineModule.indexExplorerTree ?? baselineModule.flattenExplorerTree],
       ["candidate", indexExplorerTree],
     ]
   : [["candidate", indexExplorerTree]];
@@ -165,7 +179,7 @@ for (const [variant, flatten] of variants) {
     const expanded = index % 2 === 1;
     const started = performance.now();
     const rows = flatten({
-      directories,
+      directories: variant === "candidate" ? sortedDirectories : directories,
       expandedPaths: new Set(expanded ? ["src"] : []),
       sortOption,
       showHiddenFiles: false,
@@ -184,6 +198,7 @@ for (const [variant, flatten] of variants) {
       variant,
       count,
       sortOption,
+      serverSorted,
       firstMs: samples[0],
       medianMs: (sorted[2]! + sorted[3]!) / 2,
       maxRssKiB: process.resourceUsage().maxRSS,
