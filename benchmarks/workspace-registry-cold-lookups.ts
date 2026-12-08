@@ -124,6 +124,8 @@ try {
     if (projectPage) {
       let promptWorkspaceIds = 0;
       let archiveStateReads = 0;
+      let projectedRecords = 0;
+      let hydratedRecords = 0;
       let registryReadMs = 0;
       const readWorkspaces = async (read: () => Promise<(typeof template)[]>) => {
         const started = performance.now();
@@ -148,6 +150,20 @@ try {
           listActiveForProject: hydrate
             ? undefined
             : (id) => readWorkspaces(() => registry.listActiveForProject(id)),
+          listColdProjectActivity: hydrate
+            ? undefined
+            : (id, limit) => {
+                const started = performance.now();
+                const records = registry.listColdProjectActivity?.(id, limit) ?? null;
+                registryReadMs += performance.now() - started;
+                projectedRecords += records?.length ?? 0;
+                return records;
+              },
+          getMany: async (ids) => {
+            const rows = await readWorkspaces(() => registry.getMany(ids));
+            hydratedRecords += rows.length;
+            return rows;
+          },
           get: (id) => registry.get(id),
         },
         projectRegistry: {
@@ -220,6 +236,8 @@ try {
           resultCount: result.entries.length,
           promptWorkspaceIds,
           archiveStateReads,
+          projectedRecords,
+          hydratedRecords,
           historyEntries: history.size,
           historyObjects,
           retainedHeapGrowthBytes:

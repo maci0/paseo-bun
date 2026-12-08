@@ -1,7 +1,7 @@
 # Paseo Bun performance improvements
 
 This table indexes the performance work recorded in [the benchmark results](benchmarks/results.md)
-through 0.20.2-bun.37. Each row uses the baseline and workload in its source
+through 0.20.2-bun.38. Each row uses the baseline and workload in its source
 section. Browser, storage, and synthetic measurements cover different scopes.
 “Baseline only” marks a diagnostic checkpoint and “No paired timing” marks a
 measurement without a comparable before sample. Successful scale checks,
@@ -283,7 +283,10 @@ explicitly and include regressions alongside improvements.
 | Select one million active workspaces for one project from a hydrated SQLite registry | 1,163.94 ms · SQLite rows | 133.61 ms · cache scan | 8.71× | [Benchmark](benchmarks/results.md#hydrated-workspace-reads-for-dense-projects) | — |
 | Fetch the first 200 workspaces in a hydrated million-workspace project | 2,701.28 ms | 1,830.48 ms · adaptive registry | 1.48× | [Benchmark](benchmarks/results.md#hydrated-workspace-reads-for-dense-projects) | — |
 | Rank before building activity previews in a hydrated million-workspace project | 1,943.53 ms · first page | 703.90 ms · first page | 2.76× | [Benchmark](benchmarks/results.md#rank-activity-pages-before-building-workspace-previews) | — |
-| Retained heap growth after the first page in a hydrated million-workspace project without active agents or terminals | 145.09 MiB | 114.47 MiB · next revision | 1.27× memory | [Benchmark](benchmarks/results.md#compact-history-for-inactive-workspace-status) | — |
+| Retained heap growth after the first page in a hydrated million-workspace project without active agents or terminals | 145.09 MiB | 114.47 MiB | 1.27× memory | [Benchmark](benchmarks/results.md#compact-history-for-inactive-workspace-status) | — |
+| First activity page in a cold SQLite project with one million active workspaces | 2,546.70 ms | 1,509.69 ms | 1.69× | [Benchmark](benchmarks/results.md#projecting-cold-workspace-activity-pages) | — |
+| Full workspace records read for that page | 1,000,000 | 200 | 5,000× fewer | [Benchmark](benchmarks/results.md#projecting-cold-workspace-activity-pages) | — |
+| Process RSS after that page | 833.8 MiB | 476.5 MiB | 1.75× lower | [Benchmark](benchmarks/results.md#projecting-cold-workspace-activity-pages) | — |
 | Select owned terminals for 100 workspace updates in a synthetic million-terminal inventory | 919.53 ms · inventory scans | 1.784 ms · ownership index | 515× | [Benchmark](benchmarks/results.md#terminal-inventory-during-scoped-workspace-refreshes) | — |
 | Build diagnostics and bootstrap metadata for a workspace response with no buffered updates | One diagnostic row and timestamp record per entry | 0 rows or records | — | [Work counts](benchmarks/results.md#workspace-response-logging-and-subscription-bootstrap) | — |
 | Read one change after a recent directory cursor in a million-entity collection | 143.165 ms · median | 0.001733 ms · median | 82,611× | [Benchmark](benchmarks/results.md#recent-directory-sync-cursor-reads) | [#12534](https://github.com/getpaseo/paseo/pull/12534) |

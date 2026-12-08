@@ -5623,3 +5623,20 @@ growth from the whole page, including the status table.
 ```sh
 bun benchmarks/workspace-registry-cold-lookups.ts 1000000 --project-page --single-project --warm --retained-heap
 ```
+
+### Projecting cold workspace activity pages
+
+A cold SQLite registry with one million active workspaces in one project returned
+the first 200 results sorted by activity. The 588 MB fixture and page size were
+identical on both runs. Timings exclude seeding and index creation.
+
+| Metric | Full registry records | Activity projection | Improvement |
+| --- | ---: | ---: | ---: |
+| First page elapsed | 2,546.70 ms | 1,509.69 ms | 1.69× |
+| Registry reads | 2,040.63 ms | 936.39 ms | 2.18× |
+| Full workspace records read | 1,000,000 | 200 | 5,000× fewer |
+| Process RSS after the page | 833.8 MiB | 476.5 MiB | 1.75× lower |
+
+The directory still scans all one million matching activity rows to rank the
+page. The benchmark uses the server directory and a lightweight descriptor
+builder. It measures the cold backend path.
