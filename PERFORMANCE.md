@@ -697,3 +697,5 @@ explicitly and include regressions alongside improvements.
 | Read four early lines via Grok plugin · 1,000,000 lines on disk | 48.79 ms | 4.06 ms | ~12× | [Benchmark](benchmarks/results.md#reading-a-grok-file-window) | — |
 | Read four early lines via Grok plugin · 100,000,000 lines on disk | — | 4.05 ms | — | [Benchmark](benchmarks/results.md#reading-a-grok-file-window) | — |
 | Read four late lines via Grok plugin · 1,000,000 lines on disk | 26.12 ms | 18.90 ms | ~1.38× | [Benchmark](benchmarks/results.md#scanning-a-grok-file-prefix-as-bytes) | — |
+| Classify one Cleanup plugin workspace · 25,000 agents | 4.28 ms | 1.07 ms | ~4× | [Benchmark](benchmarks/results.md#aggregating-cleanup-workspace-activity) | — |
+| Classify one Cleanup plugin workspace · 1,000,000 agents | — | 26.39 ms | — | [Benchmark](benchmarks/results.md#aggregating-cleanup-workspace-activity) | — |

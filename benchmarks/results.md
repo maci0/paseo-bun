@@ -7341,3 +7341,14 @@ measured 26.12 ms median with a decoded prefix, 22.39 ms with byte
 scanning at the default stream size, and 18.90 ms at 256 KiB per chunk.
 The final path decodes the output once and still scans line separators
 before the requested line. Peak memory was 31 MiB under a 300 MiB cap.
+
+## Aggregating Cleanup workspace activity
+
+In the Cleanup plugin checkout, run
+`bun tests/benchmarks/stale-workspaces.ts 25000 [baseline-module]`.
+The baseline module is `client/stale-rules.ts` at tag `v0.1.0`.
+With 25,000 agents sharing one workspace and directory, median of
+five runs fell from 4.28 ms to 1.07 ms. At one million agents the
+new implementation took 26.39 ms and peaked at 142 MiB including
+fixture data, under a 400 MiB cap with swap disabled. The benchmark
+exercises classification only and never archives anything.
