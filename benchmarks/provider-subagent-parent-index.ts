@@ -11,6 +11,36 @@ const updated = { ...descriptor, status: "completed" } as const;
 const prefix = "host\0selected\0";
 const otherPrefix = "host\0other\0";
 const selected = `${prefix}child`;
+if (process.argv.includes("--dismissed")) {
+  const baseline = new Set([selected]);
+  let indexed = new ProviderChildIndex<true>().withItem(selected, true);
+  const other = (index: number) => `host\0parent-${index}\0child`;
+  for (let index = 1; index < count; index++) {
+    const key = other(index);
+    baseline.add(key);
+    indexed = indexed.withItem(key, true);
+  }
+  for (let iteration = 0; iteration < 10; iteration++) {
+    for (const useIndex of [iteration % 2 === 0, iteration % 2 !== 0]) {
+      const start = performance.now();
+      if (useIndex) {
+        const next = indexed.withItem(selected);
+        const elapsedMs = performance.now() - start;
+        assert.equal(next.getItem(selected), undefined);
+        assert.equal(indexed.getItem(selected), true);
+        assert.equal(next.getItem(other(count - 1)), true);
+        console.log(JSON.stringify({ count, indexed: useIndex, elapsedMs }));
+      } else {
+        const next = new Set(baseline);
+        next.delete(selected);
+        const elapsedMs = performance.now() - start;
+        assert(!next.has(selected) && baseline.has(selected) && next.has(other(count - 1)));
+        console.log(JSON.stringify({ count, indexed: useIndex, elapsedMs }));
+      }
+    }
+  }
+  process.exit(0);
+}
 if (process.argv.includes("--many-parents")) {
   const refresh = process.argv.includes("--refresh");
   const selectedBucket = new Map([[selected, descriptor]]);

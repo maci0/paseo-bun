@@ -7232,3 +7232,14 @@ over ten runs per path was 214.74 ms versus 0.0098 ms. Peak memory was 1.3 GiB
 under a 1.8 GiB cap with swap disabled, including both indexes and setup.
 The fixture shares bucket contents across parents. The measurement covers
 timeline index updates and excludes timeline payload processing and rendering.
+
+## Clearing dismissed provider children
+
+Run `bun benchmarks/provider-subagent-parent-index.ts 1000000 --dismissed`.
+Each fixture parent has one distinct dismissed child. Clearing one entry
+took 15.19 ms median when copying a flat set and 0.279 ms when replacing
+the affected parent bucket. The ten samples per path were interleaved in
+one process, so both paths share allocator and GC activity. The same
+snapshot and unrelated-entry checks apply to both paths. Peak unit
+memory was 1.4 GiB including both indexes, under a 1,800 MiB cap
+with swap disabled. These timings cover dismissal storage.

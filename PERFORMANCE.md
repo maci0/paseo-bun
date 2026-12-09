@@ -685,3 +685,4 @@ explicitly and include regressions alongside improvements.
 | Update one provider child · 1,000,000 descriptors across two parents | 17.45 ms | 0.0062 ms | ~2,810× | [Benchmark](benchmarks/results.md#updating-provider-descriptors-by-parent) | [Upstream PR](https://github.com/getpaseo/paseo/pull/12596) |
 | Update one provider child · 1,000,000 parent buckets | 17.85 ms | 0.0089 ms | ~2,000× | [Benchmark](benchmarks/results.md#updating-provider-descriptors-across-many-parents) | — |
 | Prune one parent’s provider timelines · 1,000,000 child timeline entries | 214.74 ms | 0.0098 ms | ~21,800× | [Benchmark](benchmarks/results.md#pruning-provider-timelines-by-parent) | — |
+| Clear one dismissed provider child · 1,000,000 dismissals | 15.19 ms | 0.279 ms | ~54× | [Benchmark](benchmarks/results.md#clearing-dismissed-provider-children) | — |
