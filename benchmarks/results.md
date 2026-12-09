@@ -7447,3 +7447,12 @@ frame with rows. The FlatList mounted 12 and median time over three
 runs fell from 136.20 to 9.70 ms. At 100,000 rows it still mounted 12,
 with a 9.30 ms median. The 600 px fixture uses simple rows and omits
 plugin settings fetch, sorting, full screen layout, and interaction.
+
+## Resolving Daybreak composer identity
+
+The existing-agent composer now supplies its ID directly to plugins.
+Daybreak v0.1.1 uses it to avoid the agent inventory subscription and
+metadata writes used to discover which chat owns a control. Older apps
+defer the fallback subscription until an existing Codex composer has no
+known ID. This is a request-count difference from the implementation.
+Startup and composer interaction latency were not benchmarked.

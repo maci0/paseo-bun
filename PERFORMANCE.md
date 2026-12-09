@@ -714,3 +714,4 @@ explicitly and include regressions alongside improvements.
 | Alias editor keystrokes · 20 edits with 100,000 aliases · modeled list work | 768.77 ms | 0.0076 ms | ~101,000× | [Benchmark](benchmarks/results.md#isolating-alias-editor-keystrokes) | — |
 | Mount Alias-style settings rows · 10,000 rows in Chromium | 136.20 ms | 9.70 ms | ~14× | [Benchmark](benchmarks/results.md#mounting-a-virtualized-alias-list) | — |
 | Mount Alias-style settings rows · 100,000 rows in Chromium | — | 9.30 ms | — | [Benchmark](benchmarks/results.md#mounting-a-virtualized-alias-list) | — |
+| Initialize Daybreak composer identity · host inventory subscriptions | 1 eager subscription | 0 when composer exposes agent ID | — | [Implementation](benchmarks/results.md#resolving-daybreak-composer-identity) | — |
