@@ -7804,6 +7804,55 @@ asserting exact key and model equivalence across 10,000–100,000 frames and
 | `workspaceCache.buildModel` hit path (100k frames, 1k comments) | 112,993.46 ms (projected) | 92.82 ms | 1,217.3× |
 | `workspaceCache.buildModel` hit path (100k frames, no reviewActions) | 2,082.59 ms | 53.72 ms | 38.8× |
 
+## Bounded protocol related-plugin selection and author count
+
+Run `bun benchmarks/protocol-related-plugins.ts`. It compares O(N log N) full
+sorting and per-plugin `.split("/")[0]` allocations against bounded O(N)/O(K)
+top-K selection and allocation-free owner prefix checks at 100,000 and
+1,000,000 plugin listings, asserting exact output equivalence.
+
+| Workload | Size | Before | After | Speedup |
+| --- | ---: | ---: | ---: | ---: |
+| `selectRelatedPlugins` (10×, limit=6) | 100,000 | 2,096.69 ms | 78.33 ms | 26.8× |
+| `selectRelatedPlugins` + `installsById` (10×, limit=6) | 100,000 | 1,897.27 ms | 113.68 ms | 16.7× |
+| `pluginAuthorCount` (20×) | 100,000 | 1,532.26 ms | 60.92 ms | 25.2× |
+| `selectRelatedPlugins` (3×, limit=6) | 1,000,000 | 9,555.11 ms | 212.88 ms | 44.9× |
+| `selectRelatedPlugins` + `installsById` (3×, limit=6) | 1,000,000 | 9,209.08 ms | 251.37 ms | 36.6× |
+| `pluginAuthorCount` (5×) | 1,000,000 | 5,820.23 ms | 151.21 ms | 38.5× |
+
+## Incremental streaming Markdown splitter
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/streaming-markdown-splitter.ts`.
+It compares O(N²) full-prefix `completeLines` slicing and `startsWith` checks
+against offset-tracked append validation, cached sealed `head` strings with
+`head` array identity reuse, and conservative block-boundary settlement across
+100 KB and 1 MB Markdown replies streamed in 32-char and 64-char chunks,
+asserting exact `{ head, tail }` equivalence on every frame.
+
+| Workload | Frames | Before | After | Speedup |
+| --- | ---: | ---: | ---: | ---: |
+| 100 KB (32-char chunks, 47 head parts) | 3,147 | 706.40 ms | 3.56 ms | 198.6× |
+| 100 KB (64-char chunks, 47 head parts) | 1,574 | 548.14 ms | 1.88 ms | 292.0× |
+| 1 MB (64-char chunks, 469 head parts) | 15,636 | 6,323.24 ms | 38.63 ms | 163.7× |
+
+## O(1) client daemon runtime metrics bucket swap and top-K
+
+Run `bun benchmarks/client-daemon-runtime-metrics.ts`. It compares full 6-Map
+bucket cloning, `shift()` pruning, and O(N log N) top-K sorts against O(1) Map
+reference swaps, O(1) amortized head-pointer pruning, single-bucket fast-path
+flushing, and `TopKMinHeap` O(N log K) selection across 100,000–1,000,000 keys
+and 10M–100M recorded messages, asserting exact `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `getTopCounts` top 20 (100k / 250k / 1M keys) | 97.69 / 433.78 / 2,121.00 ms | 13.67 / 13.01 / 140.51 ms | 7.1× / 33.3× / 15.1× |
+| `getTopHandlerTimings` top 20 (100k / 250k / 1M keys) | 93.81 / 242.58 / 2,219.92 ms | 14.45 / 11.22 / 315.07 ms | 6.5× / 21.6× / 7.0× |
+| Full `flush()` (100k / 250k / 1M distinct keys) | 384.87 / 508.93 / 1,289.15 ms | 24.07 / 7.81 / 58.12 ms | 16.0× / 65.2× / 22.2× |
+| Bucket pruning churn (2,499 of 2,500 buckets) | 0.56 ms | 0.220 ms | 2.6× |
+| High-volume recording (10M ops) | 1.20 s (8.3 M ops/s) | 0.67 s (15.0 M ops/s) | 1.8× |
+| High-volume recording (100M ops, optimized) | — | 6.45 s (15.5 M ops/s) · 0.441 ms flush | — |
+
+
 
 
 

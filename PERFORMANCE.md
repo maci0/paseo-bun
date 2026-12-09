@@ -772,6 +772,16 @@ explicitly and include regressions alongside improvements.
 | Compute diff `reviewGeometryKey` · 10,000 frames, 10,000 comments (5 mutations + editor) | 140,213.95 ms (projected) | 61.31 ms | 2,287.1× | [Benchmark](benchmarks/results.md#cached-diff-document-workspace-cache-and-review-geometry-keys) | — |
 | Hit diff `workspaceCache.buildModel` with 1,000 review comments · 100,000 frames | 112,993.46 ms (projected) | 92.82 ms | 1,217.3× | [Benchmark](benchmarks/results.md#cached-diff-document-workspace-cache-and-review-geometry-keys) | — |
 | Hit diff `workspaceCache.buildModel` without review comments · 100,000 frames | 2,082.59 ms | 53.72 ms | 38.8× | [Benchmark](benchmarks/results.md#cached-diff-document-workspace-cache-and-review-geometry-keys) | — |
+| Select top-6 related plugins · 1,000,000 plugins (3×) | 9,555.11 ms | 212.88 ms | 44.9× | [Benchmark](benchmarks/results.md#bounded-protocol-related-plugin-selection-and-author-count) | — |
+| Select top-6 related plugins with `installsById` · 1,000,000 plugins (3×) | 9,209.08 ms | 251.37 ms | 36.6× | [Benchmark](benchmarks/results.md#bounded-protocol-related-plugin-selection-and-author-count) | — |
+| Count plugins by author prefix · 1,000,000 plugins (5×) | 5,820.23 ms | 151.21 ms | 38.5× | [Benchmark](benchmarks/results.md#bounded-protocol-related-plugin-selection-and-author-count) | — |
+| Stream-split 100 KB Markdown reply (32-char chunks, 3,147 frames) | 706.40 ms | 3.56 ms | 198.6× | [Benchmark](benchmarks/results.md#incremental-streaming-markdown-splitter) | — |
+| Stream-split 100 KB Markdown reply (64-char chunks, 1,574 frames) | 548.14 ms | 1.88 ms | 292.0× | [Benchmark](benchmarks/results.md#incremental-streaming-markdown-splitter) | — |
+| Stream-split 1 MB Markdown reply (64-char chunks, 15,636 frames) | 6,323.24 ms | 38.63 ms | 163.7× | [Benchmark](benchmarks/results.md#incremental-streaming-markdown-splitter) | — |
+| Flush client daemon runtime metrics · 1,000,000 distinct agent stream keys | 1,289.15 ms (+102.52 MiB) | 58.12 ms (0.00 MiB) | 22.2× | [Benchmark](benchmarks/results.md#o1-client-daemon-runtime-metrics-bucket-swap-and-top-k) | — |
+| Select top-20 client metric counts · 1,000,000 distinct keys | 2,121.00 ms | 140.51 ms | 15.1× | [Benchmark](benchmarks/results.md#o1-client-daemon-runtime-metrics-bucket-swap-and-top-k) | — |
+| Record client daemon runtime metrics · 100,000,000 ops (optimized) | — | 6.45 s (15.5 M ops/s) · 0.441 ms flush | — | [Benchmark](benchmarks/results.md#o1-client-daemon-runtime-metrics-bucket-swap-and-top-k) | — |
+
 
 
 

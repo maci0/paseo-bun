@@ -922,6 +922,34 @@ across 10,000–100,000 frames with 1,000–10,000 PR review comments.
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/diff-document-cache-keys.ts
 ```
 
+### Protocol related-plugin selection and author count
+
+Benchmark `selectRelatedPlugins()` and `pluginAuthorCount()` across 100,000
+and 1,000,000 plugin listings with exact equivalence assertions.
+
+```sh
+bun benchmarks/protocol-related-plugins.ts
+```
+
+### Streaming Markdown splitter
+
+Benchmark `createStreamingMarkdownSplitter()` streaming 100 KB–1 MB Markdown
+replies in 32-char and 64-char chunks with frame-by-frame equivalence checks.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/streaming-markdown-splitter.ts
+```
+
+### Client daemon runtime metrics
+
+Benchmark `DaemonClientRuntimeMetrics`, `getTopCounts()`, and
+`getTopHandlerTimings()` across 100k–1M distinct keys and 10M–100M messages.
+
+```sh
+bun benchmarks/client-daemon-runtime-metrics.ts
+```
+
+
 
 
 
