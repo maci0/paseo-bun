@@ -7852,6 +7852,96 @@ and 10M–100M recorded messages, asserting exact `assert.deepEqual` equivalence
 | High-volume recording (10M ops) | 1.20 s (8.3 M ops/s) | 0.67 s (15.0 M ops/s) | 1.8× |
 | High-volume recording (100M ops, optimized) | — | 6.45 s (15.5 M ops/s) · 0.441 ms flush | — |
 
+## Fast-path monotonic timeline history page merges
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/timeline-history-page-merge.ts`.
+It compares O(N log N) full-list re-sorting on every prepended timeline history page
+against monotonic prepend/interleaved fast paths that preserve exact merged ordering
+and reserved-ID semantics across 10,000 and 100,000 tail items with 50 × 200-item pages.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 10k tail + 50 non-overlapping prepend pages (full / merge only) | 200.20 ms / 67.54 ms | 88.79 ms / 12.21 ms | 2.3× / 5.5× |
+| 100k tail + 50 non-overlapping prepend pages (full / merge only) | 1,498.27 ms / 369.13 ms | 1,028.69 ms / 126.52 ms | 1.5× / 2.9× |
+| 10k tail + 50 overlapping interleaved pages (full / merge only) | 177.54 ms / 77.84 ms | 98.08 ms / 21.54 ms | 1.8× / 3.6× |
+| 100k tail + 50 overlapping interleaved pages (full / merge only) | 1,472.53 ms / 583.49 ms | 888.78 ms / 180.42 ms | 1.7× / 3.2× |
+
+## Server timeline projection without redundant sorts
+
+Run `bun benchmarks/server-timeline-projection.ts`. It compares baseline
+`.map().filter().sort()` candidate selection and unconditional `sourceRanges`
+sorting against single-pass selection (`limit=0`), lazy bounded top-K max-heap
+selection (`limit>0`), zero-allocation ordered `endSeq` scanning, and monotonic
+`sourceRanges` construction at 100,000 and 1,000,000 entries, asserting exact
+`{ entries, endSeq }` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `selectProjectedEntriesAfter` · 100k ordered (`limit=40` / `limit=0`) | 17.28 ms / 40.54 ms | 2.49 ms / 7.76 ms | 6.9× / 5.2× |
+| `selectProjectedEntriesAfter` · 100k interleaved (`limit=40` / `limit=0`) | 20.05 ms / 63.77 ms | 3.30 ms / 23.40 ms | 6.1× / 2.7× |
+| `selectProjectedEntriesAfter` · 1M ordered (`limit=40` / `limit=0`) | 115.30 ms / 226.34 ms | 22.83 ms / 51.81 ms | 5.1× / 4.4× |
+| `selectProjectedEntriesAfter` · 1M interleaved (`limit=40` / `limit=0`) | 234.56 ms / 760.36 ms | 25.80 ms / 317.06 ms | 9.1× / 2.4× |
+| `TimelineProjection` `sourceRanges` build · 100k / 1M ordered | 10.45 ms / 209.09 ms | 3.19 ms / 46.35 ms | 3.3× / 4.5× |
+
+## Indexed server plugin hook dispatch and worktree managers
+
+Run `bun benchmarks/server-plugin-hook-dispatch.ts`. It compares per-dispatch
+full-plugin scans and `localeCompare` sorting against pre-sorted copy-on-write
+`hooksByName` and `worktreeManagers` indexes across 1,000–10,000 plugins and up
+to 1,000,000 hook/worktree calls, asserting exact call counts, `localeCompare`
+invocation order, and return-value equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `emit` (0 subs) · 1,000p / 100k calls | 2,273.60 ms | 13.70 ms | 166.0× |
+| `emit` (2 subs) · 1,000p / 20k calls | 711.47 ms | 326.00 ms | 2.2× |
+| `emit` (0 subs) · 10,000p / 10k calls | 4,327.80 ms | 1.49 ms | 2,906.4× |
+| `emit` (0 subs) · 1,000p / 1M calls | 29,853.69 ms | 116.29 ms | 256.7× |
+| `hasWorktreeManager` (0 / 2 mgrs) · 1,000p / 100k calls | 2,567.21 ms / 3,377.45 ms | 16.03 ms / 7.37 ms | 160.1× / 458.3× |
+| `hasWorktreeManager` (0 mgrs) · 10,000p / 10k calls | 3,814.86 ms | 0.34 ms | 11,204.1× |
+| `hasWorktreeManager` (0 mgrs) · 1,000p / 1M calls | 16,284.93 ms | 2.78 ms | 5,848.2× |
+| `wait` / `before` / `createWorktree` (0 subs) · 1,000p / 500 calls | 294.78 / 285.82 / 27.30 ms | 1.07 / 3.09 / 1.29 ms | 276.0× / 92.6× / 21.2× |
+| `wait` / `before` / `createWorktree` (2 subs) · 1,000p / 500 calls | 270.15 / 314.17 / 22.16 ms | 6.40 / 17.36 / 18.13 ms | 42.2× / 18.1× / 1.2× |
+| `wait` / `before` / `createWorktree` (0 subs) · 10,000p / 100 calls | 680.02 / 716.40 / 49.91 ms | 0.20 / 0.21 / 0.12 ms | 3,452.0× / 3,481.4× / 430.6× |
+| `wait` / `before` / `createWorktree` (2 subs) · 10,000p / 100 calls | 689.57 / 742.78 / 57.12 ms | 0.97 / 2.80 / 1.19 ms | 709.2× / 265.0× / 48.1× |
+
+## Single-pass and bounded top-K server agent list selection
+
+Run `bun benchmarks/server-agent-list-selection.ts`. It compares pre-filter
+`toAgentListItemPayload` mapping, chained `.filter()` passes, and full
+O(N log N) sorting with repeated `Date.parse` against single-pass snapshot
+filtering, pre-normalized `cwd` matching, deduplicated timestamp parsing, and
+bounded top-K max-heap selection with pre-parse priority pruning across 100,000
+and 1,000,000 agents, asserting exact `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 100k mixed, unfiltered, `limit=50` | 1,305.66 ms | 4.62 ms | 282.8× |
+| 100k mixed, `cwd`+`status`+`sinceHours`, `limit=50` | 598.83 ms | 21.80 ms | 27.5× |
+| 100k uniform idle (worst-case ties/dates), `limit=50` | 5,240.11 ms | 108.92 ms | 48.1× |
+| 1M mixed, unfiltered, `limit=50` | 15,718.01 ms | 35.69 ms | 440.4× |
+| 1M mixed, `cwd`+`status`+`sinceHours`, `limit=50` | 7,270.67 ms | 119.62 ms | 60.8× |
+| 1M uniform idle, `cwd` filter, `limit=50` | 19,539.66 ms | 655.32 ms | 29.8× |
+
+## Fast-path Git diff quotePath and memoized attribute fingerprinting
+
+Run `bun benchmarks/server-diff-inputs.ts`. It compares per-path `Buffer.from`
+octal escaping and repeated `JSON.stringify([key, field])` + key sorting in
+`readInterpretation` / `computeInputIdentity` against a printable-ASCII
+`quotePath` fast path, precomputed 256-entry escape table, sorted-key tracking,
+memoized attribute serialization, and 32 KB chunked SHA-256 hashing across
+100,000–1,000,000 paths and 100,000–250,000 attributes, asserting exact string
+and SHA-256 digest equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `quotePath` plain ASCII (100,000 paths) | 221.11 ms | 21.62 ms | 10.23× |
+| `quotePath` plain ASCII (1,000,000 paths) | 2,176.52 ms | 427.16 ms | 5.10× |
+| `quotePath` special/UTF-8 (100,000 paths) | 635.12 ms | 170.19 ms | 3.73× |
+| Attribute fingerprinting · 100k attrs (20k files, sorted / unsorted) | 315.68 ms / 212.22 ms | 87.19 ms / 167.37 ms | 3.62× / 1.27× |
+| Attribute fingerprinting · 250k attrs (50k files, sorted) | 788.96 ms | 221.21 ms | 3.57× |
+| Interpretation + `identityFor` · 20k files / 100k attrs | 337.11 ms | 170.00 ms | 1.98× |
+
 
 
 

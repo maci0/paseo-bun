@@ -949,6 +949,54 @@ Benchmark `DaemonClientRuntimeMetrics`, `getTopCounts()`, and
 bun benchmarks/client-daemon-runtime-metrics.ts
 ```
 
+### Timeline history page merge
+
+Benchmark `mergeTimelineHistoryPage()` prepending 50 × 200-item pages (both
+non-overlapping and interleaved) into 10,000 and 100,000 tail items.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/timeline-history-page-merge.ts
+```
+
+### Server timeline projection
+
+Benchmark `selectProjectedEntriesAfter()` and `TimelineProjection`
+`sourceRanges` construction across 100,000 and 1,000,000 ordered and
+interleaved entries (`limit=40` and `limit=0`).
+
+```sh
+bun benchmarks/server-timeline-projection.ts
+```
+
+### Server plugin hook dispatch
+
+Benchmark `PluginRuntime` `emit()`, `wait()`, `before()`, `hasWorktreeManager()`,
+and `createWorktree()` across 1,000–10,000 plugins and up to 1,000,000 calls.
+
+```sh
+bun benchmarks/server-plugin-hook-dispatch.ts
+```
+
+### Server agent list selection
+
+Benchmark `selectAgentListItems()` across 100,000 and 1,000,000 agents
+(mixed unfiltered, `cwd`+`status`+`sinceHours` filtered, and worst-case uniform
+idle) with exact equivalence checks.
+
+```sh
+bun benchmarks/server-agent-list-selection.ts
+```
+
+### Server Git diff inputs
+
+Benchmark `quotePath()`, `readInterpretation()` attribute fingerprinting, and
+end-to-end interpretation + `identityFor()` across 100,000–1,000,000 paths and
+100,000–250,000 attributes.
+
+```sh
+bun benchmarks/server-diff-inputs.ts
+```
+
 
 
 

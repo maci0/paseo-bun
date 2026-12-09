@@ -781,6 +781,20 @@ explicitly and include regressions alongside improvements.
 | Flush client daemon runtime metrics · 1,000,000 distinct agent stream keys | 1,289.15 ms (+102.52 MiB) | 58.12 ms (0.00 MiB) | 22.2× | [Benchmark](benchmarks/results.md#o1-client-daemon-runtime-metrics-bucket-swap-and-top-k) | — |
 | Select top-20 client metric counts · 1,000,000 distinct keys | 2,121.00 ms | 140.51 ms | 15.1× | [Benchmark](benchmarks/results.md#o1-client-daemon-runtime-metrics-bucket-swap-and-top-k) | — |
 | Record client daemon runtime metrics · 100,000,000 ops (optimized) | — | 6.45 s (15.5 M ops/s) · 0.441 ms flush | — | [Benchmark](benchmarks/results.md#o1-client-daemon-runtime-metrics-bucket-swap-and-top-k) | — |
+| Merge 50 non-overlapping prepend timeline pages into 10k / 100k tail (merge only) | 67.54 ms / 369.13 ms | 12.21 ms / 126.52 ms | 5.5× / 2.9× | [Benchmark](benchmarks/results.md#fast-path-monotonic-timeline-history-page-merges) | — |
+| Merge 50 overlapping interleaved timeline pages into 10k / 100k tail (merge only) | 77.84 ms / 583.49 ms | 21.54 ms / 180.42 ms | 3.6× / 3.2× | [Benchmark](benchmarks/results.md#fast-path-monotonic-timeline-history-page-merges) | — |
+| Select projected timeline entries · 1,000,000 ordered / interleaved (`limit=40`) | 115.30 ms / 234.56 ms | 22.83 ms / 25.80 ms | 5.1× / 9.1× | [Benchmark](benchmarks/results.md#server-timeline-projection-without-redundant-sorts) | — |
+| Select projected timeline entries · 1,000,000 ordered / interleaved (`limit=0`) | 226.34 ms / 760.36 ms | 51.81 ms / 317.06 ms | 4.4× / 2.4× | [Benchmark](benchmarks/results.md#server-timeline-projection-without-redundant-sorts) | — |
+| Build `TimelineProjection` `sourceRanges` · 1,000,000 ordered entries | 209.09 ms | 46.35 ms | 4.5× | [Benchmark](benchmarks/results.md#server-timeline-projection-without-redundant-sorts) | — |
+| Dispatch server plugin `emit` (0 subs) · 1,000 plugins × 1,000,000 calls / 10,000 plugins × 10,000 calls | 29,853.69 ms / 4,327.80 ms | 116.29 ms / 1.49 ms | 256.7× / 2,906.4× | [Benchmark](benchmarks/results.md#indexed-server-plugin-hook-dispatch-and-worktree-managers) | — |
+| Check server `hasWorktreeManager` (0 mgrs) · 1,000 plugins × 1,000,000 calls / 10,000 plugins × 10,000 calls | 16,284.93 ms / 3,814.86 ms | 2.78 ms / 0.34 ms | 5,848.2× / 11,204.1× | [Benchmark](benchmarks/results.md#indexed-server-plugin-hook-dispatch-and-worktree-managers) | — |
+| Dispatch server plugin `wait` / `before` (2 subs) · 10,000 plugins × 100 calls | 689.57 ms / 742.78 ms | 0.97 ms / 2.80 ms | 709.2× / 265.0× | [Benchmark](benchmarks/results.md#indexed-server-plugin-hook-dispatch-and-worktree-managers) | — |
+| Select top-50 server agents (`selectAgentListItems`) · 1,000,000 mixed unfiltered | 15,718.01 ms | 35.69 ms | 440.4× | [Benchmark](benchmarks/results.md#single-pass-and-bounded-top-k-server-agent-list-selection) | — |
+| Select top-50 server agents (`selectAgentListItems`) · 1,000,000 filtered (`cwd`+`status`+`sinceHours`) | 7,270.67 ms | 119.62 ms | 60.8× | [Benchmark](benchmarks/results.md#single-pass-and-bounded-top-k-server-agent-list-selection) | — |
+| Select top-50 server agents (`selectAgentListItems`) · 1,000,000 uniform idle (`cwd` filter) | 19,539.66 ms | 655.32 ms | 29.8× | [Benchmark](benchmarks/results.md#single-pass-and-bounded-top-k-server-agent-list-selection) | — |
+| Quote Git diff paths (`quotePath`) · 100,000 / 1,000,000 plain ASCII paths | 221.11 ms / 2,176.52 ms | 21.62 ms / 427.16 ms | 10.23× / 5.10× | [Benchmark](benchmarks/results.md#fast-path-git-diff-quotepath-and-memoized-attribute-fingerprinting) | — |
+| Fingerprint Git diff attributes (`readInterpretation`) · 250,000 attrs (50k files, sorted) | 788.96 ms | 221.21 ms | 3.57× | [Benchmark](benchmarks/results.md#fast-path-git-diff-quotepath-and-memoized-attribute-fingerprinting) | — |
+| Compute Git diff interpretation + `identityFor` · 20k files / 100k attrs | 337.11 ms | 170.00 ms | 1.98× | [Benchmark](benchmarks/results.md#fast-path-git-diff-quotepath-and-memoized-attribute-fingerprinting) | — |
 
 
 
