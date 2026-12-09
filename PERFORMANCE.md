@@ -732,3 +732,4 @@ explicitly and include regressions alongside improvements.
 | Fold Nested Workspaces in bounded Chromium flex sidebar · 100,000 projects, with layout | 701.40 ms | 175.50 ms | ~4.0× | [Benchmark](benchmarks/results.md#folding-a-scrollable-flex-sidebar) | — |
 | Prepare Installed plugin data with no search or updates · 1,000 passes over 100,000 synthetic plugins | 8,579.937 ms | 0.100 ms | ~85,800× | [Benchmark](benchmarks/results.md#preparing-an-unchanged-installed-plugin-catalog) | — |
 | Resolve featured plugins from an unchanged directory · 1,000 lookups over 100,000 synthetic listings, warm | 8,465.663 ms | 0.317 ms | ~26,700× | [Benchmark](benchmarks/results.md#reusing-the-featured-plugin-directory-index) | — |
+| Match and rank plugin search results · 1,000 broad queries over 100,000 synthetic listings, warm | 20,253.181 ms | 1,315.867 ms | 15.39× | [Benchmark](benchmarks/results.md#reusing-ranked-plugin-search-text) | — |

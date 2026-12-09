@@ -7595,3 +7595,20 @@ are omitted and results retain the registry's featured order.
 | 8,465.663 ms | 0.317 ms | ~26,700× |
 
 The process peaked at 267.4 MB with no swap. These are data lookup timings.
+
+## Reusing ranked plugin search text
+
+Run `bun benchmarks/plugin-directory-search.ts`. It alternates two broad
+queries across 100,000 synthetic listings for 1,000 runs. Both paths return
+the same listings in the same order. The baseline normalizes the listing
+text and sorts results on every search. The updated path reuses the browse
+ranking and the normalized text for the current language. The timing excludes
+initial rank and search text preparation.
+
+| Before | After | Speedup |
+| --- | --- | --- |
+| 20,253.181 ms | 1,315.867 ms | 15.39× |
+
+The benchmark process peaked at 206.6 MB with no swap. Reusing rank order
+alone took 48,584.252 ms in an earlier run because it rebuilt normalized
+text while traversing the sorted list.
