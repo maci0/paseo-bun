@@ -846,6 +846,10 @@ explicitly and include regressions alongside improvements.
 | Select OpenCode importable sessions (`selectTopOpenCodeSessions`) · 500k / 1M random (`limit=20`) | 904.41 ms / 2,235.70 ms | 5.34 ms / 10.79 ms | 169.43× / 207.26× | [Benchmark](benchmarks/results.md#bounded-top-k-opencode-session-selection) | — |
 | Rank OMP session files (`selectTopRankedOmpSessionFiles`) · 500k / 1M random (`limit=20`) | 649.14 ms / 1,710.38 ms | 3.69 ms / 7.07 ms | 175.72× / 241.75× | [Benchmark](benchmarks/results.md#bounded-top-k-omp-session-ranking) | — |
 | Partition diff git worktree inputs (`partitionWorktreeInputs`) · 100k / 250k already-sorted paths | 599.12 ms / 2,016.70 ms | 86.64 ms / 355.53 ms | 6.91× / 5.67× | [Benchmark](benchmarks/results.md#server-git-diff-comparison-sorting-and-worktree-partitioning) | — |
+| Group web replica cache row sizes (`groupAndSortRowSizes`) · 100k rows (32 hosts / 1k hosts) | 1,031.87 ms / 427.09 ms | 380.49 ms / 139.29 ms | 2.71× / 3.07× | [Benchmark](benchmarks/results.md#web-replica-cache-row-store-grouping-and-collation) | — |
+| Rank Command Center contributions (`buildContributionSections`) · 50k 3-token / 100k 3-token | 359.45 ms / 653.79 ms | 76.71 ms / 216.62 ms | 4.69× / 3.02× | [Benchmark](benchmarks/results.md#pre-tokenized-command-center-contribution-search) | — |
+| Reconcile optimistic mutations (`EntityMutationQueue`) · 1M pending checks (1k×3 / 10k×2) | 726.85 ms / 2,080.14 ms | 166.12 ms / 345.65 ms | 4.38× / 6.02× | [Benchmark](benchmarks/results.md#zero-allocation-entity-mutation-queue-publish-and-reconcile) | — |
+| Search model browser panes (`rankSearchMatches` / `projectModelPicker`) · 10k / 100k incremental typing | 2,753.79 ms / 10,592.01 ms | 88.52 ms / 1,023.24 ms | 31.11× / 10.35× | [Benchmark](benchmarks/results.md#weakmap-cached-model-browser-panes-search) | — |
 
 
 

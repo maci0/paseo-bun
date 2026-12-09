@@ -8618,6 +8618,81 @@ simple-ASCII fast path) and single-pass `partitionWorktreeInputs` across
 | `partitionWorktreeInputs` · 250k already-sorted paths | 2,016.70 ms | 355.53 ms | 5.67× |
 | `partitionWorktreeInputs` · 250k unsorted paths | 756.29 ms | 722.63 ms | 1.05× |
 
+## Web replica cache row-store grouping and collation
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/replica-cache-row-store.ts`.
+It compares global pre-group sorting and uncached `localeCompare` in
+`row-store.web.ts` against `groupAndSortRowSizes` (group by `serverId` first,
+sort per host) and `sortReplicaRows` (shared `compareText` + per-kind
+bucketing) across 10,000–100,000 rows, asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `groupAndSortRowSizes` · 10k rows, 8 hosts, 5 kinds | 80.59 ms | 32.31 ms | 2.49× |
+| `groupAndSortRowSizes` · 50k rows, 16 hosts, 5 kinds | 454.08 ms | 255.65 ms | 1.78× |
+| `groupAndSortRowSizes` · 100k rows, 32 hosts, 5 kinds | 1,031.87 ms | 380.49 ms | 2.71× |
+| `groupAndSortRowSizes` · 100k rows, 1k hosts, 5 kinds | 427.09 ms | 139.29 ms | 3.07× |
+| `sortReplicaRows` · 10k rows, 5 kinds (random, 10% Unicode) | 26.19 ms | 20.70 ms | 1.26× |
+| `sortReplicaRows` · 100k rows, 5 kinds (random, 10% Unicode) | 516.55 ms | 492.23 ms | 1.05× |
+
+## Pre-tokenized Command Center contribution search
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/command-center-results.ts`.
+It compares per-contribution query re-tokenization, `registryIndexById` Map
+lookups during sort, and uncached `localeCompare` in `results.ts` against
+once-tokenized zero-allocation scoring, stable registry-order sorting, and
+cached `compareText` across 10,000–100,000 contributions, asserting
+`assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 10k contributions, 2-token (`'open work'`) | 81.02 ms | 26.39 ms | 3.07× |
+| 50k contributions, 2-token (`'toggle side'`) | 412.25 ms | 174.35 ms | 2.36× |
+| 50k contributions, 3-token mixed visible+hidden (`'rev work git'`) | 359.45 ms | 76.71 ms | 4.69× |
+| 100k contributions, 2-token (`'auto mode'`) | 1,013.40 ms | 426.90 ms | 2.37× |
+| 100k contributions, 3-token no-match-heavy (`'lbl dsgn sys'`) | 653.79 ms | 216.62 ms | 3.02× |
+| 100k contributions, 500 tied sections (`'open'`) | 522.55 ms | 312.75 ms | 1.67× |
+| `projectCommandCenterRows` (5k shuffled tied sections) | 31.32 ms | 24.02 ms | 1.30× |
+
+## Zero-allocation `EntityMutationQueue` publish and reconcile
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/entity-mutation-queue.ts`.
+It compares `Array.from(entry.slots.values()).sort(...)` in `publish()` and
+`Array.from(entities.entries())` / `Array.from(entry.slots.entries())` on every
+`reconcile()` tick against an ascending-version `SlotState[]` array, 1-slot/2-slot
+`publish()` fast paths, and zero-allocation `entities.forEach` reconciliation
+across 100,000–1,000,000 operations, asserting exact equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `publish` 1-slot (1k entities, 100k writes) | 320.72 ms | 213.72 ms | 1.50× |
+| `publish` 2-slot (1k entities, 100k writes) | 505.79 ms | 319.73 ms | 1.58× |
+| `publish` 5-slot (1k entities, 100k writes) | 922.44 ms | 531.75 ms | 1.73× |
+| `reconcile` no-op pending (1k × 3 slots × 1k ticks = 1M checks) | 726.85 ms | 166.12 ms | 4.38× |
+| `reconcile` no-op awaiting-sync (1k × 2 slots × 1k ticks = 1M checks) | 624.30 ms | 225.20 ms | 2.77× |
+| `reconcile` no-op pending (10k × 2 slots × 100 ticks = 1M checks) | 2,080.14 ms | 345.65 ms | 6.02× |
+| `reconcile` settle waves (1k × 2 slots, 10 waves) | 43.51 ms | 22.84 ms | 1.90× |
+
+## `WeakMap`-cached model browser panes search
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/model-browser-panes-search.ts`.
+It compares per-candidate query re-tokenization and uncached `localeCompare` in
+`rankSearchMatches` / `buildSearchPane` against prepared token boundary chars,
+zero-allocation 4-field scoring, `WeakMap`-backed prefix narrowing + provider
+candidate caching, and `compareLocaleStrings` across 10,000 and 100,000
+candidates, asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 10k candidates · cold single query | 70.34 ms | 51.52 ms | 1.37× |
+| 10k candidates · incremental typing (10 queries × 5) | 2,753.79 ms | 88.52 ms | 31.11× |
+| 10k candidates · repeated mixed (8 queries × 5) | 1,815.58 ms | 118.74 ms | 15.29× |
+| 10k candidates · `projectModelPicker` typing (10 queries × 5) | 2,534.64 ms | 123.41 ms | 20.54× |
+| 100k candidates · cold single query | 684.18 ms | 302.92 ms | 2.26× |
+| 100k candidates · incremental typing (10 queries × 2) | 11,059.77 ms | 1,256.71 ms | 8.80× |
+| 100k candidates · repeated mixed (8 queries × 2) | 7,695.37 ms | 1,187.07 ms | 6.48× |
+| 100k candidates · `projectModelPicker` typing (10 queries × 2) | 10,592.01 ms | 1,023.24 ms | 10.35× |
+
 
 
 

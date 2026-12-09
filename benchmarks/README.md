@@ -1329,6 +1329,43 @@ Benchmark `sortComparisonFiles()` and `partitionWorktreeInputs()` across
 bun benchmarks/server-diff-git-comparison.ts
 ```
 
+### Web replica cache row-store
+
+Benchmark `groupAndSortRowSizes()` and `sortReplicaRows()` across
+10,000–100,000 replica rows and 8–1,000 hosts.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/replica-cache-row-store.ts
+```
+
+### Command Center results
+
+Benchmark `buildContributionSections()` and `projectCommandCenterRows()` across
+10,000–100,000 contributions with multi-token queries.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/command-center-results.ts
+```
+
+### EntityMutationQueue publish & reconcile
+
+Benchmark `EntityMutationQueue` `publish()` (1/2/5 slots) and `reconcile()`
+across 1k–10k active entities and 100k–1M checks.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/entity-mutation-queue.ts
+```
+
+### Model browser panes search
+
+Benchmark `rankSearchMatches()` and `projectModelPicker()` across 10,000 and
+100,000 model candidates for cold, incremental typing, and repeated mixed
+queries.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/model-browser-panes-search.ts
+```
+
 
 
 
