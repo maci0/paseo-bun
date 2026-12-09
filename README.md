@@ -120,7 +120,9 @@ desktop UI and HTTP/WebSocket proxy.
 Our indexed history hydration avoids repeated scans of a growing timeline.
 An isolated Chrome benchmark of 10,000 tool events measured **6,708.5 ms → 5.8 ms**.
 This is a synthetic hydration measurement, not whole-app or WebKit performance.
-[Performance improvements and timings](PERFORMANCE.md) · [Detailed benchmark results](benchmarks/results.md) ·
+[Performance improvements and timings](PERFORMANCE.md) ·
+[Upstream PR status](PERFORMANCE.md#upstream-pr-status) ·
+[Detailed benchmark results](benchmarks/results.md) ·
 [Benchmark commands](benchmarks/README.md) ·
 [Desktop hydration details](docs/bun-desktop.md#included-ui-performance-patch) ·
 [Upstream-ready patch](https://github.com/maci0/paseo/tree/perf/large-ui-data).

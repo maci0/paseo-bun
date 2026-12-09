@@ -1,7 +1,7 @@
 # Paseo Bun performance improvements
 
 This table indexes the performance work recorded in [the benchmark results](benchmarks/results.md)
-through 0.20.2-bun.73. Each row uses the baseline and workload in its source
+through 0.20.2-bun.124. Each row uses the baseline and workload in its source
 section. Browser, storage, and synthetic measurements cover different scopes.
 “Baseline only” marks a diagnostic checkpoint and “No paired timing” marks a
 measurement without a comparable before sample. Successful scale checks,
@@ -13,7 +13,8 @@ below 1× indicate a regression. Range ratios use the endpoints of both
 reported ranges and describe possible ratios across those samples. A dash
 marks missing or incomparable data or an upstream association that could
 not be verified. A PR link identifies the corresponding change. Some rows
-use a combined Bun build, which measures the changes together.
+use a combined Bun build, which measures the changes together. See the
+[upstream PR status table](#upstream-pr-status) for the latest recorded states.
 
 The source links include fixture sizes, hardware, sample counts, limits, and
 additional metrics. See the [benchmark commands](benchmarks/README.md) to
@@ -741,122 +742,254 @@ explicitly and include regressions alongside improvements.
 | Resolve plugin category labels · 200,000 lookups across 20 categories | 40.327 ms | 7.321 ms | 5.5× | [Benchmark](benchmarks/results.md#plugin-gallery-category-indexing-and-installed-search) | — |
 | Search installed plugins · 50 warm queries over 100,000 synthetic plugins | 2,205.764 ms | 564.053 ms | 3.9× | [Benchmark](benchmarks/results.md#plugin-gallery-category-indexing-and-installed-search) | — |
 | Reuse installed plugin ID map across update toggles · 20 toggles over 100,000 plugins | 686.712 ms | 0.010 ms | 69,385.9× | [Benchmark](benchmarks/results.md#plugin-gallery-category-indexing-and-installed-search) | — |
-| Dispatch keyboard shortcuts · 50,000 keydowns across 2,000 bindings | 3,400.056 ms | 65.898 ms | 51.6× | [Benchmark](benchmarks/results.md#indexed-keybinding-dispatch-conflicts-and-display-keys) | — |
-| Detect all keybinding conflicts · 2,000 bindings, 46 conflicts | 352.761 ms | 11.505 ms | 30.7× | [Benchmark](benchmarks/results.md#indexed-keybinding-dispatch-conflicts-and-display-keys) | — |
-| Find conflicts for one binding · 1,000 queries across 5,000 bindings | 770.762 ms | 83.327 ms | 9.2× | [Benchmark](benchmarks/results.md#indexed-keybinding-dispatch-conflicts-and-display-keys) | — |
-| Check shortcut capture conflicts · 1,000 queries across 5,000 bindings | 600.173 ms | 11.181 ms | 53.7× | [Benchmark](benchmarks/results.md#indexed-keybinding-dispatch-conflicts-and-display-keys) | — |
-| Resolve display keys by action ID · 100,000 lookups across 5,000 bindings | 3,630.307 ms | 31.528 ms | 115.1× | [Benchmark](benchmarks/results.md#indexed-keybinding-dispatch-conflicts-and-display-keys) | — |
-| Seed `VersionedCollection.replaceAll` · 1,000,000 items | 7,619.64 ms | 2,330.97 ms | 3.3× | [Benchmark](benchmarks/results.md#sequence-ordered-versioned-collection-sync) | — |
-| Re-apply unchanged `VersionedCollection.replaceAll` · 1,000,000 items | 4,468.39 ms | 754.87 ms | 5.9× | [Benchmark](benchmarks/results.md#sequence-ordered-versioned-collection-sync) | — |
-| Read `VersionedCollection.readAfter` (>8,192 sequences behind) · 1,000,000 items | 66.80 ms | 2.75 ms | 24.3× | [Benchmark](benchmarks/results.md#sequence-ordered-versioned-collection-sync) | — |
-| Read `VersionedCollection.readSnapshot` · 1,000,000 items | 386.61 ms | 161.08 ms | 2.4× | [Benchmark](benchmarks/results.md#sequence-ordered-versioned-collection-sync) | — |
-| Mixed `VersionedCollection` throughput · 100,000 operations | 2,388.16 ms | 874.57 ms | 2.7× | [Benchmark](benchmarks/results.md#sequence-ordered-versioned-collection-sync) | — |
-| Persist draft store after one edit · 100,000 drafts | 668.398 ms | 135.538 ms | 4.9× | [Benchmark](benchmarks/results.md#cached-draft-store-persistence-and-attachment-gc) | — |
-| Collect referenced draft attachment IDs · 100,000 drafts (after edit / warm) | 147.500 ms | 20.598 ms / 0.3747 ms | 7.2× / 393.7× | [Benchmark](benchmarks/results.md#cached-draft-store-persistence-and-attachment-gc) | — |
-| Prune finalized drafts no-op · 100,000 drafts (cold / warm) | 36.355 ms | 29.455 ms / 0.0003 ms | 1.2× / 112,555.7× | [Benchmark](benchmarks/results.md#cached-draft-store-persistence-and-attachment-gc) | — |
-| Scan session stream user images for attachment GC · 100,100 items (single-agent update / warm) | 1.738 ms | 0.120 ms / 0.0669 ms | 14.5× / 26.0× | [Benchmark](benchmarks/results.md#cached-draft-store-persistence-and-attachment-gc) | — |
-| Parse terminal local links on a compiler line · 5,000 matches (78,430 chars) | 12,870.22 ms | 29.12 ms | 442.0× | [Benchmark](benchmarks/results.md#linear-terminal-local-link-parsing) | — |
-| Parse terminal local links on a mixed Unix/Windows line · 10,000 matches (155,252 chars) | 12,922.58 ms | 59.16 ms | 218.4× | [Benchmark](benchmarks/results.md#linear-terminal-local-link-parsing) | — |
-| Scan plain terminal lines with no links · 1,000,000 lines | 59,732.38 ms | 116.38 ms | 513.3× | [Benchmark](benchmarks/results.md#linear-terminal-local-link-parsing) | — |
-| Record and snapshot WebSocket runtime metrics · 5,000,000 ops (total / snapshot) | 10,758.8 ms / 9,895.9 ms | 756.2 ms / 1.618 ms | 14.2× / 6,114.9× | [Benchmark](benchmarks/results.md#bounded-websocket-runtime-metrics-for-billion-op-streaming) | — |
-| Stream WebSocket runtime metrics at scale · 1,000,000,000 ops (optimized) | — | 41.84 s (23.9 M ops/s) · 0.470 ms snapshot · 82.91 MiB peak RSS | — | [Benchmark](benchmarks/results.md#bounded-websocket-runtime-metrics-for-billion-op-streaming) | — |
-| Select top-20 WebSocket metric counts · 250,000 distinct keys | 395.52 ms | 29.73 ms | 13.3× | [Benchmark](benchmarks/results.md#bounded-websocket-runtime-metrics-for-billion-op-streaming) | — |
-| Snapshot and reset WebSocket metrics · 100,000 count keys + 50,000 latency types | 165.64 ms | 38.82 ms | 4.3× | [Benchmark](benchmarks/results.md#bounded-websocket-runtime-metrics-for-billion-op-streaming) | — |
-| Resolve Chat Find DOM ranges · 5,000 text nodes, 5,000 matches | 743.42 ms | 17.25 ms | 43.1× | [Benchmark](benchmarks/results.md#linear-chat-find-dom-range-resolution) | — |
-| Resolve Chat Find DOM ranges · 20,000 text nodes, 20,000 matches | 7,570.42 ms | 26.37 ms | 287.0× | [Benchmark](benchmarks/results.md#linear-chat-find-dom-range-resolution) | — |
-| Resolve Chat Find DOM ranges · 50,000 text nodes, 50,000 matches | 22,178.09 ms | 58.01 ms | 382.3× | [Benchmark](benchmarks/results.md#linear-chat-find-dom-range-resolution) | — |
-| Resolve Chat Find multi-node DOM ranges · 20,000 text nodes, 10,000 matches | 2,247.93 ms | 17.09 ms | 131.5× | [Benchmark](benchmarks/results.md#linear-chat-find-dom-range-resolution) | — |
+| Dispatch keyboard shortcuts · 50,000 keydowns across 2,000 bindings | 3,400.056 ms | 65.898 ms | 51.6× | [Benchmark](benchmarks/results.md#indexed-keybinding-dispatch-conflicts-and-display-keys) | [#12751](https://github.com/getpaseo/paseo/pull/12751) |
+| Detect all keybinding conflicts · 2,000 bindings, 46 conflicts | 352.761 ms | 11.505 ms | 30.7× | [Benchmark](benchmarks/results.md#indexed-keybinding-dispatch-conflicts-and-display-keys) | [#12751](https://github.com/getpaseo/paseo/pull/12751) |
+| Find conflicts for one binding · 1,000 queries across 5,000 bindings | 770.762 ms | 83.327 ms | 9.2× | [Benchmark](benchmarks/results.md#indexed-keybinding-dispatch-conflicts-and-display-keys) | [#12751](https://github.com/getpaseo/paseo/pull/12751) |
+| Check shortcut capture conflicts · 1,000 queries across 5,000 bindings | 600.173 ms | 11.181 ms | 53.7× | [Benchmark](benchmarks/results.md#indexed-keybinding-dispatch-conflicts-and-display-keys) | [#12751](https://github.com/getpaseo/paseo/pull/12751) |
+| Resolve display keys by action ID · 100,000 lookups across 5,000 bindings | 3,630.307 ms | 31.528 ms | 115.1× | [Benchmark](benchmarks/results.md#indexed-keybinding-dispatch-conflicts-and-display-keys) | [#12751](https://github.com/getpaseo/paseo/pull/12751) |
+| Seed `VersionedCollection.replaceAll` · 1,000,000 items | 7,619.64 ms | 2,330.97 ms | 3.3× | [Benchmark](benchmarks/results.md#sequence-ordered-versioned-collection-sync) | [#12732](https://github.com/getpaseo/paseo/pull/12732) |
+| Re-apply unchanged `VersionedCollection.replaceAll` · 1,000,000 items | 4,468.39 ms | 754.87 ms | 5.9× | [Benchmark](benchmarks/results.md#sequence-ordered-versioned-collection-sync) | [#12732](https://github.com/getpaseo/paseo/pull/12732) |
+| Read `VersionedCollection.readAfter` (>8,192 sequences behind) · 1,000,000 items | 66.80 ms | 2.75 ms | 24.3× | [Benchmark](benchmarks/results.md#sequence-ordered-versioned-collection-sync) | [#12732](https://github.com/getpaseo/paseo/pull/12732) |
+| Read `VersionedCollection.readSnapshot` · 1,000,000 items | 386.61 ms | 161.08 ms | 2.4× | [Benchmark](benchmarks/results.md#sequence-ordered-versioned-collection-sync) | [#12732](https://github.com/getpaseo/paseo/pull/12732) |
+| Mixed `VersionedCollection` throughput · 100,000 operations | 2,388.16 ms | 874.57 ms | 2.7× | [Benchmark](benchmarks/results.md#sequence-ordered-versioned-collection-sync) | [#12732](https://github.com/getpaseo/paseo/pull/12732) |
+| Persist draft store after one edit · 100,000 drafts | 668.398 ms | 135.538 ms | 4.9× | [Benchmark](benchmarks/results.md#cached-draft-store-persistence-and-attachment-gc) | [#12742](https://github.com/getpaseo/paseo/pull/12742) |
+| Collect referenced draft attachment IDs · 100,000 drafts (after edit / warm) | 147.500 ms | 20.598 ms / 0.3747 ms | 7.2× / 393.7× | [Benchmark](benchmarks/results.md#cached-draft-store-persistence-and-attachment-gc) | [#12742](https://github.com/getpaseo/paseo/pull/12742) |
+| Prune finalized drafts no-op · 100,000 drafts (cold / warm) | 36.355 ms | 29.455 ms / 0.0003 ms | 1.2× / 112,555.7× | [Benchmark](benchmarks/results.md#cached-draft-store-persistence-and-attachment-gc) | [#12742](https://github.com/getpaseo/paseo/pull/12742) |
+| Scan session stream user images for attachment GC · 100,100 items (single-agent update / warm) | 1.738 ms | 0.120 ms / 0.0669 ms | 14.5× / 26.0× | [Benchmark](benchmarks/results.md#cached-draft-store-persistence-and-attachment-gc) | [#12742](https://github.com/getpaseo/paseo/pull/12742) |
+| Parse terminal local links on a compiler line · 5,000 matches (78,430 chars) | 12,870.22 ms | 29.12 ms | 442.0× | [Benchmark](benchmarks/results.md#linear-terminal-local-link-parsing) | [#12747](https://github.com/getpaseo/paseo/pull/12747) |
+| Parse terminal local links on a mixed Unix/Windows line · 10,000 matches (155,252 chars) | 12,922.58 ms | 59.16 ms | 218.4× | [Benchmark](benchmarks/results.md#linear-terminal-local-link-parsing) | [#12747](https://github.com/getpaseo/paseo/pull/12747) |
+| Scan plain terminal lines with no links · 1,000,000 lines | 59,732.38 ms | 116.38 ms | 513.3× | [Benchmark](benchmarks/results.md#linear-terminal-local-link-parsing) | [#12747](https://github.com/getpaseo/paseo/pull/12747) |
+| Record and snapshot WebSocket runtime metrics · 5,000,000 ops (total / snapshot) | 10,758.8 ms / 9,895.9 ms | 756.2 ms / 1.618 ms | 14.2× / 6,114.9× | [Benchmark](benchmarks/results.md#bounded-websocket-runtime-metrics-for-billion-op-streaming) | [#12722](https://github.com/getpaseo/paseo/pull/12722) |
+| Stream WebSocket runtime metrics at scale · 1,000,000,000 ops (optimized) | — | 41.84 s (23.9 M ops/s) · 0.470 ms snapshot · 82.91 MiB peak RSS | — | [Benchmark](benchmarks/results.md#bounded-websocket-runtime-metrics-for-billion-op-streaming) | [#12722](https://github.com/getpaseo/paseo/pull/12722) |
+| Select top-20 WebSocket metric counts · 250,000 distinct keys | 395.52 ms | 29.73 ms | 13.3× | [Benchmark](benchmarks/results.md#bounded-websocket-runtime-metrics-for-billion-op-streaming) | [#12722](https://github.com/getpaseo/paseo/pull/12722) |
+| Snapshot and reset WebSocket metrics · 100,000 count keys + 50,000 latency types | 165.64 ms | 38.82 ms | 4.3× | [Benchmark](benchmarks/results.md#bounded-websocket-runtime-metrics-for-billion-op-streaming) | [#12722](https://github.com/getpaseo/paseo/pull/12722) |
+| Resolve Chat Find DOM ranges · 5,000 text nodes, 5,000 matches | 743.42 ms | 17.25 ms | 43.1× | [Benchmark](benchmarks/results.md#linear-chat-find-dom-range-resolution) | [#12748](https://github.com/getpaseo/paseo/pull/12748) |
+| Resolve Chat Find DOM ranges · 20,000 text nodes, 20,000 matches | 7,570.42 ms | 26.37 ms | 287.0× | [Benchmark](benchmarks/results.md#linear-chat-find-dom-range-resolution) | [#12748](https://github.com/getpaseo/paseo/pull/12748) |
+| Resolve Chat Find DOM ranges · 50,000 text nodes, 50,000 matches | 22,178.09 ms | 58.01 ms | 382.3× | [Benchmark](benchmarks/results.md#linear-chat-find-dom-range-resolution) | [#12748](https://github.com/getpaseo/paseo/pull/12748) |
+| Resolve Chat Find multi-node DOM ranges · 20,000 text nodes, 10,000 matches | 2,247.93 ms | 17.09 ms | 131.5× | [Benchmark](benchmarks/results.md#linear-chat-find-dom-range-resolution) | [#12748](https://github.com/getpaseo/paseo/pull/12748) |
 | Project agent map with overlays (`changedAgentId`) · 500,000 agents, 10 updates | 12,557.5 ms | 1,788.1 ms | 7.02× | [Benchmark](benchmarks/results.md#session-store-overlay-projection-and-server-info-equality) | — |
 | Project agent map with overlays (no-op, no `changedAgentId`) · 100,000 agents, 30 calls | 1,302.6 ms | 8.492 ms | 153.39× | [Benchmark](benchmarks/results.md#session-store-overlay-projection-and-server-info-equality) | — |
 | Check unchanged session server info (equal cloned) · 100,000 checks | 2,805.8 ms | 890.5 ms | 3.15× | [Benchmark](benchmarks/results.md#session-store-overlay-projection-and-server-info-equality) | — |
-| Compute diff `reviewGeometryKey` · 10,000 frames, 10,000 comments (5 mutations + editor) | 140,213.95 ms (projected) | 61.31 ms | 2,287.1× | [Benchmark](benchmarks/results.md#cached-diff-document-workspace-cache-and-review-geometry-keys) | — |
-| Hit diff `workspaceCache.buildModel` with 1,000 review comments · 100,000 frames | 112,993.46 ms (projected) | 92.82 ms | 1,217.3× | [Benchmark](benchmarks/results.md#cached-diff-document-workspace-cache-and-review-geometry-keys) | — |
-| Hit diff `workspaceCache.buildModel` without review comments · 100,000 frames | 2,082.59 ms | 53.72 ms | 38.8× | [Benchmark](benchmarks/results.md#cached-diff-document-workspace-cache-and-review-geometry-keys) | — |
-| Select top-6 related plugins · 1,000,000 plugins (3×) | 9,555.11 ms | 212.88 ms | 44.9× | [Benchmark](benchmarks/results.md#bounded-protocol-related-plugin-selection-and-author-count) | — |
-| Select top-6 related plugins with `installsById` · 1,000,000 plugins (3×) | 9,209.08 ms | 251.37 ms | 36.6× | [Benchmark](benchmarks/results.md#bounded-protocol-related-plugin-selection-and-author-count) | — |
-| Count plugins by author prefix · 1,000,000 plugins (5×) | 5,820.23 ms | 151.21 ms | 38.5× | [Benchmark](benchmarks/results.md#bounded-protocol-related-plugin-selection-and-author-count) | — |
-| Stream-split 100 KB Markdown reply (32-char chunks, 3,147 frames) | 706.40 ms | 3.56 ms | 198.6× | [Benchmark](benchmarks/results.md#incremental-streaming-markdown-splitter) | — |
-| Stream-split 100 KB Markdown reply (64-char chunks, 1,574 frames) | 548.14 ms | 1.88 ms | 292.0× | [Benchmark](benchmarks/results.md#incremental-streaming-markdown-splitter) | — |
-| Stream-split 1 MB Markdown reply (64-char chunks, 15,636 frames) | 6,323.24 ms | 38.63 ms | 163.7× | [Benchmark](benchmarks/results.md#incremental-streaming-markdown-splitter) | — |
-| Flush client daemon runtime metrics · 1,000,000 distinct agent stream keys | 1,289.15 ms (+102.52 MiB) | 58.12 ms (0.00 MiB) | 22.2× | [Benchmark](benchmarks/results.md#o1-client-daemon-runtime-metrics-bucket-swap-and-top-k) | — |
-| Select top-20 client metric counts · 1,000,000 distinct keys | 2,121.00 ms | 140.51 ms | 15.1× | [Benchmark](benchmarks/results.md#o1-client-daemon-runtime-metrics-bucket-swap-and-top-k) | — |
-| Record client daemon runtime metrics · 100,000,000 ops (optimized) | — | 6.45 s (15.5 M ops/s) · 0.441 ms flush | — | [Benchmark](benchmarks/results.md#o1-client-daemon-runtime-metrics-bucket-swap-and-top-k) | — |
-| Merge 50 non-overlapping prepend timeline pages into 10k / 100k tail (merge only) | 67.54 ms / 369.13 ms | 12.21 ms / 126.52 ms | 5.5× / 2.9× | [Benchmark](benchmarks/results.md#fast-path-monotonic-timeline-history-page-merges) | — |
-| Merge 50 overlapping interleaved timeline pages into 10k / 100k tail (merge only) | 77.84 ms / 583.49 ms | 21.54 ms / 180.42 ms | 3.6× / 3.2× | [Benchmark](benchmarks/results.md#fast-path-monotonic-timeline-history-page-merges) | — |
-| Select projected timeline entries · 1,000,000 ordered / interleaved (`limit=40`) | 115.30 ms / 234.56 ms | 22.83 ms / 25.80 ms | 5.1× / 9.1× | [Benchmark](benchmarks/results.md#server-timeline-projection-without-redundant-sorts) | — |
-| Select projected timeline entries · 1,000,000 ordered / interleaved (`limit=0`) | 226.34 ms / 760.36 ms | 51.81 ms / 317.06 ms | 4.4× / 2.4× | [Benchmark](benchmarks/results.md#server-timeline-projection-without-redundant-sorts) | — |
-| Build `TimelineProjection` `sourceRanges` · 1,000,000 ordered entries | 209.09 ms | 46.35 ms | 4.5× | [Benchmark](benchmarks/results.md#server-timeline-projection-without-redundant-sorts) | — |
-| Dispatch server plugin `emit` (0 subs) · 1,000 plugins × 1,000,000 calls / 10,000 plugins × 10,000 calls | 29,853.69 ms / 4,327.80 ms | 116.29 ms / 1.49 ms | 256.7× / 2,906.4× | [Benchmark](benchmarks/results.md#indexed-server-plugin-hook-dispatch-and-worktree-managers) | — |
-| Check server `hasWorktreeManager` (0 mgrs) · 1,000 plugins × 1,000,000 calls / 10,000 plugins × 10,000 calls | 16,284.93 ms / 3,814.86 ms | 2.78 ms / 0.34 ms | 5,848.2× / 11,204.1× | [Benchmark](benchmarks/results.md#indexed-server-plugin-hook-dispatch-and-worktree-managers) | — |
-| Dispatch server plugin `wait` / `before` (2 subs) · 10,000 plugins × 100 calls | 689.57 ms / 742.78 ms | 0.97 ms / 2.80 ms | 709.2× / 265.0× | [Benchmark](benchmarks/results.md#indexed-server-plugin-hook-dispatch-and-worktree-managers) | — |
+| Compute diff `reviewGeometryKey` · 10,000 frames, 10,000 comments (5 mutations + editor) | 140,213.95 ms (projected) | 61.31 ms | 2,287.1× | [Benchmark](benchmarks/results.md#cached-diff-document-workspace-cache-and-review-geometry-keys) | [#12744](https://github.com/getpaseo/paseo/pull/12744) |
+| Hit diff `workspaceCache.buildModel` with 1,000 review comments · 100,000 frames | 112,993.46 ms (projected) | 92.82 ms | 1,217.3× | [Benchmark](benchmarks/results.md#cached-diff-document-workspace-cache-and-review-geometry-keys) | [#12744](https://github.com/getpaseo/paseo/pull/12744) |
+| Hit diff `workspaceCache.buildModel` without review comments · 100,000 frames | 2,082.59 ms | 53.72 ms | 38.8× | [Benchmark](benchmarks/results.md#cached-diff-document-workspace-cache-and-review-geometry-keys) | [#12744](https://github.com/getpaseo/paseo/pull/12744) |
+| Select top-6 related plugins · 1,000,000 plugins (3×) | 9,555.11 ms | 212.88 ms | 44.9× | [Benchmark](benchmarks/results.md#bounded-protocol-related-plugin-selection-and-author-count) | [#12739](https://github.com/getpaseo/paseo/pull/12739) |
+| Select top-6 related plugins with `installsById` · 1,000,000 plugins (3×) | 9,209.08 ms | 251.37 ms | 36.6× | [Benchmark](benchmarks/results.md#bounded-protocol-related-plugin-selection-and-author-count) | [#12739](https://github.com/getpaseo/paseo/pull/12739) |
+| Count plugins by author prefix · 1,000,000 plugins (5×) | 5,820.23 ms | 151.21 ms | 38.5× | [Benchmark](benchmarks/results.md#bounded-protocol-related-plugin-selection-and-author-count) | [#12739](https://github.com/getpaseo/paseo/pull/12739) |
+| Stream-split 100 KB Markdown reply (32-char chunks, 3,147 frames) | 706.40 ms | 3.56 ms | 198.6× | [Benchmark](benchmarks/results.md#incremental-streaming-markdown-splitter) | [#12749](https://github.com/getpaseo/paseo/pull/12749) |
+| Stream-split 100 KB Markdown reply (64-char chunks, 1,574 frames) | 548.14 ms | 1.88 ms | 292.0× | [Benchmark](benchmarks/results.md#incremental-streaming-markdown-splitter) | [#12749](https://github.com/getpaseo/paseo/pull/12749) |
+| Stream-split 1 MB Markdown reply (64-char chunks, 15,636 frames) | 6,323.24 ms | 38.63 ms | 163.7× | [Benchmark](benchmarks/results.md#incremental-streaming-markdown-splitter) | [#12749](https://github.com/getpaseo/paseo/pull/12749) |
+| Flush client daemon runtime metrics · 1,000,000 distinct agent stream keys | 1,289.15 ms (+102.52 MiB) | 58.12 ms (0.00 MiB) | 22.2× | [Benchmark](benchmarks/results.md#o1-client-daemon-runtime-metrics-bucket-swap-and-top-k) | [#12738](https://github.com/getpaseo/paseo/pull/12738) |
+| Select top-20 client metric counts · 1,000,000 distinct keys | 2,121.00 ms | 140.51 ms | 15.1× | [Benchmark](benchmarks/results.md#o1-client-daemon-runtime-metrics-bucket-swap-and-top-k) | [#12738](https://github.com/getpaseo/paseo/pull/12738) |
+| Record client daemon runtime metrics · 100,000,000 ops (optimized) | — | 6.45 s (15.5 M ops/s) · 0.441 ms flush | — | [Benchmark](benchmarks/results.md#o1-client-daemon-runtime-metrics-bucket-swap-and-top-k) | [#12738](https://github.com/getpaseo/paseo/pull/12738) |
+| Merge 50 non-overlapping prepend timeline pages into 10k / 100k tail (merge only) | 67.54 ms / 369.13 ms | 12.21 ms / 126.52 ms | 5.5× / 2.9× | [Benchmark](benchmarks/results.md#fast-path-monotonic-timeline-history-page-merges) | [#12760](https://github.com/getpaseo/paseo/pull/12760) |
+| Merge 50 overlapping interleaved timeline pages into 10k / 100k tail (merge only) | 77.84 ms / 583.49 ms | 21.54 ms / 180.42 ms | 3.6× / 3.2× | [Benchmark](benchmarks/results.md#fast-path-monotonic-timeline-history-page-merges) | [#12760](https://github.com/getpaseo/paseo/pull/12760) |
+| Select projected timeline entries · 1,000,000 ordered / interleaved (`limit=40`) | 115.30 ms / 234.56 ms | 22.83 ms / 25.80 ms | 5.1× / 9.1× | [Benchmark](benchmarks/results.md#server-timeline-projection-without-redundant-sorts) | [#12733](https://github.com/getpaseo/paseo/pull/12733) |
+| Select projected timeline entries · 1,000,000 ordered / interleaved (`limit=0`) | 226.34 ms / 760.36 ms | 51.81 ms / 317.06 ms | 4.4× / 2.4× | [Benchmark](benchmarks/results.md#server-timeline-projection-without-redundant-sorts) | [#12733](https://github.com/getpaseo/paseo/pull/12733) |
+| Build `TimelineProjection` `sourceRanges` · 1,000,000 ordered entries | 209.09 ms | 46.35 ms | 4.5× | [Benchmark](benchmarks/results.md#server-timeline-projection-without-redundant-sorts) | [#12733](https://github.com/getpaseo/paseo/pull/12733) |
+| Dispatch server plugin `emit` (0 subs) · 1,000 plugins × 1,000,000 calls / 10,000 plugins × 10,000 calls | 29,853.69 ms / 4,327.80 ms | 116.29 ms / 1.49 ms | 256.7× / 2,906.4× | [Benchmark](benchmarks/results.md#indexed-server-plugin-hook-dispatch-and-worktree-managers) | [#12721](https://github.com/getpaseo/paseo/pull/12721) |
+| Check server `hasWorktreeManager` (0 mgrs) · 1,000 plugins × 1,000,000 calls / 10,000 plugins × 10,000 calls | 16,284.93 ms / 3,814.86 ms | 2.78 ms / 0.34 ms | 5,848.2× / 11,204.1× | [Benchmark](benchmarks/results.md#indexed-server-plugin-hook-dispatch-and-worktree-managers) | [#12721](https://github.com/getpaseo/paseo/pull/12721) |
+| Dispatch server plugin `wait` / `before` (2 subs) · 10,000 plugins × 100 calls | 689.57 ms / 742.78 ms | 0.97 ms / 2.80 ms | 709.2× / 265.0× | [Benchmark](benchmarks/results.md#indexed-server-plugin-hook-dispatch-and-worktree-managers) | [#12721](https://github.com/getpaseo/paseo/pull/12721) |
 | Select top-50 server agents (`selectAgentListItems`) · 1,000,000 mixed unfiltered | 15,718.01 ms | 35.69 ms | 440.4× | [Benchmark](benchmarks/results.md#single-pass-and-bounded-top-k-server-agent-list-selection) | — |
 | Select top-50 server agents (`selectAgentListItems`) · 1,000,000 filtered (`cwd`+`status`+`sinceHours`) | 7,270.67 ms | 119.62 ms | 60.8× | [Benchmark](benchmarks/results.md#single-pass-and-bounded-top-k-server-agent-list-selection) | — |
 | Select top-50 server agents (`selectAgentListItems`) · 1,000,000 uniform idle (`cwd` filter) | 19,539.66 ms | 655.32 ms | 29.8× | [Benchmark](benchmarks/results.md#single-pass-and-bounded-top-k-server-agent-list-selection) | — |
 | Quote Git diff paths (`quotePath`) · 100,000 / 1,000,000 plain ASCII paths | 221.11 ms / 2,176.52 ms | 21.62 ms / 427.16 ms | 10.23× / 5.10× | [Benchmark](benchmarks/results.md#fast-path-git-diff-quotepath-and-memoized-attribute-fingerprinting) | — |
 | Fingerprint Git diff attributes (`readInterpretation`) · 250,000 attrs (50k files, sorted) | 788.96 ms | 221.21 ms | 3.57× | [Benchmark](benchmarks/results.md#fast-path-git-diff-quotepath-and-memoized-attribute-fingerprinting) | — |
 | Compute Git diff interpretation + `identityFor` · 20k files / 100k attrs | 337.11 ms | 170.00 ms | 1.98× | [Benchmark](benchmarks/results.md#fast-path-git-diff-quotepath-and-memoized-attribute-fingerprinting) | — |
-| Check legacy client subscription ownership (`owns`) · 1k × 100k msgs / 10k × 10k msgs | 5,000.12 ms / 5,406.35 ms | 6.64 ms / 1.04 ms | 752.51× / 5,189.99× | [Benchmark](benchmarks/results.md#indexed-client-legacy-subscription-dispatch) | — |
-| Dispatch legacy client subscriptions (`receive`) · 1k × 100k msgs / 10k × 10k msgs | 3,661.28 ms / 3,908.84 ms | 21.06 ms / 3.52 ms | 173.83× / 1,111.81× | [Benchmark](benchmarks/results.md#indexed-client-legacy-subscription-dispatch) | — |
-| Release 2,000 terminal subscriptions out of 10,000 legacy interests | 695.79 ms | 1.16 ms | 600.75× | [Benchmark](benchmarks/results.md#indexed-client-legacy-subscription-dispatch) | — |
-| Update legacy client workspaces · 10k agents (1,000 updates) / 100k agents (50 updates) | 6,277.40 ms / 4,580.57 ms | 0.88 ms / 0.19 ms | 7,135.98× / 23,904.93× | [Benchmark](benchmarks/results.md#incremental-client-legacy-workspace-projections) | — |
-| Read paginated legacy client workspaces · 10k agents (100 reads) / 100k agents (20 reads) | 146.73 ms / 435.74 ms | 4.86 ms / 1.11 ms | 30.19× / 392.75× | [Benchmark](benchmarks/results.md#incremental-client-legacy-workspace-projections) | — |
-| Render Markdown source edits · 500 KB (6,342 edits) / 1 MB (12,528 edits) | 911.22 ms / 12,434.66 ms | 3.00 ms / 10.14 ms | 304.0× / 1,226.1× | [Benchmark](benchmarks/results.md#linear-markdown-source-edit-application) | — |
-| Apply `applyMarkdownEdits` directly · 1 MB, 10,000 sorted / unsorted edits | 2,101.94 ms / 1,597.73 ms | 1.04 ms / 3.19 ms | 2,025.2× / 500.2× | [Benchmark](benchmarks/results.md#linear-markdown-source-edit-application) | — |
-| Rank provider models (`rankModels`) · 10k / 100k incremental typing | 823.30 ms / 5,986.30 ms | 134.26 ms / 1,308.77 ms | 6.13× / 4.57× | [Benchmark](benchmarks/results.md#single-pass-cached-provider-model-search) | — |
-| Rank provider models (`rankModels`) · 10k / 100k repeated mixed queries | 814.34 ms / 5,009.26 ms | 279.89 ms / 1,480.44 ms | 2.91× / 3.38× | [Benchmark](benchmarks/results.md#single-pass-cached-provider-model-search) | — |
-| Rank slash commands on empty query · 10k (50×) / 100k (10×) | 351.43 ms / 939.88 ms | 84.28 ms / 87.39 ms | 4.17× / 10.76× | [Benchmark](benchmarks/results.md#composer-slash-command-autocomplete-partition-and-backward-scan) | — |
-| Detect active slash command on non-slash tail · 100 KB (10×) / 1 MB (3×) | 22.82 ms / 98.98 ms | <0.01 ms / 0.01 ms | 6,522.73× / 7,890.97× | [Benchmark](benchmarks/results.md#composer-slash-command-autocomplete-partition-and-backward-scan) | — |
-| Merge sorted Markdown HTML ranges (`mergeRanges`) · 10k+10k / 100k+100k | 6.39 ms / 38.68 ms | 0.49 ms / 8.60 ms | 13.01× / 4.50× | [Benchmark](benchmarks/results.md#linear-markdown-html-range-merge-and-normalization) | — |
-| Normalize Markdown HTML · HTML-dense (101 KB) / code-only with `<` (91 KB) | 1,679.87 ms / 705.17 ms | 940.94 ms / 444.02 ms | 1.79× / 1.59× | [Benchmark](benchmarks/results.md#linear-markdown-html-range-merge-and-normalization) | — |
+| Check legacy client subscription ownership (`owns`) · 1k × 100k msgs / 10k × 10k msgs | 5,000.12 ms / 5,406.35 ms | 6.64 ms / 1.04 ms | 752.51× / 5,189.99× | [Benchmark](benchmarks/results.md#indexed-client-legacy-subscription-dispatch) | [#12737](https://github.com/getpaseo/paseo/pull/12737) |
+| Dispatch legacy client subscriptions (`receive`) · 1k × 100k msgs / 10k × 10k msgs | 3,661.28 ms / 3,908.84 ms | 21.06 ms / 3.52 ms | 173.83× / 1,111.81× | [Benchmark](benchmarks/results.md#indexed-client-legacy-subscription-dispatch) | [#12737](https://github.com/getpaseo/paseo/pull/12737) |
+| Release 2,000 terminal subscriptions out of 10,000 legacy interests | 695.79 ms | 1.16 ms | 600.75× | [Benchmark](benchmarks/results.md#indexed-client-legacy-subscription-dispatch) | [#12737](https://github.com/getpaseo/paseo/pull/12737) |
+| Update legacy client workspaces · 10k agents (1,000 updates) / 100k agents (50 updates) | 6,277.40 ms / 4,580.57 ms | 0.88 ms / 0.19 ms | 7,135.98× / 23,904.93× | [Benchmark](benchmarks/results.md#incremental-client-legacy-workspace-projections) | [#12735](https://github.com/getpaseo/paseo/pull/12735) |
+| Read paginated legacy client workspaces · 10k agents (100 reads) / 100k agents (20 reads) | 146.73 ms / 435.74 ms | 4.86 ms / 1.11 ms | 30.19× / 392.75× | [Benchmark](benchmarks/results.md#incremental-client-legacy-workspace-projections) | [#12735](https://github.com/getpaseo/paseo/pull/12735) |
+| Render Markdown source edits · 500 KB (6,342 edits) / 1 MB (12,528 edits) | 911.22 ms / 12,434.66 ms | 3.00 ms / 10.14 ms | 304.0× / 1,226.1× | [Benchmark](benchmarks/results.md#linear-markdown-source-edit-application) | [#12745](https://github.com/getpaseo/paseo/pull/12745) |
+| Apply `applyMarkdownEdits` directly · 1 MB, 10,000 sorted / unsorted edits | 2,101.94 ms / 1,597.73 ms | 1.04 ms / 3.19 ms | 2,025.2× / 500.2× | [Benchmark](benchmarks/results.md#linear-markdown-source-edit-application) | [#12745](https://github.com/getpaseo/paseo/pull/12745) |
+| Rank provider models (`rankModels`) · 10k / 100k incremental typing | 823.30 ms / 5,986.30 ms | 134.26 ms / 1,308.77 ms | 6.13× / 4.57× | [Benchmark](benchmarks/results.md#single-pass-cached-provider-model-search) | [#12757](https://github.com/getpaseo/paseo/pull/12757) |
+| Rank provider models (`rankModels`) · 10k / 100k repeated mixed queries | 814.34 ms / 5,009.26 ms | 279.89 ms / 1,480.44 ms | 2.91× / 3.38× | [Benchmark](benchmarks/results.md#single-pass-cached-provider-model-search) | [#12757](https://github.com/getpaseo/paseo/pull/12757) |
+| Rank slash commands on empty query · 10k (50×) / 100k (10×) | 351.43 ms / 939.88 ms | 84.28 ms / 87.39 ms | 4.17× / 10.76× | [Benchmark](benchmarks/results.md#composer-slash-command-autocomplete-partition-and-backward-scan) | [#12743](https://github.com/getpaseo/paseo/pull/12743) |
+| Detect active slash command on non-slash tail · 100 KB (10×) / 1 MB (3×) | 22.82 ms / 98.98 ms | <0.01 ms / 0.01 ms | 6,522.73× / 7,890.97× | [Benchmark](benchmarks/results.md#composer-slash-command-autocomplete-partition-and-backward-scan) | [#12743](https://github.com/getpaseo/paseo/pull/12743) |
+| Merge sorted Markdown HTML ranges (`mergeRanges`) · 10k+10k / 100k+100k | 6.39 ms / 38.68 ms | 0.49 ms / 8.60 ms | 13.01× / 4.50× | [Benchmark](benchmarks/results.md#linear-markdown-html-range-merge-and-normalization) | [#12755](https://github.com/getpaseo/paseo/pull/12755) |
+| Normalize Markdown HTML · HTML-dense (101 KB) / code-only with `<` (91 KB) | 1,679.87 ms / 705.17 ms | 940.94 ms / 444.02 ms | 1.79× / 1.59× | [Benchmark](benchmarks/results.md#linear-markdown-html-range-merge-and-normalization) | [#12755](https://github.com/getpaseo/paseo/pull/12755) |
 | Compare protocol match classes (`compareMatchClasses`) · 50,000,000 calls | 2,782.53 ms | 1,406.21 ms | 1.98× | [Benchmark](benchmarks/results.md#o1-protocol-match-class-comparison-and-prepared-text-match) | — |
 | Classify protocol text fields (`textFieldsMatchClass` prepared) · 1M multi-token / subsequence calls | 2,127.07 ms / 2,137.66 ms | 799.72 ms / 737.88 ms | 2.66× / 2.90× | [Benchmark](benchmarks/results.md#o1-protocol-match-class-comparison-and-prepared-text-match) | — |
-| Search model browser rows · 10k / 100k incremental typing | 642.66 ms / 3,456.76 ms | 50.10 ms / 604.46 ms | 12.83× / 5.72× | [Benchmark](benchmarks/results.md#cached-model-browser-and-profile-search) | — |
-| Search model browser profiles · 10k / 100k repeated mixed queries | 300.33 ms / 1,220.14 ms | 19.93 ms / 219.38 ms | 15.07× / 5.56× | [Benchmark](benchmarks/results.md#cached-model-browser-and-profile-search) | — |
-| Sort provider catalog entries (`rankProviderCatalog`, empty query) · 10k (5×) / 100k (2×) | 6,358.27 ms / 22,178.80 ms | 228.03 ms / 960.89 ms | 27.88× / 23.08× | [Benchmark](benchmarks/results.md#provider-catalog-search-and-collator-title-sorting) | — |
-| Rank provider catalog multi-token queries · 100k entries (7 queries) | 1,120.40 ms | 316.22 ms | 3.54× | [Benchmark](benchmarks/results.md#provider-catalog-search-and-collator-title-sorting) | — |
-| Filter sidebar workspaces by label · 100k / 1M (`Unlabelled` only) | 66.28 ms / 657.11 ms | 2.82 ms / 50.97 ms | 23.47× / 12.89× | [Benchmark](benchmarks/results.md#zero-allocation-sidebar-workspace-label-filtering) | — |
-| Filter sidebar workspaces by 10 labels · 100k / 1M workspaces | 73.43 ms / 726.87 ms | 6.18 ms / 71.00 ms | 11.88× / 10.24× | [Benchmark](benchmarks/results.md#zero-allocation-sidebar-workspace-label-filtering) | — |
-| Deduplicate checkout status updates (`emitStatusUpdate`) · 250k same ref / 100k equal clones | 2,116.47 ms / 836.36 ms | 5.93 ms / 75.27 ms | 356.98× / 11.11× | [Benchmark](benchmarks/results.md#server-checkout-status-update-deduplication) | — |
-| Split sidebar pinned groups (`splitPinnedSidebarGroups`) · 10k / 100k workspaces (10 pinned) | 0.95 ms / 7.71 ms | 0.30 ms / 2.43 ms | 3.16× / 3.17× | [Benchmark](benchmarks/results.md#single-pass-sidebar-pinned-groups-and-server-id-extraction) | — |
-| Collect sidebar pin server IDs (`collectSidebarPinServerIds`) · 10k (4 hosts) / 100k (8 hosts) | 0.67 ms / 5.53 ms | 0.08 ms / 0.83 ms | 8.06× / 6.65× | [Benchmark](benchmarks/results.md#single-pass-sidebar-pinned-groups-and-server-id-extraction) | — |
+| Search model browser rows · 10k / 100k incremental typing | 642.66 ms / 3,456.76 ms | 50.10 ms / 604.46 ms | 12.83× / 5.72× | [Benchmark](benchmarks/results.md#cached-model-browser-and-profile-search) | [#12752](https://github.com/getpaseo/paseo/pull/12752) |
+| Search model browser profiles · 10k / 100k repeated mixed queries | 300.33 ms / 1,220.14 ms | 19.93 ms / 219.38 ms | 15.07× / 5.56× | [Benchmark](benchmarks/results.md#cached-model-browser-and-profile-search) | [#12752](https://github.com/getpaseo/paseo/pull/12752) |
+| Sort provider catalog entries (`rankProviderCatalog`, empty query) · 10k (5×) / 100k (2×) | 6,358.27 ms / 22,178.80 ms | 228.03 ms / 960.89 ms | 27.88× / 23.08× | [Benchmark](benchmarks/results.md#provider-catalog-search-and-collator-title-sorting) | [#12753](https://github.com/getpaseo/paseo/pull/12753) |
+| Rank provider catalog multi-token queries · 100k entries (7 queries) | 1,120.40 ms | 316.22 ms | 3.54× | [Benchmark](benchmarks/results.md#provider-catalog-search-and-collator-title-sorting) | [#12753](https://github.com/getpaseo/paseo/pull/12753) |
+| Filter sidebar workspaces by label · 100k / 1M (`Unlabelled` only) | 66.28 ms / 657.11 ms | 2.82 ms / 50.97 ms | 23.47× / 12.89× | [Benchmark](benchmarks/results.md#zero-allocation-sidebar-workspace-label-filtering) | [#12754](https://github.com/getpaseo/paseo/pull/12754) |
+| Filter sidebar workspaces by 10 labels · 100k / 1M workspaces | 73.43 ms / 726.87 ms | 6.18 ms / 71.00 ms | 11.88× / 10.24× | [Benchmark](benchmarks/results.md#zero-allocation-sidebar-workspace-label-filtering) | [#12754](https://github.com/getpaseo/paseo/pull/12754) |
+| Deduplicate checkout status updates (`emitStatusUpdate`) · 250k same ref / 100k equal clones | 2,116.47 ms / 836.36 ms | 5.93 ms / 75.27 ms | 356.98× / 11.11× | [Benchmark](benchmarks/results.md#server-checkout-status-update-deduplication) | [#12725](https://github.com/getpaseo/paseo/pull/12725) |
+| Split sidebar pinned groups (`splitPinnedSidebarGroups`) · 10k / 100k workspaces (10 pinned) | 0.95 ms / 7.71 ms | 0.30 ms / 2.43 ms | 3.16× / 3.17× | [Benchmark](benchmarks/results.md#single-pass-sidebar-pinned-groups-and-server-id-extraction) | [#12756](https://github.com/getpaseo/paseo/pull/12756) |
+| Collect sidebar pin server IDs (`collectSidebarPinServerIds`) · 10k (4 hosts) / 100k (8 hosts) | 0.67 ms / 5.53 ms | 0.08 ms / 0.83 ms | 8.06× / 6.65× | [Benchmark](benchmarks/results.md#single-pass-sidebar-pinned-groups-and-server-id-extraction) | [#12756](https://github.com/getpaseo/paseo/pull/12756) |
 | Build sidebar status groups (`buildStatusGroups`) · 10k mixed / 10k all-null tiebreakers | 23.07 ms / 31.85 ms | 11.71 ms / 15.54 ms | 1.97× / 2.05× | [Benchmark](benchmarks/results.md#typed-array-indexed-sidebar-status-group-sorting) | — |
 | Aggregate multi-host agents (`aggregateAgents`) · 10k (100 ticks) / 100k (50 ticks) steady updates | 2,866.73 ms / 31,435.01 ms | 40.85 ms / 127.79 ms | 70.18× / 246.00× | [Benchmark](benchmarks/results.md#incremental-multi-host-aggregated-agents) | — |
-| Reconcile sidebar multi-select (`reconcileWorkspaceSelection`) · 100k keys (50 updates, active retained / partial removal) | 2,520.42 ms / 2,720.52 ms | 0.06 ms / 0.68 ms | 44,296.30× / 4,025.05× | [Benchmark](benchmarks/results.md#zero-copy-sidebar-multi-select-reconciliation) | — |
-| Reconcile sidebar multi-select (`reconcileWorkspaceSelection`) · 1M keys (5 updates, active retained) | 4,967.78 ms | 0.02 ms | 256,719.76× | [Benchmark](benchmarks/results.md#zero-copy-sidebar-multi-select-reconciliation) | — |
-| Snapshot git command runtime metrics · 1M / 5M ops (snapshot phase; 1B reservoir ops in 25.65 s, 0.00 MiB heap delta) | 655.3 ms / 3,696.0 ms | 0.954 ms / 4.440 ms | 686.8× / 832.5× | [Benchmark](benchmarks/results.md#bounded-server-git-command-runtime-metrics) | — |
-| Select top-12 git metrics counts (`topCounts`) · 100k / 250k keys | 150.94 ms / 547.18 ms | 13.44 ms / 9.30 ms | 11.2× / 58.9× | [Benchmark](benchmarks/results.md#bounded-server-git-command-runtime-metrics) | — |
-| Select server git branch suggestions · 100k default (`query='feat'`) / 100k exact (no query), `limit=50` | 562.52 ms / 97.96 ms | 7.22 ms / 0.97 ms | 77.92× / 101.09× | [Benchmark](benchmarks/results.md#bounded-top-k-server-git-branch-suggestions) | — |
-| Compare client `DiffStream` `sameFile()` · tokenized 20×40h unchanged clone / changed at start (1k refreshes) | 1,806.32 ms / 1,620.97 ms | 186.84 ms / 0.16 ms | 9.67× / 10,271.76× | [Benchmark](benchmarks/results.md#zero-allocation-client-diffstream-samefile) | — |
-| Reduce client sync stale / meta-only deltas (`createCollectionReducer`) · 100k items (100 deltas) | 1,354.46 ms / 7,025.61 ms | 13.2 µs / 70.8 µs | 102,471.22× / 99,299.07× | [Benchmark](benchmarks/results.md#incremental-client-sync-collection-reducer) | — |
-| Reduce client sync live single-item deltas (`createCollectionReducer`) · 10k (1k deltas) / 100k (100 deltas) | 4,652.96 ms / 7,074.50 ms | 443.14 ms / 653.14 ms | 10.50× / 10.83× | [Benchmark](benchmarks/results.md#incremental-client-sync-collection-reducer) | — |
-| Resolve file panels (`resolveFilePanel`) · 128 / 10k candidates × 10k lookups | 89.64 ms / 7,631.96 ms | 8.23 ms / 10.17 ms | 10.9× / 750.5× | [Benchmark](benchmarks/results.md#indexed-file-panel-resolution) | — |
+| Reconcile sidebar multi-select (`reconcileWorkspaceSelection`) · 100k keys (50 updates, active retained / partial removal) | 2,520.42 ms / 2,720.52 ms | 0.06 ms / 0.68 ms | 44,296.30× / 4,025.05× | [Benchmark](benchmarks/results.md#zero-copy-sidebar-multi-select-reconciliation) | [#12741](https://github.com/getpaseo/paseo/pull/12741) |
+| Reconcile sidebar multi-select (`reconcileWorkspaceSelection`) · 1M keys (5 updates, active retained) | 4,967.78 ms | 0.02 ms | 256,719.76× | [Benchmark](benchmarks/results.md#zero-copy-sidebar-multi-select-reconciliation) | [#12741](https://github.com/getpaseo/paseo/pull/12741) |
+| Snapshot git command runtime metrics · 1M / 5M ops (snapshot phase; 1B reservoir ops in 25.65 s, 0.00 MiB heap delta) | 655.3 ms / 3,696.0 ms | 0.954 ms / 4.440 ms | 686.8× / 832.5× | [Benchmark](benchmarks/results.md#bounded-server-git-command-runtime-metrics) | [#12723](https://github.com/getpaseo/paseo/pull/12723) |
+| Select top-12 git metrics counts (`topCounts`) · 100k / 250k keys | 150.94 ms / 547.18 ms | 13.44 ms / 9.30 ms | 11.2× / 58.9× | [Benchmark](benchmarks/results.md#bounded-server-git-command-runtime-metrics) | [#12723](https://github.com/getpaseo/paseo/pull/12723) |
+| Select server git branch suggestions · 100k default (`query='feat'`) / 100k exact (no query), `limit=50` | 562.52 ms / 97.96 ms | 7.22 ms / 0.97 ms | 77.92× / 101.09× | [Benchmark](benchmarks/results.md#bounded-top-k-server-git-branch-suggestions) | [#12730](https://github.com/getpaseo/paseo/pull/12730) |
+| Compare client `DiffStream` `sameFile()` · tokenized 20×40h unchanged clone / changed at start (1k refreshes) | 1,806.32 ms / 1,620.97 ms | 186.84 ms / 0.16 ms | 9.67× / 10,271.76× | [Benchmark](benchmarks/results.md#zero-allocation-client-diffstream-samefile) | [#12736](https://github.com/getpaseo/paseo/pull/12736) |
+| Reduce client sync stale / meta-only deltas (`createCollectionReducer`) · 100k items (100 deltas) | 1,354.46 ms / 7,025.61 ms | 13.2 µs / 70.8 µs | 102,471.22× / 99,299.07× | [Benchmark](benchmarks/results.md#incremental-client-sync-collection-reducer) | [#12734](https://github.com/getpaseo/paseo/pull/12734) |
+| Reduce client sync live single-item deltas (`createCollectionReducer`) · 10k (1k deltas) / 100k (100 deltas) | 4,652.96 ms / 7,074.50 ms | 443.14 ms / 653.14 ms | 10.50× / 10.83× | [Benchmark](benchmarks/results.md#incremental-client-sync-collection-reducer) | [#12734](https://github.com/getpaseo/paseo/pull/12734) |
+| Resolve file panels (`resolveFilePanel`) · 128 / 10k candidates × 10k lookups | 89.64 ms / 7,631.96 ms | 8.23 ms / 10.17 ms | 10.9× / 750.5× | [Benchmark](benchmarks/results.md#indexed-file-panel-resolution) | [#12746](https://github.com/getpaseo/paseo/pull/12746) |
 | Merge agent history pages (`mergeAgentHistoryPages`) · 10k interleaved (20 pages) / 50k interleaved (50% renamed) | 3.23 ms / 25.67 ms | 1.96 ms / 9.20 ms | 1.64× / 2.79× | [Benchmark](benchmarks/results.md#k-way-agent-history-page-merge) | — |
 | Group Command Center workspace agents (`groupWorkspaceAgents`) · 100k (mostly 1-agent) / 1M (50% filtered) | 241.54 ms / 3,742.66 ms | 76.00 ms / 934.87 ms | 3.18× / 4.00× | [Benchmark](benchmarks/results.md#filter-before-sort-command-center-workspace-agent-grouping) | — |
 | Group sidebar agents (`groupAgents`) · 10k (+`getRemoteUrl`) / 100k recent-heavy (`cap=5`) | 15.49 ms / 72.61 ms | 3.08 ms / 15.48 ms | 5.04× / 4.69× | [Benchmark](benchmarks/results.md#single-pass-agent-grouping-and-bounded-top-5-merge) | — |
 | Build workspace structure projects (`buildWorkspaceStructureProjects`) · 50k / 100k (`lastPrompt` ties) | 78.51 ms / 153.68 ms | 52.72 ms / 100.82 ms | 1.49× / 1.52× | [Benchmark](benchmarks/results.md#hoisted-workspace-structure-project-building) | — |
-| Select top importable provider sessions (`selectTopImportableSessions`) · 100k / 1M unfiltered (`limit=20`) | 103.23 ms / 1,580.34 ms | 1.56 ms / 18.07 ms | 66.10× / 87.44× | [Benchmark](benchmarks/results.md#bounded-top-k-server-importable-session-selection) | — |
-| Merge `AgentManager` importable sessions (`mergeTopImportableProviderSessions`) · 100k / 1M unsorted (`limit=20`) | 170.14 ms / 4,203.48 ms | 0.93 ms / 28.36 ms | 183.13× / 148.24× | [Benchmark](benchmarks/results.md#bounded-top-k-agentmanager-importable-sessions-merge) | — |
-| Select recent Claude session candidates (`selectRecentClaudeSessionCandidates`) · 100k / 1M random (`limit=20`) | 100.27 ms / 3,827.70 ms | 0.64 ms / 16.66 ms | 156.66× / 229.82× | [Benchmark](benchmarks/results.md#bounded-top-k-claude-session-candidate-selection) | — |
+| Select top importable provider sessions (`selectTopImportableSessions`) · 100k / 1M unfiltered (`limit=20`) | 103.23 ms / 1,580.34 ms | 1.56 ms / 18.07 ms | 66.10× / 87.44× | [Benchmark](benchmarks/results.md#bounded-top-k-server-importable-session-selection) | [#12731](https://github.com/getpaseo/paseo/pull/12731) |
+| Merge `AgentManager` importable sessions (`mergeTopImportableProviderSessions`) · 100k / 1M unsorted (`limit=20`) | 170.14 ms / 4,203.48 ms | 0.93 ms / 28.36 ms | 183.13× / 148.24× | [Benchmark](benchmarks/results.md#bounded-top-k-agentmanager-importable-sessions-merge) | [#12729](https://github.com/getpaseo/paseo/pull/12729) |
+| Select recent Claude session candidates (`selectRecentClaudeSessionCandidates`) · 100k / 1M random (`limit=20`) | 100.27 ms / 3,827.70 ms | 0.64 ms / 16.66 ms | 156.66× / 229.82× | [Benchmark](benchmarks/results.md#bounded-top-k-claude-session-candidate-selection) | [#12727](https://github.com/getpaseo/paseo/pull/12727) |
 | Build & sort project list (`buildProjects` / `sortProjects`) · 10k tied sort / 10k shared-host build | 13.76 ms / 28.84 ms | 10.17 ms / 22.03 ms | 1.35× / 1.31× | [Benchmark](benchmarks/results.md#cached-collation-project-list-and-host-sorting) | — |
-| Build sidebar workspace placements (`buildSidebarWorkspacePlacementModel`) · 10k projects / 100k ws (8 hosts) cold / 1-project update | 187.06 ms / 354.90 ms | 65.28 ms / 1.53 ms | 2.87× / 232.37× | [Benchmark](benchmarks/results.md#incremental-sidebar-workspace-placement-selector) | — |
-| Collect working directory suggestions (`collectAgentWorkingDirectorySuggestions`) · 500k (5k dirs) / 1M (1k dirs) | 247.70 ms / 331.88 ms | 41.40 ms / 54.90 ms | 5.98× / 6.05× | [Benchmark](benchmarks/results.md#dedup-first-working-directory-suggestions) | — |
-| Build protocol tool detail sections (`buildPaseoToolDetailSections`) · 100k / 1M payloads | 772.79 ms / 7,037.97 ms | 316.37 ms / 1,728.65 ms | 2.44× / 4.07× | [Benchmark](benchmarks/results.md#cached-protocol-tool-call-detail-sections) | — |
-| Replay Claude subagent trees (`observeReplaySubagents`) · 1k deep chains / 10k mixed tree | 13,041.51 ms / 18,232.40 ms | 11.06 ms / 117.93 ms | 1,178.80× / 154.61× | [Benchmark](benchmarks/results.md#indexed-claude-subagent-replay-worklist) | — |
+| Build sidebar workspace placements (`buildSidebarWorkspacePlacementModel`) · 10k projects / 100k ws (8 hosts) cold / 1-project update | 187.06 ms / 354.90 ms | 65.28 ms / 1.53 ms | 2.87× / 232.37× | [Benchmark](benchmarks/results.md#incremental-sidebar-workspace-placement-selector) | [#12750](https://github.com/getpaseo/paseo/pull/12750) |
+| Collect working directory suggestions (`collectAgentWorkingDirectorySuggestions`) · 500k (5k dirs) / 1M (1k dirs) | 247.70 ms / 331.88 ms | 41.40 ms / 54.90 ms | 5.98× / 6.05× | [Benchmark](benchmarks/results.md#dedup-first-working-directory-suggestions) | [#12758](https://github.com/getpaseo/paseo/pull/12758) |
+| Build protocol tool detail sections (`buildPaseoToolDetailSections`) · 100k / 1M payloads | 772.79 ms / 7,037.97 ms | 316.37 ms / 1,728.65 ms | 2.44× / 4.07× | [Benchmark](benchmarks/results.md#cached-protocol-tool-call-detail-sections) | [#12740](https://github.com/getpaseo/paseo/pull/12740) |
+| Replay Claude subagent trees (`observeReplaySubagents`) · 1k deep chains / 10k mixed tree | 13,041.51 ms / 18,232.40 ms | 11.06 ms / 117.93 ms | 1,178.80× / 154.61× | [Benchmark](benchmarks/results.md#indexed-claude-subagent-replay-worklist) | [#12724](https://github.com/getpaseo/paseo/pull/12724) |
 | Rank Pi session files (`selectTopRankedSessionFiles`) · 100k / 1M random (`limit=20`) | 83.68 ms / 1,640.61 ms | 0.79 ms / 7.59 ms | 105.70× / 216.27× | [Benchmark](benchmarks/results.md#bounded-top-k-pi-session-ranking) | — |
-| Select OpenCode importable sessions (`selectTopOpenCodeSessions`) · 500k / 1M random (`limit=20`) | 904.41 ms / 2,235.70 ms | 5.34 ms / 10.79 ms | 169.43× / 207.26× | [Benchmark](benchmarks/results.md#bounded-top-k-opencode-session-selection) | — |
-| Rank OMP session files (`selectTopRankedOmpSessionFiles`) · 500k / 1M random (`limit=20`) | 649.14 ms / 1,710.38 ms | 3.69 ms / 7.07 ms | 175.72× / 241.75× | [Benchmark](benchmarks/results.md#bounded-top-k-omp-session-ranking) | — |
+| Select OpenCode importable sessions (`selectTopOpenCodeSessions`) · 500k / 1M random (`limit=20`) | 904.41 ms / 2,235.70 ms | 5.34 ms / 10.79 ms | 169.43× / 207.26× | [Benchmark](benchmarks/results.md#bounded-top-k-opencode-session-selection) | [#12728](https://github.com/getpaseo/paseo/pull/12728) |
+| Rank OMP session files (`selectTopRankedOmpSessionFiles`) · 500k / 1M random (`limit=20`) | 649.14 ms / 1,710.38 ms | 3.69 ms / 7.07 ms | 175.72× / 241.75× | [Benchmark](benchmarks/results.md#bounded-top-k-omp-session-ranking) | [#12726](https://github.com/getpaseo/paseo/pull/12726) |
 | Partition diff git worktree inputs (`partitionWorktreeInputs`) · 100k / 250k already-sorted paths | 599.12 ms / 2,016.70 ms | 86.64 ms / 355.53 ms | 6.91× / 5.67× | [Benchmark](benchmarks/results.md#server-git-diff-comparison-sorting-and-worktree-partitioning) | — |
-| Group web replica cache row sizes (`groupAndSortRowSizes`) · 100k rows (32 hosts / 1k hosts) | 1,031.87 ms / 427.09 ms | 380.49 ms / 139.29 ms | 2.71× / 3.07× | [Benchmark](benchmarks/results.md#web-replica-cache-row-store-grouping-and-collation) | — |
+| Group web replica cache row sizes (`groupAndSortRowSizes`) · 100k rows (32 hosts / 1k hosts) | 1,031.87 ms / 427.09 ms | 380.49 ms / 139.29 ms | 2.71× / 3.07× | [Benchmark](benchmarks/results.md#web-replica-cache-row-store-grouping-and-collation) | [#12761](https://github.com/getpaseo/paseo/pull/12761) |
 | Rank Command Center contributions (`buildContributionSections`) · 50k 3-token / 100k 3-token | 359.45 ms / 653.79 ms | 76.71 ms / 216.62 ms | 4.69× / 3.02× | [Benchmark](benchmarks/results.md#pre-tokenized-command-center-contribution-search) | — |
-| Reconcile optimistic mutations (`EntityMutationQueue`) · 1M pending checks (1k×3 / 10k×2) | 726.85 ms / 2,080.14 ms | 166.12 ms / 345.65 ms | 4.38× / 6.02× | [Benchmark](benchmarks/results.md#zero-allocation-entity-mutation-queue-publish-and-reconcile) | — |
-| Search model browser panes (`rankSearchMatches` / `projectModelPicker`) · 10k / 100k incremental typing | 2,753.79 ms / 10,592.01 ms | 88.52 ms / 1,023.24 ms | 31.11× / 10.35× | [Benchmark](benchmarks/results.md#weakmap-cached-model-browser-panes-search) | — |
-| Sort usage-source target reports (`compareTargetReports`) · 10k tied cold / warm `WeakMap` | 583.67 ms / 631.99 ms | 110.24 ms / 8.99 ms | 5.29× / 70.27× | [Benchmark](benchmarks/results.md#memoized-server-usage-sources-report-sorting) | — |
-| Sort usage-source target reports (`compareTargetReports`) · 25k / 100k mixed-rank cold `WeakMap` | 2,876.93 ms / 7,516.37 ms | 347.83 ms / 1,479.15 ms | 8.27× / 5.08× | [Benchmark](benchmarks/results.md#memoized-server-usage-sources-report-sorting) | — |
-| Page `SortablePager` rows · 1M UUID tied `ordered` / 1M string `take` (`limit=50`) | 133.42 ms / 97.17 ms | 85.62 ms / 70.37 ms | 1.56× / 1.38× | [Benchmark](benchmarks/results.md#server-sortablepager-collation-and-batch-scanning) | — |
-| Compute task execution order (`computeExecutionOrder`) · 5k DAG / 20k chain with cycle | 1,744.77 ms / 34,852.81 ms | 12.96 ms / 42.64 ms | 134.61× / 817.43× | [Benchmark](benchmarks/results.md#kahn-min-heap-server-task-execution-ordering) | — |
+| Reconcile optimistic mutations (`EntityMutationQueue`) · 1M pending checks (1k×3 / 10k×2) | 726.85 ms / 2,080.14 ms | 166.12 ms / 345.65 ms | 4.38× / 6.02× | [Benchmark](benchmarks/results.md#zero-allocation-entity-mutation-queue-publish-and-reconcile) | [#12759](https://github.com/getpaseo/paseo/pull/12759) |
+| Search model browser panes (`rankSearchMatches` / `projectModelPicker`) · 10k / 100k incremental typing | 2,753.79 ms / 10,592.01 ms | 88.52 ms / 1,023.24 ms | 31.11× / 10.35× | [Benchmark](benchmarks/results.md#weakmap-cached-model-browser-panes-search) | [#12752](https://github.com/getpaseo/paseo/pull/12752) |
+| Sort usage-source target reports (`compareTargetReports`) · 10k tied cold / warm `WeakMap` | 583.67 ms / 631.99 ms | 110.24 ms / 8.99 ms | 5.29× / 70.27× | [Benchmark](benchmarks/results.md#memoized-server-usage-sources-report-sorting) | [#12763](https://github.com/getpaseo/paseo/pull/12763) |
+| Sort usage-source target reports (`compareTargetReports`) · 25k / 100k mixed-rank cold `WeakMap` | 2,876.93 ms / 7,516.37 ms | 347.83 ms / 1,479.15 ms | 8.27× / 5.08× | [Benchmark](benchmarks/results.md#memoized-server-usage-sources-report-sorting) | [#12763](https://github.com/getpaseo/paseo/pull/12763) |
+| Page `SortablePager` rows · 1M UUID tied `ordered` / 1M string `take` (`limit=50`) | 133.42 ms / 97.17 ms | 85.62 ms / 70.37 ms | 1.56× / 1.38× | [Benchmark](benchmarks/results.md#server-sortablepager-collation-and-batch-scanning) | [#12765](https://github.com/getpaseo/paseo/pull/12765) |
+| Compute task execution order (`computeExecutionOrder`) · 5k DAG / 20k chain with cycle | 1,744.77 ms / 34,852.81 ms | 12.96 ms / 42.64 ms | 134.61× / 817.43× | [Benchmark](benchmarks/results.md#kahn-min-heap-server-task-execution-ordering) | [#12762](https://github.com/getpaseo/paseo/pull/12762) |
 | Resolve & list file-explorer directory (`resolveDirectoryOrder` 2k / `listDirectoryEntries` 5k real files) | 22.17 ms / 96.40 ms | 0.33 ms / 77.92 ms | 67.16× / 1.24× | [Benchmark](benchmarks/results.md#server-file-explorer-service-sorting-and-lstat-listing) | — |
-| Look up diff `HighlightSources` (`findIndex`) · 1M files, 10k sequential / 100k random steady-state | 27.74 ms / 1,108.35 ms | 9.34 ms / 73.53 ms | 2.97× / 15.07× | [Benchmark](benchmarks/results.md#three-tier-server-diff-highlightsources-lookup) | — |
+| Look up diff `HighlightSources` (`findIndex`) · 1M files, 10k sequential / 100k random steady-state | 27.74 ms / 1,108.35 ms | 9.34 ms / 73.53 ms | 2.97× / 15.07× | [Benchmark](benchmarks/results.md#three-tier-server-diff-highlightsources-lookup) | [#12764](https://github.com/getpaseo/paseo/pull/12764) |
 | Sort server directory suggestions (`sortRawChildEntries`) · 50k / 500k simple-ASCII (mixed/tied 0.69×–1.02×) | 94.15 ms / 2,125.64 ms | 82.90 ms / 1,741.86 ms | 1.14× / 1.22× | [Benchmark](benchmarks/results.md#server-directory-suggestions-collation-and-basename-caching) | — |
-| Build file-panel settings rows (`buildFilePanelSettingsRows`) · 1k/5k keys / 2k/10k keys | 1,895.06 ms / 8,994.04 ms | 12.92 ms / 26.84 ms | 146.73× / 335.11× | [Benchmark](benchmarks/results.md#indexed-app-file-panel-settings-row-construction) | — |
+| Build file-panel settings rows (`buildFilePanelSettingsRows`) · 1k/5k keys / 2k/10k keys | 1,895.06 ms / 8,994.04 ms | 12.92 ms / 26.84 ms | 146.73× / 335.11× | [Benchmark](benchmarks/results.md#indexed-app-file-panel-settings-row-construction) | [#12766](https://github.com/getpaseo/paseo/pull/12766) |
 | Index app file-explorer tree (`indexExplorerTree`) · 50k / 250k unsorted mixed dirs/files | 48.43 ms / 377.63 ms | 19.14 ms / 105.21 ms | 2.53× / 3.59× | [Benchmark](benchmarks/results.md#msd-radix-sort-and-cached-collation-in-app-file-explorer-tree) | — |
 
+## Upstream PR status
+
+GitHub status as of 2026-12-09. The table includes upstream performance PRs
+and any other PRs linked from the benchmark rows.
+
+| PR | Change | Status |
+| --- | --- | --- |
+| [#12766](https://github.com/getpaseo/paseo/pull/12766) | perf(app): O(C*E) candidate indexing and sorted index merge in buildFilePanelSettingsRows | Draft |
+| [#12765](https://github.com/getpaseo/paseo/pull/12765) | perf(server): cached collator, simple-ASCII fast path, and direct batch scanner in SortablePager | Open |
+| [#12764](https://github.com/getpaseo/paseo/pull/12764) | perf(server): 3-tier sequential/collator/lazy-Map lookup in diff HighlightSources | Open |
+| [#12763](https://github.com/getpaseo/paseo/pull/12763) | perf(server): memoize canonicalJson and cache collator in usage-sources compareTargetReports | Open |
+| [#12762](https://github.com/getpaseo/paseo/pull/12762) | perf(server): O((V+E) log V) Kahn min-heap execution order and cached collator in task-graph | Open |
+| [#12761](https://github.com/getpaseo/paseo/pull/12761) | perf(app): group-before-sort and cached collation in web replica cache row-store | Draft |
+| [#12760](https://github.com/getpaseo/paseo/pull/12760) | perf(app): fast-path monotonic timeline history page merges | Draft |
+| [#12759](https://github.com/getpaseo/paseo/pull/12759) | perf(app): ordered slot array and zero-allocation reconcile in EntityMutationQueue | Draft |
+| [#12758](https://github.com/getpaseo/paseo/pull/12758) | perf(app): dedup-first worktree guard and cached collation in cwd suggestions | Draft |
+| [#12757](https://github.com/getpaseo/paseo/pull/12757) | perf(app): single-pass cached model ranking and Set lookup in provider settings | Draft |
+| [#12756](https://github.com/getpaseo/paseo/pull/12756) | perf(app): single-pass sidebar pinned groups and ISO-UTC sort fast-path | Draft |
+| [#12755](https://github.com/getpaseo/paseo/pull/12755) | perf(app): linear mergeRanges and sticky-regex single-pass HTML normalization | Draft |
+| [#12754](https://github.com/getpaseo/paseo/pull/12754) | perf(app): zero-allocation sidebar workspace label filtering | Draft |
+| [#12753](https://github.com/getpaseo/paseo/pull/12753) | perf(app): pre-tokenize provider catalog queries and reuse Intl.Collator | Draft |
+| [#12752](https://github.com/getpaseo/paseo/pull/12752) | perf(app): cached single-pass model browser, profile, and panes search with Intl.Collator | Draft |
+| [#12751](https://github.com/getpaseo/paseo/pull/12751) | perf(app): index keybinding dispatch, conflicts, and display keys | Draft |
+| [#12750](https://github.com/getpaseo/paseo/pull/12750) | perf(app): precompute host prefixes and incremental WeakMap selector for sidebar placements | Draft |
+| [#12749](https://github.com/getpaseo/paseo/pull/12749) | perf(app): eliminate quadratic prefix scans and reuse head arrays in streaming markdown splitter | Draft |
+| [#12748](https://github.com/getpaseo/paseo/pull/12748) | perf(app): resolve chat-find DOM ranges in linear O(M + P) pass | Draft |
+| [#12747](https://github.com/getpaseo/paseo/pull/12747) | perf(app): eliminate quadratic scans and merges in terminal local link parser | Draft |
+| [#12746](https://github.com/getpaseo/paseo/pull/12746) | perf(app): index file panel candidates in WeakMap for O(1) resolution | Draft |
+| [#12745](https://github.com/getpaseo/paseo/pull/12745) | perf(app): apply markdown source edits in linear time with monotonic math cursor | Draft |
+| [#12744](https://github.com/getpaseo/paseo/pull/12744) | perf(app): cache diff document palette, typography, and review geometry keys | Draft |
+| [#12743](https://github.com/getpaseo/paseo/pull/12743) | perf(app): partition empty slash-command queries in O(N) and scan backward without slicing | Draft |
+| [#12742](https://github.com/getpaseo/paseo/pull/12742) | perf(app): cache draft store persistence validation, serialization, and attachment GC | Draft |
+| [#12741](https://github.com/getpaseo/paseo/pull/12741) | perf(app): avoid Set copy and skip inactive work in sidebar selection reconcile | Draft |
+| [#12740](https://github.com/getpaseo/paseo/pull/12740) | perf(protocol): WeakMap order/key caches and collator in tool detail sections | Open |
+| [#12739](https://github.com/getpaseo/paseo/pull/12739) | perf(protocol): use bounded top-K selection and prefix checks for related plugins | Open |
+| [#12738](https://github.com/getpaseo/paseo/pull/12738) | perf(client): swap metric buckets in O(1) and use bounded top-K selection | Open |
+| [#12737](https://github.com/getpaseo/paseo/pull/12737) | perf(client): index legacy subscription dispatch by message target and event | Open |
+| [#12736](https://github.com/getpaseo/paseo/pull/12736) | perf(client): zero-allocation structural equality for DiffStream sameFile | Open |
+| [#12735](https://github.com/getpaseo/paseo/pull/12735) | perf(client): incrementally maintain legacy workspace projections without full rebuilds | Open |
+| [#12734](https://github.com/getpaseo/paseo/pull/12734) | perf(client): copy-on-write version table and incremental sorted updates in createCollectionReducer | Open |
+| [#12733](https://github.com/getpaseo/paseo/pull/12733) | perf(server): eliminate redundant sorts in timeline projection and selection | Open |
+| [#12732](https://github.com/getpaseo/paseo/pull/12732) | perf(server): maintain sequence-ordered lists in versioned collection sync | Open |
+| [#12731](https://github.com/getpaseo/paseo/pull/12731) | perf(server): bounded top-K min-heap in listImportableProviderSessions | Open |
+| [#12730](https://github.com/getpaseo/paseo/pull/12730) | perf(server): bounded top-K heap and cached collator in git branch suggestions | Open |
+| [#12729](https://github.com/getpaseo/paseo/pull/12729) | perf(server): bounded top-K merge in AgentManager.listImportableSessions | Open |
+| [#12728](https://github.com/getpaseo/paseo/pull/12728) | perf(server): bounded top-K min-heap for OpenCode importable session selection | Open |
+| [#12727](https://github.com/getpaseo/paseo/pull/12727) | perf(server): bounded top-K min-heap for Claude session candidate selection | Open |
+| [#12726](https://github.com/getpaseo/paseo/pull/12726) | perf(server): bounded top-K min-heap for OMP session ranking | Open |
+| [#12725](https://github.com/getpaseo/paseo/pull/12725) | perf(server): deduplicate checkout status updates via structural equality | Open |
+| [#12724](https://github.com/getpaseo/paseo/pull/12724) | perf(server): indexed worklist resolution for Claude subagent replay | Open |
+| [#12723](https://github.com/getpaseo/paseo/pull/12723) | perf(server): bounded reservoir and top-K min-heap in git command runtime metrics | Open |
+| [#12722](https://github.com/getpaseo/paseo/pull/12722) | perf(server): bound websocket runtime metrics reservoirs and top-K selection | Open |
+| [#12721](https://github.com/getpaseo/paseo/pull/12721) | perf(server): index plugin hook subscribers and worktree managers | Open |
+| [#12596](https://github.com/getpaseo/paseo/pull/12596) | Cache provider subagent membership per parent | Open |
+| [#12594](https://github.com/getpaseo/paseo/pull/12594) | Bound reads of running provider subagent activity | Open |
+| [#12592](https://github.com/getpaseo/paseo/pull/12592) | Reuse workspace ID sets in agent directory reads | Open |
+| [#12591](https://github.com/getpaseo/paseo/pull/12591) | Scope host badge subscriptions to visible rows | Open |
+| [#12589](https://github.com/getpaseo/paseo/pull/12589) | Index project metadata during summary assembly | Open |
+| [#12588](https://github.com/getpaseo/paseo/pull/12588) | Bound workspace switcher backfill ranking | Open |
+| [#12584](https://github.com/getpaseo/paseo/pull/12584) | Precompute workspace observation priorities before sorting | Open |
+| [#12573](https://github.com/getpaseo/paseo/pull/12573) | Skip unchanged workspace panel path updates | Open |
+| [#12568](https://github.com/getpaseo/paseo/pull/12568) | perf(panels): defer browser panel-state serialization | Open |
+| [#12562](https://github.com/getpaseo/paseo/pull/12562) | perf(explorer): detect hidden path components without splitting | Open |
+| [#12559](https://github.com/getpaseo/paseo/pull/12559) | perf(search): share sorted children between concurrent queries | Open |
+| [#12558](https://github.com/getpaseo/paseo/pull/12558) | perf(search): skip traversal iterators for file results | Open |
+| [#12557](https://github.com/getpaseo/paseo/pull/12557) | perf(search): bound the directory listing cache by child count | Open |
+| [#12554](https://github.com/getpaseo/paseo/pull/12554) | perf(search): score directory suggestions once | Open |
+| [#12548](https://github.com/getpaseo/paseo/pull/12548) | Batch expanded directory updates during Files Refresh | Open |
+| [#12547](https://github.com/getpaseo/paseo/pull/12547) | Retain Explorer refresh listings by key | Open |
+| [#12546](https://github.com/getpaseo/paseo/pull/12546) | Reuse cached ancestors when revealing a file in Explorer | Open |
+| [#12545](https://github.com/getpaseo/paseo/pull/12545) | Skip unnecessary directory scans during Explorer restore | Open |
+| [#12544](https://github.com/getpaseo/paseo/pull/12544) | Bound ranking work for directory browse suggestions | Open |
+| [#12543](https://github.com/getpaseo/paseo/pull/12543) | Probe inline directory links without listing every file | Open |
+| [#12542](https://github.com/getpaseo/paseo/pull/12542) | Stream and cooperatively sort file Explorer directory listings | Open |
+| [#12541](https://github.com/getpaseo/paseo/pull/12541) | Reduce file Explorer rebuild and reveal work | Open |
+| [#12539](https://github.com/getpaseo/paseo/pull/12539) | Select the latest workspace status timestamp in one pass | Open |
+| [#12538](https://github.com/getpaseo/paseo/pull/12538) | Avoid flattening workspace layouts during tab lookups | Open |
+| [#12537](https://github.com/getpaseo/paseo/pull/12537) | Reuse subagent ancestry when calculating workspace status | Open |
+| [#12535](https://github.com/getpaseo/paseo/pull/12535) | Skip cloning the workspace map for content-equal updates | Open |
+| [#12534](https://github.com/getpaseo/paseo/pull/12534) | Read recent directory cursors without scanning the collection | Open |
+| [#12533](https://github.com/getpaseo/paseo/pull/12533) | Scope project reads during workspace updates | Open |
+| [#12530](https://github.com/getpaseo/paseo/pull/12530) | perf(app): reuse unchanged workspace label replicas | Open |
+| [#12529](https://github.com/getpaseo/paseo/pull/12529) | perf(server): index label lookups and skip redundant assignment staging | Open |
+| [#12528](https://github.com/getpaseo/paseo/pull/12528) | perf(server): skip workspace label snapshots for cursor catch-up | Open |
+| [#12527](https://github.com/getpaseo/paseo/pull/12527) | perf(app): reuse workspace label rows during pending mutations | Open |
+| [#12526](https://github.com/getpaseo/paseo/pull/12526) | perf(app): index sidebar label definitions by host catalog | Open |
+| [#12524](https://github.com/getpaseo/paseo/pull/12524) | perf(app): keep service summaries off workspace hover | Open |
+| [#12519](https://github.com/getpaseo/paseo/pull/12519) | perf(app): share measurements for externally dragged tabs | Open |
+| [#12516](https://github.com/getpaseo/paseo/pull/12516) | perf(app): batch workspace tab presentation updates | Open |
+| [#12515](https://github.com/getpaseo/paseo/pull/12515) | perf(app): batch workspace tab label measurements | Open |
+| [#12512](https://github.com/getpaseo/paseo/pull/12512) | fix(app): preserve workspace layouts when browser storage fills | Open |
+| [#12510](https://github.com/getpaseo/paseo/pull/12510) | perf(app): reuse normalized workspace split groups on restore | Open |
+| [#12509](https://github.com/getpaseo/paseo/pull/12509) | perf(app): validate saved workspace layouts once during hydration | Open |
+| [#12504](https://github.com/getpaseo/paseo/pull/12504) | perf(app): sort only active chats owned by the open workspace | Open |
+| [#12501](https://github.com/getpaseo/paseo/pull/12501) | perf(app): skip legacy workspace matching when agent ownership is known | Open |
+| [#12500](https://github.com/getpaseo/paseo/pull/12500) | perf(app): index managed subagents by parent address | Open |
+| [#12498](https://github.com/getpaseo/paseo/pull/12498) | perf(app): measure web split groups when a divider drag starts | Open |
+| [#12497](https://github.com/getpaseo/paseo/pull/12497) | perf(app): reuse tab layout while pointer tabs overflow | Open |
+| [#12496](https://github.com/getpaseo/paseo/pull/12496) | perf(app): correct horizontal scrolling on scroll events during resize | Open |
+| [#12495](https://github.com/getpaseo/paseo/pull/12495) | perf(app): mount desktop file actions only in file tab menus | Open |
+| [#12489](https://github.com/getpaseo/paseo/pull/12489) | perf(app): scope tab departure validation to relevant panes | Open |
+| [#12488](https://github.com/getpaseo/paseo/pull/12488) | perf(app): defer measurement for empty web composers | Open |
+| [#12484](https://github.com/getpaseo/paseo/pull/12484) | perf(app): avoid scanning new-tab launcher rows for Enter | Open |
+| [#12480](https://github.com/getpaseo/paseo/pull/12480) | perf(history): cancel superseded History searches | Open |
+| [#12477](https://github.com/getpaseo/paseo/pull/12477) | perf(server): skip wide sparse requests in workspace indexes | Open |
+| [#12469](https://github.com/getpaseo/paseo/pull/12469) | perf(app): index queries used by push routing | Open |
+| [#12463](https://github.com/getpaseo/paseo/pull/12463) | perf(app): reuse project catalogs across picker mounts | Open |
+| [#12462](https://github.com/getpaseo/paseo/pull/12462) | perf(app): reuse automatically ordered workspace project arrays | Open |
+| [#12460](https://github.com/getpaseo/paseo/pull/12460) | perf(app): skip unrelated project renders on sidebar route changes | Open |
+| [#12458](https://github.com/getpaseo/paseo/pull/12458) | perf(app): let CSS handle simple sidebar row feedback on web | Open |
+| [#12456](https://github.com/getpaseo/paseo/pull/12456) | perf(server): avoid per-agent filter allocations | Open |
+| [#12455](https://github.com/getpaseo/paseo/pull/12455) | perf(server): prepare History search matching once per request | Open |
+| [#12454](https://github.com/getpaseo/paseo/pull/12454) | perf(app): reuse query tokens and compact search highlight spans | Open |
+| [#12451](https://github.com/getpaseo/paseo/pull/12451) | fix(app): preserve search when reselecting History | Open |
+| [#12450](https://github.com/getpaseo/paseo/pull/12450) | perf(app): restore History immediately when clearing search | Open |
+| [#12449](https://github.com/getpaseo/paseo/pull/12449) | perf(search): bound fuzzy text scoring to the edit-distance band | Open |
+| [#12130](https://github.com/getpaseo/paseo/pull/12130) | Avoid cloning and measuring closing web hover cards | Open |
+| [#12129](https://github.com/getpaseo/paseo/pull/12129) | Reuse existing chat row bounds during web layout | Open |
+| [#12127](https://github.com/getpaseo/paseo/pull/12127) | Skip legacy decoding for generated workspace IDs | Open |
+| [#10686](https://github.com/getpaseo/paseo/pull/10686) | Keep panel gestures stable while resizing a docked window | Open |
+| [#10669](https://github.com/getpaseo/paseo/pull/10669) | Stop sidebar host detection at the second distinct server | Open |
+| [#10668](https://github.com/getpaseo/paseo/pull/10668) | Bound diff scrolling and text-range work to the visible content | Open |
+| [#10664](https://github.com/getpaseo/paseo/pull/10664) | Defer stored agent snapshots until an archive page needs them | Open |
+| [#10663](https://github.com/getpaseo/paseo/pull/10663) | Read each directory once when discovering project icons | Open |
+| [#10662](https://github.com/getpaseo/paseo/pull/10662) | Resolve full agent UUIDs without paging through history | Closed |
+| [#10606](https://github.com/getpaseo/paseo/pull/10606) | Reuse the collator for workspace and project names | Closed |
+| [#10605](https://github.com/getpaseo/paseo/pull/10605) | Batch Unistyles web stylesheet writes | Closed |
+| [#10497](https://github.com/getpaseo/paseo/pull/10497) | Defer the web terminal renderer until it is needed | Open |
+| [#10495](https://github.com/getpaseo/paseo/pull/10495) | Compute web diff syntax color bands in one pass | Open |
+| [#10494](https://github.com/getpaseo/paseo/pull/10494) | Defer loading the web Mermaid runtime until a diagram mounts | Merged |
+| [#10493](https://github.com/getpaseo/paseo/pull/10493) | Reuse history indexes across tool calls and assistant messages | Open |
+| [#9500](https://github.com/getpaseo/paseo/pull/9500) | perf(cli): load the daemon client and hub schemas when they are first used | Closed |
