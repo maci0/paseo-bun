@@ -715,3 +715,5 @@ explicitly and include regressions alongside improvements.
 | Mount Alias-style settings rows · 10,000 rows in Chromium | 136.20 ms | 9.70 ms | ~14× | [Benchmark](benchmarks/results.md#mounting-a-virtualized-alias-list) | — |
 | Mount Alias-style settings rows · 100,000 rows in Chromium | — | 9.30 ms | — | [Benchmark](benchmarks/results.md#mounting-a-virtualized-alias-list) | — |
 | Initialize Daybreak composer identity · host inventory subscriptions | 1 eager subscription | 0 when composer exposes agent ID | — | [Implementation](benchmarks/results.md#resolving-daybreak-composer-identity) | — |
+| Detect Daybreak compatibility errors · 6,000 repeated markers | 162.12 ms | 0.0293 ms | ~5,530× | [Benchmark](benchmarks/results.md#scanning-daybreak-compatibility-errors) | — |
+| Detect Daybreak compatibility errors · 10,000,000 markers, 90 million characters | — | 47.62 ms | — | [Benchmark](benchmarks/results.md#scanning-daybreak-compatibility-errors) | — |

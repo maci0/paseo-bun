@@ -7456,3 +7456,13 @@ metadata writes used to discover which chat owns a control. Older apps
 defer the fallback subscription until an existing Codex composer has no
 known ID. This is a request-count difference from the implementation.
 Startup and composer interaction latency were not benchmarked.
+
+## Scanning Daybreak compatibility errors
+
+Run `bun tests/unsupported-benchmark.js 6000` in the Daybreak checkout,
+adding `--before` for the previous regex. Repeating the Daybreak marker
+without an unsupported outcome on a single line forces the old pattern
+to retry from each marker. Median of five scans fell from 162.12 ms to
+0.0293 ms. Ten million markers took 47.62 ms median under a 350 MiB cap.
+The fixture isolates the parser. It does not time a provider turn or a
+reload.
