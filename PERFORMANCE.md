@@ -723,3 +723,4 @@ explicitly and include regressions alongside improvements.
 | Initially mark Win2K chrome · 100,000 buttons in Chromium | 1,038.20 ms | 410.00 ms | ~2.53× | [Benchmark](benchmarks/results.md#batching-win2k-button-style-reads) | — |
 | Find Win2K dialog panel · 100,001 descendants, layout already calculated | 2.60 ms | 1.70 ms | ~1.5× | [Benchmark](benchmarks/results.md#walking-win2k-dialogs-lazily) | — |
 | Update Nested Workspaces folding · 100,000 project entries, JavaScript fixture | 69.31 ms | 7.84 ms | ~8.8× | [Benchmark](benchmarks/results.md#reusing-nested-project-placements-on-folds) | — |
+| Visit affected Nested Workspaces fold entries · one million projects, two descendants | 8.61 ms | 0.0025 ms | ~3,420× | [Benchmark](benchmarks/results.md#limiting-folds-to-affected-descendants) | — |

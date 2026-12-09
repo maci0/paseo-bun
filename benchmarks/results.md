@@ -7517,3 +7517,12 @@ tree and computing hidden rows versus 7.84 ms using cached placements.
 The fixture verifies every hidden descendant. Workspace-only mutations
 reuse the tree. Project row changes and directory refreshes still rebuild
 it. The timings exclude DOM observation, style updates, and rendering.
+
+## Limiting folds to affected descendants
+
+Run `bun tests/benchmarks/sidebar-fold-range.ts 1000000` in Nested
+Workspaces. The fixture measures JavaScript traversal and uses the
+production subtree boundaries. One fold with two descendants took
+8.61 ms scanning all entries and 0.0025 ms visiting just the affected
+range, median of five runs per path. Boundary construction, browser DOM
+updates and painting are outside the measurements.
