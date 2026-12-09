@@ -7580,3 +7580,18 @@ the plugin array and skips the map. This measures data preparation only.
 | 8,579.937 ms | 0.100 ms | ~85,800× |
 
 Peak memory for both paths in one process was 95.4 MB with no swap.
+
+## Reusing the featured plugin directory index
+
+Run `bun benchmarks/plugin-directory-featured.ts`. The Bun microbenchmark
+resolves the same featured IDs 1,000 times against a 100,000-entry catalog.
+The baseline rebuilds the entire ID map on each lookup, visiting 100 million
+entries. The updated path indexes the catalog once and reuses the map. The
+timed runs begin after the initial lookup. The fixture checks that unknown IDs
+are omitted and results retain the registry's featured order.
+
+| Before | After | Speedup |
+| --- | --- | --- |
+| 8,465.663 ms | 0.317 ms | ~26,700× |
+
+The process peaked at 267.4 MB with no swap. These are data lookup timings.
