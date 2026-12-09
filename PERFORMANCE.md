@@ -693,3 +693,4 @@ explicitly and include regressions alongside improvements.
 | Replay Grok plugin transcript · 1,000,000 updates on disk | 335.87 ms | 138.11 ms | ~2.43× | [Benchmark](benchmarks/results.md#replaying-grok-plugin-transcripts) | — |
 | Seek Grok plugin transcript tail · 1,000,000 updates on disk | 130.33 ms | 2.44 ms | ~53× | [Benchmark](benchmarks/results.md#seeking-the-grok-transcript-tail) | — |
 | Seek Grok plugin transcript tail · 100,000,000 updates on disk | — | 2.62 ms | — | [Benchmark](benchmarks/results.md#seeking-the-grok-transcript-tail) | — |
+| List 100 Grok plugin sessions · 10,000 summaries on disk | 81.27 ms | 23.74 ms | ~3.42× | [Benchmark](benchmarks/results.md#listing-grok-plugin-sessions) | — |

@@ -7308,3 +7308,14 @@ lines to align the extents. The same seek path took 2.62 ms median and
 peaked at 31 MiB under systemd accounting with swap disabled.
 The reader stops when it finds the 601st matching record. Sparse
 matching updates can require reading further back.
+
+## Listing Grok plugin sessions
+
+Run `bun tests/benchmarks/session-list.ts <fixture-home> [baseline-module]`
+in the Grok plugin checkout. The fixture has 10,000 summary files spread
+across 100 directory groups, all matching the search term, with timestamps
+spaced one second apart. The harness validates the first and last of the
+100 returned entries. Median of five runs fell from 81.27 to 23.74 ms,
+and peak unit memory fell from 36 to 25 MiB under a 500 MiB cap with swap
+disabled. The new path batches 16 file reads and retains at most 100
+matches for a 100-result query. It still reads all candidate summaries.
