@@ -709,3 +709,5 @@ explicitly and include regressions alongside improvements.
 | Scan Cleanup parent transcript as bytes · 1,000 candidates, 100,000,000 records | 7,888.44 ms | 3,546.46 ms | ~2.22× | [Benchmark](benchmarks/results.md#scanning-cleanup-parent-transcripts-as-bytes) | — |
 | Recheck unchanged Cleanup parent transcript · 1,000 candidates, 100,000,000 records | 3,491.30 ms | 0.0775 ms | ~45,000× | [Benchmark](benchmarks/results.md#reusing-unchanged-cleanup-parent-results) | — |
 | Expand one Alias plugin prompt · 1,000 expansions, one-million-character template | 85.13 ms | 14.54 ms | ~5.85× | [Benchmark](benchmarks/results.md#expanding-large-plain-alias-prompts) | — |
+| Build Alias command previews · 25 previews, one-million-character templates | 50.91 ms | 0.0262 ms | ~1,940× | [Benchmark](benchmarks/results.md#building-bounded-alias-previews) | — |
+| Build Alias command previews · 25 previews, 100-million-character templates | — | 0.0138 ms | — | [Benchmark](benchmarks/results.md#building-bounded-alias-previews) | — |

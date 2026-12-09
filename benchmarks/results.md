@@ -7418,3 +7418,13 @@ template. Median of five samples fell from 85.13 to 14.54 ms under a
 200 MiB cap. Plain text skips command parsing, and each settings
 snapshot retains the placeholder check for its last large template.
 The benchmark excludes sending text to the agent and list rendering.
+
+## Building bounded Alias previews
+
+Run `bun tests/benchmarks/preview.ts 1000000` in the Alias checkout,
+adding `--before` to run the previous normalization and truncation logic.
+Median of five batches of 25 previews fell from 50.91 to 0.0262 ms.
+At 100 million characters the new path took 0.0138 ms median on the
+same fixture shape, under a 350 MiB cap. Both sizes reuse one template
+of repeated words. Long whitespace runs still need to be traversed
+before finding the next visible character.
