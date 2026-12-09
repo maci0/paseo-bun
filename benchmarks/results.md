@@ -7272,3 +7272,13 @@ The 10,000-entry fixture took 3,019.45 ms before and 3.67 ms after
 systemd memory accounting with a 1,700 MiB cap and swap disabled.
 The harness asserts parent and depth for every child. DOM traversal,
 rendering, and project RPCs are outside the timed region.
+
+## Skipping row-only sidebar mutations
+
+In the Nested Workspaces checkout, run `bun tests/benchmarks/sidebar-mutations.ts`.
+The fixture models a batch of 100 child mutations inside workspace rows
+against 10,000 project directories. Median time across five samples
+fell from 1.754 ms for the old refresh decision and tree build to
+0.012 ms for the new decision. Mutation targets are mocks. The timed
+old path runs the real tree builder. Native DOM selector cost, style
+writes, and rendering are outside the measurement.

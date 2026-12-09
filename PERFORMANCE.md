@@ -689,3 +689,4 @@ explicitly and include regressions alongside improvements.
 | Find tracked subagent parents on reconnect · 1,000,000 tracked parents | 7.05 ms | 0.0030 ms | ~2,330× | [Benchmark](benchmarks/results.md#finding-tracked-subagent-parents-on-reconnect) | — |
 | Build Nested Workspaces tree · 10,000 directory entries | 3,019.45 ms | 3.67 ms | ~823× | [Benchmark](benchmarks/results.md#building-the-nested-workspaces-plugin-tree) | — |
 | Build Nested Workspaces tree · 1,000,000 directory entries | — | 866.33 ms | — | [Benchmark](benchmarks/results.md#building-the-nested-workspaces-plugin-tree) | — |
+| Handle one batch of workspace-row mutations · 10,000 project entries | 1.754 ms | 0.012 ms | ~144× | [Benchmark](benchmarks/results.md#skipping-row-only-sidebar-mutations) | — |
