@@ -8048,6 +8048,80 @@ cursors, asserting exact output equivalence.
 | `normalizeMarkdownHtml` · HTML-dense Markdown (400 sections, 101 KB) | 1,679.87 ms | 940.94 ms | 1.79× |
 | `normalizeMarkdownHtml` · code-only with `<`, no HTML (600 blocks, 91 KB) | 705.17 ms | 444.02 ms | 1.59× |
 
+## O(1) protocol match-class comparison and prepared text match
+
+Run `bun benchmarks/protocol-text-match.ts`. It compares `MATCH_CLASS_ORDER.indexOf`
+in `compareMatchClasses` and per-call tokenization/regex checks in
+`textFieldsMatchClass` / `prepareTextFieldsScorer` against an O(1) numeric rank
+table, `prepareTextFieldsMatchClass`, zero-`MatchScore`-allocation rank checks,
+and charCode ASCII fast paths, asserting exact equivalence and checksum equality.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `compareMatchClasses` (50M calls) | 2,782.53 ms | 1,406.21 ms | 1.98× |
+| `textFieldsMatchClass` multi-token `"stripe billing"` (1M, direct / prepared) | 2,127.07 ms | 1,338.17 ms / 799.72 ms | 1.59× / 2.66× |
+| `textFieldsMatchClass` multi-token `"fix auth"` (1M, direct / prepared) | 2,015.54 ms | 1,043.60 ms / 811.26 ms | 1.93× / 2.48× |
+| `textFieldsMatchClass` single-token `"auth"` (1M, direct / prepared) | 1,628.17 ms | 897.99 ms / 835.78 ms | 1.81× / 1.95× |
+| `textFieldsMatchClass` subsequence `"fix lgn"` (1M, direct / prepared) | 2,137.66 ms | 1,461.44 ms / 737.88 ms | 1.46× / 2.90× |
+| `prepareTextFieldsScorer` `"stripe billing"` (1M calls) | 1,352.40 ms | 737.77 ms | 1.83× |
+
+## Cached model browser and profile search
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/model-browser-search.ts`.
+It compares per-row `scoreTextFields` + `.map().filter().sort().map()` against
+single-pass pre-lowercased scoring, `WeakMap`-cached incremental prefix
+narrowing, bounded 32-entry query result caches, and cached `Intl.Collator`
+tie-breaking across 10,000 and 100,000 models and profiles, asserting exact
+`assert.deepEqual` equivalence.
+
+| Workload | Size | Before | After | Speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Models cold single (`"claude 3.5 sonnet"`) | 10,000 | 13.28 ms | 9.06 ms | 1.47× |
+| Models incremental typing (10 queries × 5) | 10,000 | 642.66 ms | 50.10 ms | 12.83× |
+| Models repeated mixed (8 queries × 5) | 10,000 | 486.61 ms | 36.69 ms | 13.26× |
+| Profiles cold single (`"reviewer claude plan"`) | 10,000 | 12.02 ms | 6.50 ms | 1.85× |
+| Profiles incremental typing (9 queries × 5) | 10,000 | 393.78 ms | 30.42 ms | 12.94× |
+| Profiles repeated mixed (7 queries × 5) | 10,000 | 300.33 ms | 19.93 ms | 15.07× |
+| Models cold single (`"claude 3.5 sonnet"`) | 100,000 | 163.62 ms | 106.20 ms | 1.54× |
+| Models incremental typing (10 queries × 2) | 100,000 | 3,456.76 ms | 604.46 ms | 5.72× |
+| Models repeated mixed (8 queries × 2) | 100,000 | 2,201.18 ms | 455.05 ms | 4.84× |
+| Profiles cold single (`"reviewer claude plan"`) | 100,000 | 129.13 ms | 71.45 ms | 1.81× |
+| Profiles incremental typing (9 queries × 2) | 100,000 | 2,028.99 ms | 435.87 ms | 4.66× |
+| Profiles repeated mixed (7 queries × 2) | 100,000 | 1,220.14 ms | 219.38 ms | 5.56× |
+
+## Provider catalog search and collator title sorting
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/provider-catalog-search.ts`.
+It compares per-entry `scoreTextFields` + uncached `localeCompare(..., { sensitivity: "base" })`
+against once-tokenized two-field scoring and a module-level `Intl.Collator`
+with `===` fast path across 10,000 and 100,000 catalog entries, asserting exact
+`assert.deepEqual` equivalence.
+
+| Workload | Size | Before | After | Speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Empty query sort (5×) | 10,000 | 6,358.27 ms | 228.03 ms | 27.88× |
+| Multi-token queries (7 queries × 3) | 10,000 | 277.89 ms | 158.07 ms | 1.76× |
+| Empty query sort (2×) | 100,000 | 22,178.80 ms | 960.89 ms | 23.08× |
+| Multi-token queries (7 queries × 1) | 100,000 | 1,120.40 ms | 316.22 ms | 3.54× |
+
+## Zero-allocation sidebar workspace label filtering
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/sidebar-label-filter.ts`.
+It compares per-workspace `.map(workspaceLabelKey).filter(Boolean)`, `new Set`,
+and closure allocations in `filterWorkspacesByLabels` against pre-parsed label
+filters, single-label / `Unlabelled`-only fast paths, ASCII label normalization,
+and a bounded per-call label classification cache across 100,000 and 1,000,000
+workspaces, asserting exact `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 100k workspaces, 1 label | 63.55 ms | 4.83 ms | 13.17× |
+| 100k workspaces, `Unlabelled` only | 66.28 ms | 2.82 ms | 23.47× |
+| 100k workspaces, 10 selected labels (incl. `Unlabelled`) | 73.43 ms | 6.18 ms | 11.88× |
+| 1M workspaces, 1 label | 636.34 ms | 65.56 ms | 9.71× |
+| 1M workspaces, `Unlabelled` only | 657.11 ms | 50.97 ms | 12.89× |
+| 1M workspaces, 10 selected labels (incl. `Unlabelled`) | 726.87 ms | 71.00 ms | 10.24× |
+
 
 
 

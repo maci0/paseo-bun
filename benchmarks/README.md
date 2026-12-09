@@ -1052,6 +1052,44 @@ on large HTML-dense, table, and code-only Markdown documents.
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/markdown-html-normalize.ts
 ```
 
+### Protocol text match
+
+Benchmark `compareMatchClasses()`, `textFieldsMatchClass()`,
+`prepareTextFieldsMatchClass()`, and `prepareTextFieldsScorer()` across 50M
+comparisons and 1M multi-token/subsequence match calls.
+
+```sh
+bun benchmarks/protocol-text-match.ts
+```
+
+### Model browser search
+
+Benchmark `filterAndRankModelRows()` and `filterAndRankProfileRows()` across
+10,000 and 100,000 models and profiles for cold, incremental typing, and
+repeated mixed queries.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/model-browser-search.ts
+```
+
+### Provider catalog search
+
+Benchmark `rankProviderCatalog()` across 10,000 and 100,000 catalog entries for
+empty-query alphabetical sorting and multi-token search queries.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/provider-catalog-search.ts
+```
+
+### Sidebar label filter
+
+Benchmark `filterWorkspacesByLabels()` across 100,000 and 1,000,000 workspaces
+with 1 label, `Unlabelled` only, and 10 selected labels.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/sidebar-label-filter.ts
+```
+
 
 
 

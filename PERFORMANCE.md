@@ -808,6 +808,14 @@ explicitly and include regressions alongside improvements.
 | Detect active slash command on non-slash tail · 100 KB (10×) / 1 MB (3×) | 22.82 ms / 98.98 ms | <0.01 ms / 0.01 ms | 6,522.73× / 7,890.97× | [Benchmark](benchmarks/results.md#composer-slash-command-autocomplete-partition-and-backward-scan) | — |
 | Merge sorted Markdown HTML ranges (`mergeRanges`) · 10k+10k / 100k+100k | 6.39 ms / 38.68 ms | 0.49 ms / 8.60 ms | 13.01× / 4.50× | [Benchmark](benchmarks/results.md#linear-markdown-html-range-merge-and-normalization) | — |
 | Normalize Markdown HTML · HTML-dense (101 KB) / code-only with `<` (91 KB) | 1,679.87 ms / 705.17 ms | 940.94 ms / 444.02 ms | 1.79× / 1.59× | [Benchmark](benchmarks/results.md#linear-markdown-html-range-merge-and-normalization) | — |
+| Compare protocol match classes (`compareMatchClasses`) · 50,000,000 calls | 2,782.53 ms | 1,406.21 ms | 1.98× | [Benchmark](benchmarks/results.md#o1-protocol-match-class-comparison-and-prepared-text-match) | — |
+| Classify protocol text fields (`textFieldsMatchClass` prepared) · 1M multi-token / subsequence calls | 2,127.07 ms / 2,137.66 ms | 799.72 ms / 737.88 ms | 2.66× / 2.90× | [Benchmark](benchmarks/results.md#o1-protocol-match-class-comparison-and-prepared-text-match) | — |
+| Search model browser rows · 10k / 100k incremental typing | 642.66 ms / 3,456.76 ms | 50.10 ms / 604.46 ms | 12.83× / 5.72× | [Benchmark](benchmarks/results.md#cached-model-browser-and-profile-search) | — |
+| Search model browser profiles · 10k / 100k repeated mixed queries | 300.33 ms / 1,220.14 ms | 19.93 ms / 219.38 ms | 15.07× / 5.56× | [Benchmark](benchmarks/results.md#cached-model-browser-and-profile-search) | — |
+| Sort provider catalog entries (`rankProviderCatalog`, empty query) · 10k (5×) / 100k (2×) | 6,358.27 ms / 22,178.80 ms | 228.03 ms / 960.89 ms | 27.88× / 23.08× | [Benchmark](benchmarks/results.md#provider-catalog-search-and-collator-title-sorting) | — |
+| Rank provider catalog multi-token queries · 100k entries (7 queries) | 1,120.40 ms | 316.22 ms | 3.54× | [Benchmark](benchmarks/results.md#provider-catalog-search-and-collator-title-sorting) | — |
+| Filter sidebar workspaces by label · 100k / 1M (`Unlabelled` only) | 66.28 ms / 657.11 ms | 2.82 ms / 50.97 ms | 23.47× / 12.89× | [Benchmark](benchmarks/results.md#zero-allocation-sidebar-workspace-label-filtering) | — |
+| Filter sidebar workspaces by 10 labels · 100k / 1M workspaces | 73.43 ms / 726.87 ms | 6.18 ms / 71.00 ms | 11.88× / 10.24× | [Benchmark](benchmarks/results.md#zero-allocation-sidebar-workspace-label-filtering) | — |
 
 
 
