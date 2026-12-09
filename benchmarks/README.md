@@ -1016,6 +1016,42 @@ Benchmark `LegacyWorkspaces.update()` and paginated `read()` across 10,000 and
 bun benchmarks/client-legacy-workspaces.ts
 ```
 
+### Markdown source render
+
+Benchmark `prepareMarkdownSource().render()` and `applyMarkdownEdits()` on
+200 KB, 500 KB, and 1 MB Markdown documents with exact byte-for-byte checks.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/markdown-source-render.ts
+```
+
+### Provider model search
+
+Benchmark `rankModels()` on 10,000 and 100,000 models across cold, incremental
+typing, and repeated mixed queries with `assert.deepEqual` checks.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/provider-model-search.ts
+```
+
+### Composer slash-command autocomplete
+
+Benchmark `filterAndRankCommandAutocompleteEntries()` across 10k–100k commands
+and `findActiveSlashCommand()` on 100 KB–1 MB prompts.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/composer-slash-command-autocomplete.ts
+```
+
+### Markdown HTML normalization
+
+Benchmark `mergeRanges()` across 10k–100k ranges and `normalizeMarkdownHtml()`
+on large HTML-dense, table, and code-only Markdown documents.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/markdown-html-normalize.ts
+```
+
 
 
 

@@ -800,6 +800,14 @@ explicitly and include regressions alongside improvements.
 | Release 2,000 terminal subscriptions out of 10,000 legacy interests | 695.79 ms | 1.16 ms | 600.75× | [Benchmark](benchmarks/results.md#indexed-client-legacy-subscription-dispatch) | — |
 | Update legacy client workspaces · 10k agents (1,000 updates) / 100k agents (50 updates) | 6,277.40 ms / 4,580.57 ms | 0.88 ms / 0.19 ms | 7,135.98× / 23,904.93× | [Benchmark](benchmarks/results.md#incremental-client-legacy-workspace-projections) | — |
 | Read paginated legacy client workspaces · 10k agents (100 reads) / 100k agents (20 reads) | 146.73 ms / 435.74 ms | 4.86 ms / 1.11 ms | 30.19× / 392.75× | [Benchmark](benchmarks/results.md#incremental-client-legacy-workspace-projections) | — |
+| Render Markdown source edits · 500 KB (6,342 edits) / 1 MB (12,528 edits) | 911.22 ms / 12,434.66 ms | 3.00 ms / 10.14 ms | 304.0× / 1,226.1× | [Benchmark](benchmarks/results.md#linear-markdown-source-edit-application) | — |
+| Apply `applyMarkdownEdits` directly · 1 MB, 10,000 sorted / unsorted edits | 2,101.94 ms / 1,597.73 ms | 1.04 ms / 3.19 ms | 2,025.2× / 500.2× | [Benchmark](benchmarks/results.md#linear-markdown-source-edit-application) | — |
+| Rank provider models (`rankModels`) · 10k / 100k incremental typing | 823.30 ms / 5,986.30 ms | 134.26 ms / 1,308.77 ms | 6.13× / 4.57× | [Benchmark](benchmarks/results.md#single-pass-cached-provider-model-search) | — |
+| Rank provider models (`rankModels`) · 10k / 100k repeated mixed queries | 814.34 ms / 5,009.26 ms | 279.89 ms / 1,480.44 ms | 2.91× / 3.38× | [Benchmark](benchmarks/results.md#single-pass-cached-provider-model-search) | — |
+| Rank slash commands on empty query · 10k (50×) / 100k (10×) | 351.43 ms / 939.88 ms | 84.28 ms / 87.39 ms | 4.17× / 10.76× | [Benchmark](benchmarks/results.md#composer-slash-command-autocomplete-partition-and-backward-scan) | — |
+| Detect active slash command on non-slash tail · 100 KB (10×) / 1 MB (3×) | 22.82 ms / 98.98 ms | <0.01 ms / 0.01 ms | 6,522.73× / 7,890.97× | [Benchmark](benchmarks/results.md#composer-slash-command-autocomplete-partition-and-backward-scan) | — |
+| Merge sorted Markdown HTML ranges (`mergeRanges`) · 10k+10k / 100k+100k | 6.39 ms / 38.68 ms | 0.49 ms / 8.60 ms | 13.01× / 4.50× | [Benchmark](benchmarks/results.md#linear-markdown-html-range-merge-and-normalization) | — |
+| Normalize Markdown HTML · HTML-dense (101 KB) / code-only with `<` (91 KB) | 1,679.87 ms / 705.17 ms | 940.94 ms / 444.02 ms | 1.79× / 1.59× | [Benchmark](benchmarks/results.md#linear-markdown-html-range-merge-and-normalization) | — |
 
 
 

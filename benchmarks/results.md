@@ -7978,6 +7978,76 @@ exact `assert.deepEqual` equivalence.
 | `read(page, false)` · 10k agents / 1k workspaces / 100 reads (50 entries) | 146.73 ms | 4.86 ms | 30.19× |
 | `read(page, false)` · 100k agents / 10k workspaces / 20 reads (50 entries) | 435.74 ms | 1.11 ms | 392.75× |
 
+## Linear Markdown source edit application
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/markdown-source-render.ts`.
+It compares O(E × L) descending string slicing in `prepareMarkdownSource().render()`
+against single-pass `applyMarkdownEdits()` assembly (skipping sort when already
+ascending/non-overlapping and falling back on overlapping/tied edits) plus a
+monotonic `mathCursor`, asserting exact byte-for-byte output equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 200 KB document (2,550 edits) | 128.40 ms | 1.65 ms | 77.6× |
+| 500 KB document (6,342 edits) | 911.22 ms | 3.00 ms | 304.0× |
+| 1 MB document (12,528 edits) | 12,434.66 ms | 10.14 ms | 1,226.1× |
+| `applyMarkdownEdits` direct · 1 MB, 10,000 sorted edits | 2,101.94 ms | 1.04 ms | 2,025.2× |
+| `applyMarkdownEdits` direct · 1 MB, 10,000 unsorted edits | 1,597.73 ms | 3.19 ms | 500.2× |
+
+## Single-pass cached provider model search
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/provider-model-search.ts`.
+It compares per-item `scoreTextFields` + `.map().filter().sort().map()` against
+single-pass char-code scoring, `WeakMap`-cached lowercased fields, and
+incremental prefix narrowing across 10,000 and 100,000 models, asserting
+`assert.deepEqual` equivalence on every query.
+
+| Workload | Size | Before | After | Speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Cold single query (`"claude 3.5 sonnet"`) | 10,000 | 28.49 ms | 8.88 ms | 3.21× |
+| Incremental typing (10 queries × 5) | 10,000 | 823.30 ms | 134.26 ms | 6.13× |
+| Repeated mixed (8 queries × 5) | 10,000 | 814.34 ms | 279.89 ms | 2.91× |
+| Cold single query (`"claude 3.5 sonnet"`) | 100,000 | 408.95 ms | 261.08 ms | 1.57× |
+| Incremental typing (10 queries × 2) | 100,000 | 5,986.30 ms | 1,308.77 ms | 4.57× |
+| Repeated mixed (8 queries × 2) | 100,000 | 5,009.26 ms | 1,480.44 ms | 3.38× |
+
+## Composer slash-command autocomplete partition and backward scan
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/composer-slash-command-autocomplete.ts`.
+It compares O(N log N) empty-query sorting, per-entry query tokenization, and
+`text.slice(0, cursor)` scanning against O(N) 3-bucket partitioning,
+once-tokenized direct scoring, and zero-allocation backward charCode scanning,
+asserting `assert.deepEqual` equivalence across 10k–100k commands and 100 KB–1 MB prompts.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `filterAndRank` · 10k empty query (50×) | 351.43 ms | 84.28 ms | 4.17× |
+| `filterAndRank` · 100k empty query (10×) | 939.88 ms | 87.39 ms | 10.76× |
+| `filterAndRank` · 10k / 100k typed query (`"comm"`) | 247.69 ms / 556.52 ms | 139.43 ms / 346.92 ms | 1.78× / 1.60× |
+| `filterAndRank` · 10k multi-token (`"git comm"`, 20×) | 222.16 ms | 89.92 ms | 2.47× |
+| `findActiveSlashCommand` · 100 KB active slash (5,000×) | 8.30 ms | 1.31 ms | 6.36× |
+| `findActiveSlashCommand` · 100 KB non-slash tail (10×) | 22.82 ms | <0.01 ms | 6,522.73× |
+| `findActiveSlashCommand` · 1 MB active slash (5,000×) | 6.65 ms | 5.79 ms | 1.15× |
+| `findActiveSlashCommand` · 1 MB non-slash tail (3×) | 98.98 ms | 0.01 ms | 7,890.97× |
+
+## Linear Markdown HTML range merge and normalization
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/markdown-html-normalize.ts`.
+It compares O(N log N) `mergeRanges`, repeated `source.slice(...)` suffix copies,
+and per-tag range scans in `normalizeMarkdownHtml` against O(N + M) two-pointer
+merging, early-exit when no HTML ranges exist, sticky regexes, and monotonic
+cursors, asserting exact output equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `mergeRanges` · 10k + 10k sorted ranges | 6.39 ms | 0.49 ms | 13.01× |
+| `mergeRanges` · 50k + 50k sorted ranges | 26.08 ms | 3.88 ms | 6.71× |
+| `mergeRanges` · 100k + 100k sorted ranges | 38.68 ms | 8.60 ms | 4.50× |
+| `mergeRanges` · 100k + 0 single-sided ranges | 24.02 ms | 4.83 ms | 4.97× |
+| `normalizeMarkdownHtml` · single-line HTML table (2,000 rows, 150 KB) | 377.18 ms | 378.55 ms | 1.00× |
+| `normalizeMarkdownHtml` · HTML-dense Markdown (400 sections, 101 KB) | 1,679.87 ms | 940.94 ms | 1.79× |
+| `normalizeMarkdownHtml` · code-only with `<`, no HTML (600 blocks, 91 KB) | 705.17 ms | 444.02 ms | 1.59× |
+
 
 
 
