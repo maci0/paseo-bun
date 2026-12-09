@@ -7352,3 +7352,16 @@ five runs fell from 4.28 ms to 1.07 ms. At one million agents the
 new implementation took 26.39 ms and peaked at 142 MiB including
 fixture data, under a 400 MiB cap with swap disabled. The benchmark
 exercises classification only and never archives anything.
+
+## Seeking a Cleanup child transcript outcome
+
+In the Cleanup checkout run `bun tests/benchmarks/transcript-status.ts
+<fixture> [baseline-module]`. The baseline is `server/stuck.ts` at
+`v0.1.1` with its `transcriptStatus` function exported. The fixtures
+append an assistant completion and 71 progress rows of 4 KiB to the
+million- and 100-million-record transcript files. This puts the outcome
+past the old 256 KiB window. Median of five status reads fell from
+674.55 ms to 1.67 ms on the million-record file. The 100-million-record
+file took 1.03 ms median and peaked at 14.5 MiB. The old path peaked at
+the 520 MiB unit limit with swap disabled. The scan is read-only and can
+still read the whole transcript when it contains no decisive entry.

@@ -699,3 +699,5 @@ explicitly and include regressions alongside improvements.
 | Read four late lines via Grok plugin · 1,000,000 lines on disk | 26.12 ms | 18.90 ms | ~1.38× | [Benchmark](benchmarks/results.md#scanning-a-grok-file-prefix-as-bytes) | — |
 | Classify one Cleanup plugin workspace · 25,000 agents | 4.28 ms | 1.07 ms | ~4× | [Benchmark](benchmarks/results.md#aggregating-cleanup-workspace-activity) | — |
 | Classify one Cleanup plugin workspace · 1,000,000 agents | — | 26.39 ms | — | [Benchmark](benchmarks/results.md#aggregating-cleanup-workspace-activity) | — |
+| Find Cleanup child outcome · 1,000,000 earlier transcript records | 674.55 ms | 1.67 ms | ~403× | [Benchmark](benchmarks/results.md#seeking-a-cleanup-child-transcript-outcome) | — |
+| Find Cleanup child outcome · 100,000,000 earlier transcript records | — | 1.03 ms | — | [Benchmark](benchmarks/results.md#seeking-a-cleanup-child-transcript-outcome) | — |
