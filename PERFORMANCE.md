@@ -718,3 +718,5 @@ explicitly and include regressions alongside improvements.
 | Detect Daybreak compatibility errors · 6,000 repeated markers | 162.12 ms | 0.0293 ms | ~5,530× | [Benchmark](benchmarks/results.md#scanning-daybreak-compatibility-errors) | — |
 | Detect Daybreak compatibility errors · 10,000,000 markers, 90 million characters | — | 47.62 ms | — | [Benchmark](benchmarks/results.md#scanning-daybreak-compatibility-errors) | — |
 | Repeat settled Daybreak toggle · 10,000 mock-daemon calls | 5.35 ms | 1.48 ms | ~3.62× | [Benchmark](benchmarks/results.md#skipping-settled-daybreak-toggle-reconciliation) | — |
+| Mark one Win2K button after insertion · 100,000 existing buttons | 8.00 ms | 0.90 ms | ~8.9× | [Benchmark](benchmarks/results.md#marking-only-changed-win2k-chrome) | — |
+| Mark one Win2K button after insertion · 250,000 existing buttons | — | 5.80 ms | — | [Benchmark](benchmarks/results.md#marking-only-changed-win2k-chrome) | — |

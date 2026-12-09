@@ -7476,3 +7476,15 @@ their exact counts. Across five batches of 10,000 identical settled
 toggles, median time fell from 5.35 to 1.48 ms. Refreshes fell from
 20,000 to 10,000, and metadata writes fell from 20,000 to zero.
 Pending or changed settings still take the reconciliation path.
+
+## Marking only changed Win2K chrome
+
+Run `bun benchmarks/win2k-chrome-mutations.ts <theme-checkout> v0.2.0`.
+The harness runs both plugin implementations in Chromium and verifies
+that each of 20 inserted buttons receives the push-button attribute.
+Elapsed time includes insertion, mutation delivery, and the scheduled
+marker callback. At 100,000 buttons the median fell from 8.00 to
+0.90 ms. With 250,000 buttons it was 5.80 ms. Initial theme activation
+still performs a full scan. A one-million-button fixture hit the
+2,200 MiB unit cap during setup, so the harness uses 250,000 for the
+larger case. Pointer-to-paint timing is outside this benchmark.
