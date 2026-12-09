@@ -7466,3 +7466,13 @@ to retry from each marker. Median of five scans fell from 162.12 ms to
 0.0293 ms. Ten million markers took 47.62 ms median under a 350 MiB cap.
 The fixture isolates the parser. It does not time a provider turn or a
 reload.
+
+## Skipping settled Daybreak toggle reconciliation
+
+Run `bun tests/toggle-benchmark.js [baseline-module]` in the Daybreak
+checkout. The baseline is `index.server.ts` at v0.1.2. The harness
+calls the real registered handler with fake daemon methods and checks
+their exact counts. Across five batches of 10,000 identical settled
+toggles, median time fell from 5.35 to 1.48 ms. Refreshes fell from
+20,000 to 10,000, and metadata writes fell from 20,000 to zero.
+Pending or changed settings still take the reconciliation path.

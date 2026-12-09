@@ -717,3 +717,4 @@ explicitly and include regressions alongside improvements.
 | Initialize Daybreak composer identity · host inventory subscriptions | 1 eager subscription | 0 when composer exposes agent ID | — | [Implementation](benchmarks/results.md#resolving-daybreak-composer-identity) | — |
 | Detect Daybreak compatibility errors · 6,000 repeated markers | 162.12 ms | 0.0293 ms | ~5,530× | [Benchmark](benchmarks/results.md#scanning-daybreak-compatibility-errors) | — |
 | Detect Daybreak compatibility errors · 10,000,000 markers, 90 million characters | — | 47.62 ms | — | [Benchmark](benchmarks/results.md#scanning-daybreak-compatibility-errors) | — |
+| Repeat settled Daybreak toggle · 10,000 mock-daemon calls | 5.35 ms | 1.48 ms | ~3.62× | [Benchmark](benchmarks/results.md#skipping-settled-daybreak-toggle-reconciliation) | — |
