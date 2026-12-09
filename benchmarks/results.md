@@ -7376,3 +7376,16 @@ fell from 100,000 to one and median time fell from 89.51 ms to 3.59 ms.
 With one million workspaces the classifier still issued one probe and
 took 20.31 ms median under a 400 MiB limit. Risk checks still run after
 the directory probe and before a workspace is offered for archiving.
+
+## Matching Cleanup parent outcomes in one pass
+
+Run `bun tests/benchmarks/parent-outcomes.ts <path> [baseline-module]`
+in the Cleanup checkout. The baseline is `server/stuck.ts` at
+`v0.1.3` with `withoutParentOutcome` exported. The fixture appends
+1,000 candidate ID declarations and 500 outcome tags to the transcript
+files above. It asserts the exact 500 children with no parent outcome.
+Median of three runs fell from 9,289.09 to 28.60 ms on the million-record
+file. Systemd unit peak memory fell from 334 to 50 MiB under a 400 MiB
+cap. The optimized 100-million-record scan took 6.32 seconds median.
+The indexed scan still reads the whole file if any outcome is absent.
+Nonstandard IDs retain the previous literal matching path.
