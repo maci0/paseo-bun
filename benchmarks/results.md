@@ -8446,6 +8446,79 @@ using a typed-array (`Float64Array`/`Uint32Array`) bounded min-heap across
 | 1M random transcripts, `limit=20` | 3,827.70 ms | 16.66 ms | 229.82× |
 | 1M random transcripts, `limit=50` | 3,187.51 ms | 18.65 ms | 170.94× |
 
+## Cached collation project list and host sorting
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/project-list-sort.ts`.
+It compares uncached `localeCompare` in `compareHosts`/`compareProjects` and
+multi-pass `buildProjects` against shared `compareText`, a per-call host rank
+map, rank-deduplicated `sortProjects`, and single-pass `ProjectSummary`
+construction across 10,000–100,000 projects/hosts, asserting `assert.deepEqual`
+equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `sortProjects` · 10k tied projectNames | 13.76 ms | 10.17 ms | 1.35× |
+| `sortProjects` · 50k tied projectNames | 97.32 ms | 72.14 ms | 1.35× |
+| `sortProjects` · 100k tied projectNames | 232.31 ms | 186.48 ms | 1.25× |
+| `buildProjects` · 10k projects, 1 host (unique) | 90.52 ms | 72.97 ms | 1.24× |
+| `buildProjects` · 10k project-host pairs, 10 hosts (shared) | 28.84 ms | 22.03 ms | 1.31× |
+| `buildProjects` · 50k projects, 1 host (unique) | 825.01 ms | 656.04 ms | 1.26× |
+| `buildProjects` · 100k projects, 1 host (unique) | 1,567.63 ms | 1,299.03 ms | 1.21× |
+| `buildProjects` · 100k project-host pairs, 20 hosts (shared) | 489.78 ms | 413.98 ms | 1.18× |
+
+## Incremental sidebar workspace placement selector
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/sidebar-workspace-placement.ts`.
+It compares per-workspace host sorting (`[...project.hosts].sort(...)`) and
+full-collection `fast-deep-equal` rebuilds in `sidebar-workspaces-view-model`
+against precomputed longest-prefix host tables and a `WeakMap`-cached
+incremental selector across 1k–10k projects / 10k–100k workspaces (1–8 hosts),
+asserting `assert.deepEqual` equivalence and reference identity preservation.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| Cold build · 1k projects / 10k ws (4 hosts) | 8.12 ms | 3.09 ms | 2.63× |
+| Cold build · 5k projects / 50k ws (4 hosts) | 52.27 ms | 18.67 ms | 2.80× |
+| Cold build · 10k projects / 100k ws (4 hosts) | 120.79 ms | 47.95 ms | 2.52× |
+| Cold build · 10k projects / 100k ws (8 hosts) | 187.06 ms | 65.28 ms | 2.87× |
+| Incremental 1-project update · 1k projects / 10k ws (4 hosts) | 17.59 ms | 0.18 ms | 99.77× |
+| Incremental 1-project update · 5k projects / 50k ws (4 hosts) | 112.16 ms | 0.64 ms | 175.52× |
+| Incremental 1-project update · 10k projects / 100k ws (4 hosts) | 261.59 ms | 1.99 ms | 131.48× |
+| Incremental 1-project update · 10k projects / 100k ws (8 hosts) | 354.90 ms | 1.53 ms | 232.37× |
+
+## Dedup-first working directory suggestions
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/working-directory-suggestions.ts`.
+It compares per-agent backslash replacement, worktree regex checks, and
+uncached `localeCompare` in `collectAgentWorkingDirectorySuggestions` against
+dedup-first `Map` lookup (with negative-infinity sentinel for rejected
+worktrees), a fast `.includes(".paseo")` guard, and cached `compareText` across
+100,000–1,000,000 agent sources, asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 100k agents, 1k unique dirs (20% worktrees, 30% Windows) | 36.16 ms | 7.72 ms | 4.68× |
+| 100k agents, 10k unique dirs (20% worktrees, tied timestamps) | 61.13 ms | 31.84 ms | 1.92× |
+| 500k agents, 5k unique dirs (25% worktrees, 40% Windows) | 247.70 ms | 41.40 ms | 5.98× |
+| 1M agents, 1k unique dirs (20% worktrees, 30% Windows) | 331.88 ms | 54.90 ms | 6.05× |
+| 1M agents, 10k unique dirs (25% worktrees, tied timestamps) | 446.70 ms | 97.91 ms | 4.56× |
+
+## Cached protocol tool-call detail sections
+
+Run `bun benchmarks/protocol-tool-detail-sections.ts`.
+It compares per-card `new Map(order.map(...))`, `new Set(includedKeys)`, and
+uncached `localeCompare` in `detail-sections.ts` against `WeakMap`-cached
+order/key lookups, a module-level `Intl.Collator`, fast paths for 0–2 keys,
+and a bounded `humanizeKey` cache across 100,000–1,000,000 tool-call payloads,
+asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 100k payloads · `buildPaseoToolDetailSections` | 772.79 ms | 316.37 ms | 2.44× |
+| 100k payloads · `orderedEntries` | 179.23 ms | 68.42 ms | 2.62× |
+| 1M payloads · `buildPaseoToolDetailSections` | 7,037.97 ms | 1,728.65 ms | 4.07× |
+| 1M payloads · `orderedEntries` | 1,457.01 ms | 600.02 ms | 2.43× |
+
 
 
 

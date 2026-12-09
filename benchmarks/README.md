@@ -1247,6 +1247,43 @@ transcript candidates (`limit=20` and `limit=50`).
 bun benchmarks/server-claude-session-candidates.ts
 ```
 
+### Project list & host sort
+
+Benchmark `compareHosts`, `sortProjects`, and `buildProjects` across
+10,000–100,000 hosts and projects.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/project-list-sort.ts
+```
+
+### Sidebar workspace placement
+
+Benchmark `buildSidebarWorkspacePlacementModel` and
+`createSidebarWorkspacePlacementSelector` across 1k–10k projects / 10k–100k
+workspaces (1–8 hosts).
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/sidebar-workspace-placement.ts
+```
+
+### Working directory suggestions
+
+Benchmark `collectAgentWorkingDirectorySuggestions` across 100,000–1,000,000
+agent sources and 1k–10k unique directories.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/working-directory-suggestions.ts
+```
+
+### Protocol tool-call detail sections
+
+Benchmark `buildPaseoToolDetailSections` and `orderedEntries` across
+100,000–1,000,000 tool-call payloads.
+
+```sh
+bun benchmarks/protocol-tool-detail-sections.ts
+```
+
 
 
 

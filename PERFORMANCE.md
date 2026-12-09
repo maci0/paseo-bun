@@ -837,6 +837,10 @@ explicitly and include regressions alongside improvements.
 | Select top importable provider sessions (`selectTopImportableSessions`) · 100k / 1M unfiltered (`limit=20`) | 103.23 ms / 1,580.34 ms | 1.56 ms / 18.07 ms | 66.10× / 87.44× | [Benchmark](benchmarks/results.md#bounded-top-k-server-importable-session-selection) | — |
 | Merge `AgentManager` importable sessions (`mergeTopImportableProviderSessions`) · 100k / 1M unsorted (`limit=20`) | 170.14 ms / 4,203.48 ms | 0.93 ms / 28.36 ms | 183.13× / 148.24× | [Benchmark](benchmarks/results.md#bounded-top-k-agentmanager-importable-sessions-merge) | — |
 | Select recent Claude session candidates (`selectRecentClaudeSessionCandidates`) · 100k / 1M random (`limit=20`) | 100.27 ms / 3,827.70 ms | 0.64 ms / 16.66 ms | 156.66× / 229.82× | [Benchmark](benchmarks/results.md#bounded-top-k-claude-session-candidate-selection) | — |
+| Build & sort project list (`buildProjects` / `sortProjects`) · 10k tied sort / 10k shared-host build | 13.76 ms / 28.84 ms | 10.17 ms / 22.03 ms | 1.35× / 1.31× | [Benchmark](benchmarks/results.md#cached-collation-project-list-and-host-sorting) | — |
+| Build sidebar workspace placements (`buildSidebarWorkspacePlacementModel`) · 10k projects / 100k ws (8 hosts) cold / 1-project update | 187.06 ms / 354.90 ms | 65.28 ms / 1.53 ms | 2.87× / 232.37× | [Benchmark](benchmarks/results.md#incremental-sidebar-workspace-placement-selector) | — |
+| Collect working directory suggestions (`collectAgentWorkingDirectorySuggestions`) · 500k (5k dirs) / 1M (1k dirs) | 247.70 ms / 331.88 ms | 41.40 ms / 54.90 ms | 5.98× / 6.05× | [Benchmark](benchmarks/results.md#dedup-first-working-directory-suggestions) | — |
+| Build protocol tool detail sections (`buildPaseoToolDetailSections`) · 100k / 1M payloads | 772.79 ms / 7,037.97 ms | 316.37 ms / 1,728.65 ms | 2.44× / 4.07× | [Benchmark](benchmarks/results.md#cached-protocol-tool-call-detail-sections) | — |
 
 
 
