@@ -7536,3 +7536,19 @@ group and finding no expanded-state transition. The fixture uses a
 typed array for visibility and the real transition detector. This is
 not a browser DOM workload. Actual fold transitions still visit
 affected descendants.
+
+## Verifying sidebar folds in Chromium
+
+Run `bun benchmarks/nested-sidebar-fold-browser.ts <plugin-checkout> v0.3.1`
+to compare the old and current plugin source in Chromium. The harness
+runs the real plugin and native MutationObserver on 10,000 project
+sections with one nested project. Twenty alternating folds verify
+visibility, and a separately delivered project insertion verifies a
+topology refresh while a fold is queued. Cleanup verifies style reset.
+
+The fold callback fell from 13.6 to 0.1 ms median. Including a forced
+browser layout raised the medians to 16.8 and 2.5 ms. The optimized
+100,000-project fixture measured 0.2 ms in the callback and 82.8 ms
+including layout. The run was capped at 1,600 MiB with no swap. It
+uses simulated row insertions and removals, with a controlled frame
+callback, and does not time input dispatch or paint.

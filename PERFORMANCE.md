@@ -725,3 +725,6 @@ explicitly and include regressions alongside improvements.
 | Update Nested Workspaces folding · 100,000 project entries, JavaScript fixture | 69.31 ms | 7.84 ms | ~8.8× | [Benchmark](benchmarks/results.md#reusing-nested-project-placements-on-folds) | — |
 | Visit affected Nested Workspaces fold entries · one million projects, two descendants | 8.61 ms | 0.0025 ms | ~3,420× | [Benchmark](benchmarks/results.md#limiting-folds-to-affected-descendants) | — |
 | Skip unchanged Nested Workspaces fold · 100 million synthetic descendants | 94.74 ms | 0.0332 ms | ~2,850× | [Benchmark](benchmarks/results.md#ignoring-unchanged-sidebar-folds) | — |
+| Expand or collapse Nested Workspaces in Chromium · 10,000 project sections | 13.60 ms | 0.10 ms | ~136× | [Benchmark](benchmarks/results.md#verifying-sidebar-folds-in-chromium) | — |
+| Expand or collapse Nested Workspaces and force browser layout · 10,000 project sections | 16.80 ms | 2.50 ms | ~6.7× | [Benchmark](benchmarks/results.md#verifying-sidebar-folds-in-chromium) | — |
+| Expand or collapse Nested Workspaces and force browser layout · 100,000 project sections | — | 82.80 ms | — | [Benchmark](benchmarks/results.md#verifying-sidebar-folds-in-chromium) | — |
