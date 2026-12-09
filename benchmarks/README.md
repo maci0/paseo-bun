@@ -1175,6 +1175,51 @@ updates.
 bun benchmarks/client-collection-reducer.ts
 ```
 
+### Indexed file panel resolution
+
+Benchmark `resolveFilePanel()` across 25, 128, and 10,000 candidates × 10,000
+lookups.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/file-panel-resolution-indexed.ts
+```
+
+### Agent history page merge
+
+Benchmark `mergeAgentHistoryPages()` across 10,000–100,000 rows over 4–100
+non-overlapping and interleaved pages.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/agent-history-page-merge.ts
+```
+
+### Command Center group workspace agents
+
+Benchmark `groupWorkspaceAgents()` across 100,000–1,000,000 agents and
+10,000–100,000 workspaces.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/command-center-group-agents.ts
+```
+
+### Agent grouping
+
+Benchmark `groupAgents()` across 10,000–100,000 agents and 100–1,000 projects
+(mixed, recent-heavy, inactive-heavy, tied, and `getRemoteUrl` workloads).
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/agent-grouping.ts
+```
+
+### Workspace structure build
+
+Benchmark `buildWorkspaceStructureProjects()` across 10,000–100,000 workspaces
+and 1,000–10,000 projects across `lastPrompt`, `created`, and default sorts.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-structure-build.ts
+```
+
 
 
 

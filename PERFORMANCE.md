@@ -829,6 +829,11 @@ explicitly and include regressions alongside improvements.
 | Compare client `DiffStream` `sameFile()` · tokenized 20×40h unchanged clone / changed at start (1k refreshes) | 1,806.32 ms / 1,620.97 ms | 186.84 ms / 0.16 ms | 9.67× / 10,271.76× | [Benchmark](benchmarks/results.md#zero-allocation-client-diffstream-samefile) | — |
 | Reduce client sync stale / meta-only deltas (`createCollectionReducer`) · 100k items (100 deltas) | 1,354.46 ms / 7,025.61 ms | 13.2 µs / 70.8 µs | 102,471.22× / 99,299.07× | [Benchmark](benchmarks/results.md#incremental-client-sync-collection-reducer) | — |
 | Reduce client sync live single-item deltas (`createCollectionReducer`) · 10k (1k deltas) / 100k (100 deltas) | 4,652.96 ms / 7,074.50 ms | 443.14 ms / 653.14 ms | 10.50× / 10.83× | [Benchmark](benchmarks/results.md#incremental-client-sync-collection-reducer) | — |
+| Resolve file panels (`resolveFilePanel`) · 128 / 10k candidates × 10k lookups | 89.64 ms / 7,631.96 ms | 8.23 ms / 10.17 ms | 10.9× / 750.5× | [Benchmark](benchmarks/results.md#indexed-file-panel-resolution) | — |
+| Merge agent history pages (`mergeAgentHistoryPages`) · 10k interleaved (20 pages) / 50k interleaved (50% renamed) | 3.23 ms / 25.67 ms | 1.96 ms / 9.20 ms | 1.64× / 2.79× | [Benchmark](benchmarks/results.md#k-way-agent-history-page-merge) | — |
+| Group Command Center workspace agents (`groupWorkspaceAgents`) · 100k (mostly 1-agent) / 1M (50% filtered) | 241.54 ms / 3,742.66 ms | 76.00 ms / 934.87 ms | 3.18× / 4.00× | [Benchmark](benchmarks/results.md#filter-before-sort-command-center-workspace-agent-grouping) | — |
+| Group sidebar agents (`groupAgents`) · 10k (+`getRemoteUrl`) / 100k recent-heavy (`cap=5`) | 15.49 ms / 72.61 ms | 3.08 ms / 15.48 ms | 5.04× / 4.69× | [Benchmark](benchmarks/results.md#single-pass-agent-grouping-and-bounded-top-5-merge) | — |
+| Build workspace structure projects (`buildWorkspaceStructureProjects`) · 50k / 100k (`lastPrompt` ties) | 78.51 ms / 153.68 ms | 52.72 ms / 100.82 ms | 1.49× / 1.52× | [Benchmark](benchmarks/results.md#hoisted-workspace-structure-project-building) | — |
 
 
 

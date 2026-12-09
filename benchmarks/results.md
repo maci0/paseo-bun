@@ -8299,6 +8299,98 @@ sorted items, asserting exact `assert.deepEqual` state equivalence.
 | 100 single-item live upserts/removals (100k items) | 7,074.50 ms | 653.14 ms | 10.83× |
 | 200 small multi-item deltas (8 ops each, 10k items) | 927.59 ms | 131.85 ms | 7.04× |
 
+## Indexed file panel resolution
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/file-panel-resolution-indexed.ts`.
+It compares O(C × E) linear candidate scanning and per-call `.toLowerCase()` in
+`resolveFilePanel` against a `WeakMap`-cached candidate index (`byFilename`,
+`byExtension`, `all`) with mutation sentinels and a 3-way sorted merge across
+25, 128, and 10,000 candidates × 10,000 lookups, asserting `assert.deepEqual`
+equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| Realistic (25 panels × 10k lookups) | 27.23 ms | 8.55 ms | 3.2× |
+| Medium (128 panels × 10k lookups) | 89.64 ms | 8.23 ms | 10.9× |
+| Stress (10k candidates × 10k lookups = 100M checks) | 7,631.96 ms | 10.17 ms | 750.5× |
+
+## K-way agent history page merge
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/agent-history-page-merge.ts`.
+It compares `pages.flatMap(...map(relabelAgent))` + full O(N log N) sort in
+`useAgentHistory` against `mergeAgentHistoryPages` with a non-overlapping
+linear fast path, K≤4 linear merge, and K>4 tournament loser tree across
+10,000–100,000 rows, asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 10k rows (20 pages × 500, non-overlapping, steady labels) | 0.96 ms | 1.00 ms | 0.96× |
+| 100k rows (100 pages × 1,000, non-overlapping, steady labels) | 19.18 ms | 16.49 ms | 1.16× |
+| 10k rows (4 pages × 2,500, interleaved K≤4 linear, steady labels) | 1.60 ms | 1.09 ms | 1.47× |
+| 10k rows (20 pages × 500, interleaved K>4 loser tree, steady labels) | 3.23 ms | 1.96 ms | 1.64× |
+| 50k rows (50 pages × 1,000, interleaved K>4 loser tree, steady labels) | 43.51 ms | 33.11 ms | 1.31× |
+| 100k rows (100 pages × 1,000, interleaved K>4 loser tree, steady labels) | 81.05 ms | 72.46 ms | 1.12× |
+| 50k rows (50 pages × 1,000, interleaved K>4 loser tree, 50% renamed labels) | 25.67 ms | 9.20 ms | 2.79× |
+
+## Filter-before-sort Command Center workspace agent grouping
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/command-center-group-agents.ts`.
+It compares global `[...agents].sort(...)` before filtering and grouping in
+`groupWorkspaceAgents` against an already-descending fast path,
+filter-before-sort single-pass grouping, and per-group small insertion /
+large index sorting across 100,000–1,000,000 agents, asserting
+`assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 100k agents / 10k workspaces (50% untitled+ws-less, random) | 201.88 ms | 118.93 ms | 1.70× |
+| 100k agents / 50k workspaces (mostly 1-agent, 40% untitled, random) | 241.54 ms | 76.00 ms | 3.18× |
+| 100k agents / 10k workspaces (all titled, pre-sorted) | 202.38 ms | 113.72 ms | 1.78× |
+| 1M agents / 100k workspaces (50% untitled+ws-less, random) | 3,742.66 ms | 934.87 ms | 4.00× |
+| 1M agents / 100k workspaces (10% untitled, random) | 4,627.17 ms | 1,705.47 ms | 2.71× |
+
+## Single-pass agent grouping and bounded top-5 merge
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/agent-grouping.ts`.
+It compares multi-pass filtering, triple-sort per project, and per-agent
+`new Date()` calendar bucketing in `groupAgents` against single-pass
+partitioning, bounded top-5 inactive insertion + two-pointer merge, cached
+remote project keys, and precomputed local-day cutoffs across 10,000–100,000
+agents, asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 10k agents, 100 projects (mixed) | 7.13 ms | 2.90 ms | 2.45× |
+| 10k agents, 100 projects (mixed + `getRemoteUrl`) | 15.49 ms | 3.08 ms | 5.04× |
+| 10k agents, 100 projects (heavy timestamp ties) | 5.34 ms | 2.16 ms | 2.48× |
+| 50k agents, 500 projects (mixed) | 37.17 ms | 17.36 ms | 2.14× |
+| 100k agents, 1,000 projects (mixed) | 89.42 ms | 34.05 ms | 2.63× |
+| 100k agents, 100 projects (recent-heavy, `cap=5`) | 72.61 ms | 15.48 ms | 4.69× |
+| 100k agents, 500 projects (inactive-heavy) | 101.25 ms | 49.00 ms | 2.07× |
+| 100k agents, 1,000 projects (mixed + `getRemoteUrl`) | 180.55 ms | 41.35 ms | 4.37× |
+
+## Hoisted workspace structure project building
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-structure-build.ts`.
+It compares uncached `localeCompare`, inner-loop `byProject.get` / `flatMap`,
+and unconditional project/workspace sorting in `buildWorkspaceStructureProjects`
+against shared `compareText` with `===` short-circuiting, hoisted per-session
+maps, outside-loop sort branching, and single-host/single-workspace fast paths
+across 10,000–100,000 workspaces, asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 10k workspaces / 1k projects, `lastPrompt` (heavy ties) | 11.87 ms | 8.52 ms | 1.39× |
+| 10k workspaces / 1k projects, `created` (all-null tiebreakers) | 11.94 ms | 13.91 ms | 0.86× |
+| 10k workspaces / 1k projects, default name sort | 11.51 ms | 9.90 ms | 1.16× |
+| 10k workspaces / 10k projects (1-ws/project), `lastPrompt` | 70.73 ms | 48.19 ms | 1.47× |
+| 50k workspaces / 5k projects, `lastPrompt` (heavy ties) | 78.51 ms | 52.72 ms | 1.49× |
+| 50k workspaces / 5k projects, default name sort | 118.24 ms | 81.32 ms | 1.45× |
+| 100k workspaces / 1k projects, `lastPrompt` (heavy ties) | 130.18 ms | 104.80 ms | 1.24× |
+| 100k workspaces / 10k projects, `lastPrompt` (heavy ties) | 153.68 ms | 100.82 ms | 1.52× |
+| 100k workspaces / 10k projects, `created` (mixed) | 150.95 ms | 139.04 ms | 1.09× |
+| 100k workspaces / 10k projects, default name sort | 191.37 ms | 149.13 ms | 1.28× |
+
 
 
 
