@@ -7488,3 +7488,13 @@ marker callback. At 100,000 buttons the median fell from 8.00 to
 still performs a full scan. A one-million-button fixture hit the
 2,200 MiB unit cap during setup, so the harness uses 250,000 for the
 larger case. Pointer-to-paint timing is outside this benchmark.
+
+## Batching Win2K button style reads
+
+Run `bun benchmarks/win2k-chrome-mutations.ts <theme-checkout> v0.2.1 100`.
+The fixture uses the real palette variables and compares initial marking
+of 100,000 buttons with the subsequent insertion of batches of 100.
+Initial marking took 1,038.2 ms before and 410.0 ms after. The median
+subsequent batch took 2.0 and 2.1 ms respectively. At 250,000 buttons the
+new initial pass took 987.6 ms under a 2,000 MiB memory cap. Initial
+marking still visits each rendered button.

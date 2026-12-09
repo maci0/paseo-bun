@@ -720,3 +720,4 @@ explicitly and include regressions alongside improvements.
 | Repeat settled Daybreak toggle · 10,000 mock-daemon calls | 5.35 ms | 1.48 ms | ~3.62× | [Benchmark](benchmarks/results.md#skipping-settled-daybreak-toggle-reconciliation) | — |
 | Mark one Win2K button after insertion · 100,000 existing buttons | 8.00 ms | 0.90 ms | ~8.9× | [Benchmark](benchmarks/results.md#marking-only-changed-win2k-chrome) | — |
 | Mark one Win2K button after insertion · 250,000 existing buttons | — | 5.80 ms | — | [Benchmark](benchmarks/results.md#marking-only-changed-win2k-chrome) | — |
+| Initially mark Win2K chrome · 100,000 buttons in Chromium | 1,038.20 ms | 410.00 ms | ~2.53× | [Benchmark](benchmarks/results.md#batching-win2k-button-style-reads) | — |

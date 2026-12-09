@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "../paseo/node_modules/playwright/index.mjs";
 
-const [source, baseline] = process.argv.slice(2);
+const [source, baseline, batch = "1"] = process.argv.slice(2);
 assert(source && baseline, "Pass the theme checkout and a Git baseline ref");
 const directory = await mkdtemp(join(tmpdir(), "paseo-win2k-bench-"));
 async function bundle(ref?: string) {
@@ -29,7 +29,7 @@ try {
       try {
         await page.setContent('<main id="fixture"></main>');
         await page.addScriptTag({ content: scripts[Number(indexed)] });
-        const result = await page.evaluate(async (size) => {
+        const result = await page.evaluate(async ({ size, batchSize }) => {
           const platform = window as typeof window & { installChrome(): () => void };
           let callback: FrameRequestCallback | undefined;
           window.requestAnimationFrame = (next) => { callback = next; return 1; };
@@ -38,26 +38,38 @@ try {
             callback = undefined;
             next?.(performance.now());
           };
-          document.body.style.setProperty("--w2k-active", "1");
+          const palette = document.documentElement.style;
+          palette.setProperty("--colors-surface0", "#d4d0c8");
+          palette.setProperty("--colors-surface2", "#ffffff");
+          palette.setProperty("--colors-accent", "#0a246a");
           const root = document.querySelector("#fixture")!;
           root.innerHTML = '<button style="border: 1px solid"></button>'.repeat(size);
           const cleanup = platform.installChrome();
+          const initialStart = performance.now();
           flush();
+          const initialMs = performance.now() - initialStart;
           const samples: number[] = [];
           for (let index = 0; index < 20; index++) {
-            const button = document.createElement("button");
-            button.style.border = "1px solid";
+            const fragment = document.createDocumentFragment();
+            const buttons = Array.from({ length: batchSize }, () => {
+              const button = document.createElement("button");
+              button.style.border = "1px solid";
+              fragment.append(button);
+              return button;
+            });
             const start = performance.now();
-            root.append(button);
+            root.append(fragment);
             await Promise.resolve();
             flush();
             samples.push(performance.now() - start);
-            if (button.getAttribute("data-w2k-push") !== "true") throw new Error("New button was not marked");
+            if (buttons.some((button) => button.getAttribute("data-w2k-push") !== "true")) {
+              throw new Error("New button was not marked");
+            }
           }
           cleanup();
-          return samples.sort((a, b) => a - b)[Math.floor(samples.length / 2)];
-        }, size);
-        console.log(JSON.stringify({ size, indexed, elapsedMs: result }));
+          return { initialMs, elapsedMs: samples.sort((a, b) => a - b)[Math.floor(samples.length / 2)] };
+        }, { size, batchSize: Number(batch) });
+        console.log(JSON.stringify({ size, indexed, batch: Number(batch), ...result }));
       } finally {
         await page.close();
       }
