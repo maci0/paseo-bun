@@ -795,6 +795,11 @@ explicitly and include regressions alongside improvements.
 | Quote Git diff paths (`quotePath`) · 100,000 / 1,000,000 plain ASCII paths | 221.11 ms / 2,176.52 ms | 21.62 ms / 427.16 ms | 10.23× / 5.10× | [Benchmark](benchmarks/results.md#fast-path-git-diff-quotepath-and-memoized-attribute-fingerprinting) | — |
 | Fingerprint Git diff attributes (`readInterpretation`) · 250,000 attrs (50k files, sorted) | 788.96 ms | 221.21 ms | 3.57× | [Benchmark](benchmarks/results.md#fast-path-git-diff-quotepath-and-memoized-attribute-fingerprinting) | — |
 | Compute Git diff interpretation + `identityFor` · 20k files / 100k attrs | 337.11 ms | 170.00 ms | 1.98× | [Benchmark](benchmarks/results.md#fast-path-git-diff-quotepath-and-memoized-attribute-fingerprinting) | — |
+| Check legacy client subscription ownership (`owns`) · 1k × 100k msgs / 10k × 10k msgs | 5,000.12 ms / 5,406.35 ms | 6.64 ms / 1.04 ms | 752.51× / 5,189.99× | [Benchmark](benchmarks/results.md#indexed-client-legacy-subscription-dispatch) | — |
+| Dispatch legacy client subscriptions (`receive`) · 1k × 100k msgs / 10k × 10k msgs | 3,661.28 ms / 3,908.84 ms | 21.06 ms / 3.52 ms | 173.83× / 1,111.81× | [Benchmark](benchmarks/results.md#indexed-client-legacy-subscription-dispatch) | — |
+| Release 2,000 terminal subscriptions out of 10,000 legacy interests | 695.79 ms | 1.16 ms | 600.75× | [Benchmark](benchmarks/results.md#indexed-client-legacy-subscription-dispatch) | — |
+| Update legacy client workspaces · 10k agents (1,000 updates) / 100k agents (50 updates) | 6,277.40 ms / 4,580.57 ms | 0.88 ms / 0.19 ms | 7,135.98× / 23,904.93× | [Benchmark](benchmarks/results.md#incremental-client-legacy-workspace-projections) | — |
+| Read paginated legacy client workspaces · 10k agents (100 reads) / 100k agents (20 reads) | 146.73 ms / 435.74 ms | 4.86 ms / 1.11 ms | 30.19× / 392.75× | [Benchmark](benchmarks/results.md#incremental-client-legacy-workspace-projections) | — |
 
 
 

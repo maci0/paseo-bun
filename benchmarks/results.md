@@ -7942,6 +7942,42 @@ and SHA-256 digest equivalence.
 | Attribute fingerprinting · 250k attrs (50k files, sorted) | 788.96 ms | 221.21 ms | 3.57× |
 | Interpretation + `identityFor` · 20k files / 100k attrs | 337.11 ms | 170.00 ms | 1.98× |
 
+## Indexed client legacy subscription dispatch
+
+Run `bun benchmarks/client-legacy-dispatch.ts`. It compares O(S × A) full
+interest scans and `[...interests.values()].some(...)` spreads against targeted
+type/key routing indexes (`subscriptionId`, `terminalId`, `cwd`, `agentId`,
+`event`) with zero-allocation two-pointer order-preserving delivery and a
+module-level `LEGACY_EVENTS` `Set`, asserting exact `assert.deepEqual`
+equivalence across 1,000–10,000 interests and up to 1,000,000 messages.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `owns()` · 1,000 interests × 100,000 msgs | 5,000.12 ms | 6.64 ms | 752.51× |
+| `receive()` · 1,000 interests × 100,000 msgs | 3,661.28 ms | 21.06 ms | 173.83× |
+| `owns()` · 10,000 interests × 10,000 msgs | 5,406.35 ms | 1.04 ms | 5,189.99× |
+| `receive()` · 10,000 interests × 10,000 msgs | 3,908.84 ms | 3.52 ms | 1,111.81× |
+| `owns()` · 10,000 interests × 1,000,000 msgs | 540,635 ms (extrapolated) | 91.79 ms | 5,889.89× |
+| `receive()` · 10,000 interests × 1,000,000 msgs | 390,884 ms (extrapolated) | 306.83 ms | 1,273.96× |
+| `release()` · 2,000 terminal releases / 10,000 interests | 695.79 ms | 1.16 ms | 600.75× |
+
+## Incremental client legacy workspace projections
+
+Run `bun benchmarks/client-legacy-workspaces.ts`. It compares double
+full-catalog `this.workspaces()` rebuilds + `JSON.stringify` diffing on every
+`agent_update` and full-catalog scans in `read()` against an incremental
+`agentsByWorkspace` index, cached per-workspace winners, direct field equality,
+and O(|pageIds|) paginated reads across 10,000 and 100,000 agents, asserting
+exact `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `update()` · 10k agents / 1k workspaces / 1,000 updates | 6,277.40 ms | 0.88 ms | 7,135.98× |
+| `update()` · 100k agents / 10k workspaces / 50 updates | 4,580.57 ms | 0.19 ms | 23,904.93× |
+| `update()` · 100k agents / 10k workspaces / 10,000 updates (optimized) | ~916,113 ms (projected) | 21.32 ms | — |
+| `read(page, false)` · 10k agents / 1k workspaces / 100 reads (50 entries) | 146.73 ms | 4.86 ms | 30.19× |
+| `read(page, false)` · 100k agents / 10k workspaces / 20 reads (50 entries) | 435.74 ms | 1.11 ms | 392.75× |
+
 
 
 

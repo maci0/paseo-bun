@@ -997,6 +997,25 @@ end-to-end interpretation + `identityFor()` across 100,000–1,000,000 paths and
 bun benchmarks/server-diff-inputs.ts
 ```
 
+### Client legacy subscription dispatch
+
+Benchmark `LegacySubscriptions` `owns()`, `receive()`, and `release()` across
+1,000–10,000 interests and up to 1,000,000 messages with exact equivalence
+checks.
+
+```sh
+bun benchmarks/client-legacy-dispatch.ts
+```
+
+### Client legacy workspace projections
+
+Benchmark `LegacyWorkspaces.update()` and paginated `read()` across 10,000 and
+100,000 agents with exact `assert.deepEqual` equivalence checks.
+
+```sh
+bun benchmarks/client-legacy-workspaces.ts
+```
+
 
 
 
