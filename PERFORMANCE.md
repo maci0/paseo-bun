@@ -816,6 +816,13 @@ explicitly and include regressions alongside improvements.
 | Rank provider catalog multi-token queries · 100k entries (7 queries) | 1,120.40 ms | 316.22 ms | 3.54× | [Benchmark](benchmarks/results.md#provider-catalog-search-and-collator-title-sorting) | — |
 | Filter sidebar workspaces by label · 100k / 1M (`Unlabelled` only) | 66.28 ms / 657.11 ms | 2.82 ms / 50.97 ms | 23.47× / 12.89× | [Benchmark](benchmarks/results.md#zero-allocation-sidebar-workspace-label-filtering) | — |
 | Filter sidebar workspaces by 10 labels · 100k / 1M workspaces | 73.43 ms / 726.87 ms | 6.18 ms / 71.00 ms | 11.88× / 10.24× | [Benchmark](benchmarks/results.md#zero-allocation-sidebar-workspace-label-filtering) | — |
+| Deduplicate checkout status updates (`emitStatusUpdate`) · 250k same ref / 100k equal clones | 2,116.47 ms / 836.36 ms | 5.93 ms / 75.27 ms | 356.98× / 11.11× | [Benchmark](benchmarks/results.md#server-checkout-status-update-deduplication) | — |
+| Split sidebar pinned groups (`splitPinnedSidebarGroups`) · 10k / 100k workspaces (10 pinned) | 0.95 ms / 7.71 ms | 0.30 ms / 2.43 ms | 3.16× / 3.17× | [Benchmark](benchmarks/results.md#single-pass-sidebar-pinned-groups-and-server-id-extraction) | — |
+| Collect sidebar pin server IDs (`collectSidebarPinServerIds`) · 10k (4 hosts) / 100k (8 hosts) | 0.67 ms / 5.53 ms | 0.08 ms / 0.83 ms | 8.06× / 6.65× | [Benchmark](benchmarks/results.md#single-pass-sidebar-pinned-groups-and-server-id-extraction) | — |
+| Build sidebar status groups (`buildStatusGroups`) · 10k mixed / 10k all-null tiebreakers | 23.07 ms / 31.85 ms | 11.71 ms / 15.54 ms | 1.97× / 2.05× | [Benchmark](benchmarks/results.md#typed-array-indexed-sidebar-status-group-sorting) | — |
+| Aggregate multi-host agents (`aggregateAgents`) · 10k (100 ticks) / 100k (50 ticks) steady updates | 2,866.73 ms / 31,435.01 ms | 40.85 ms / 127.79 ms | 70.18× / 246.00× | [Benchmark](benchmarks/results.md#incremental-multi-host-aggregated-agents) | — |
+| Reconcile sidebar multi-select (`reconcileWorkspaceSelection`) · 100k keys (50 updates, active retained / partial removal) | 2,520.42 ms / 2,720.52 ms | 0.06 ms / 0.68 ms | 44,296.30× / 4,025.05× | [Benchmark](benchmarks/results.md#zero-copy-sidebar-multi-select-reconciliation) | — |
+| Reconcile sidebar multi-select (`reconcileWorkspaceSelection`) · 1M keys (5 updates, active retained) | 4,967.78 ms | 0.02 ms | 256,719.76× | [Benchmark](benchmarks/results.md#zero-copy-sidebar-multi-select-reconciliation) | — |
 
 
 

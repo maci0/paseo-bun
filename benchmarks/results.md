@@ -8122,6 +8122,101 @@ workspaces, asserting exact `assert.deepEqual` equivalence.
 | 1M workspaces, `Unlabelled` only | 657.11 ms | 50.97 ms | 12.89× |
 | 1M workspaces, 10 selected labels (incl. `Unlabelled`) | 726.87 ms | 71.00 ms | 10.24× |
 
+## Server checkout status update deduplication
+
+Run `bun benchmarks/server-checkout-status-dedup.ts`.
+It compares per-call payload construction + `JSON.stringify` fingerprinting in
+`CheckoutSession.emitStatusUpdate` against an O(1) snapshot reference fast path
+and zero-allocation structural equality (`matchesEmittedStatusUpdate` /
+`jsonValuesEqual`) across 100,000–250,000 status updates, asserting exact
+emitted frame equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 250,000 calls (10 cwds, identical snapshot ref) | 2,116.47 ms | 5.93 ms | 356.98× |
+| 100,000 calls (alternating structurally equal clones) | 836.36 ms | 75.27 ms | 11.11× |
+| 100,000 calls (5% mutations, 45% equal clones, 50% same ref) | 843.93 ms | 78.41 ms | 10.76× |
+
+## Single-pass sidebar pinned groups and server ID extraction
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/sidebar-pinned-groups.ts`.
+It compares two-pass pinned/unpinned filtering and per-comparison
+`localeCompare` sorting against single-pass lazy slicing (preserving untouched
+project references), ISO-8601 UTC fast-path timestamp comparison with lazy
+`Intl.Collator` fallback, and allocation-free `collectSidebarPinServerIds`
+across 10,000 and 100,000 workspaces, asserting `assert.deepEqual` equivalence
+and reference identity.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `splitPinnedSidebarGroups`: 10k workspaces, 10 pinned | 0.95 ms | 0.30 ms | 3.16× |
+| `splitPinnedSidebarGroups`: 10k workspaces, 1k pinned | 2.57 ms | 1.84 ms | 1.39× |
+| `splitPinnedSidebarGroups`: 10k workspaces, 10k pinned | 22.04 ms | 13.56 ms | 1.63× |
+| `splitPinnedSidebarGroups`: 100k workspaces, 10 pinned | 7.71 ms | 2.43 ms | 3.17× |
+| `splitPinnedSidebarGroups`: 100k workspaces, 1k pinned | 12.73 ms | 7.74 ms | 1.65× |
+| `splitPinnedSidebarGroups`: 100k workspaces, 10k pinned | 36.55 ms | 27.29 ms | 1.34× |
+| `collectSidebarPinServerIds`: 10k workspaces (4 hosts) | 0.67 ms | 0.08 ms | 8.06× |
+| `collectSidebarPinServerIds`: 100k workspaces (1 host) | 5.89 ms | 1.57 ms | 3.76× |
+| `collectSidebarPinServerIds`: 100k workspaces (8 hosts) | 5.53 ms | 0.83 ms | 6.65× |
+
+## Typed-array indexed sidebar status group sorting
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/sidebar-status-groups.ts`.
+It compares `Map`-based bucketing and per-comparison `.getTime()`,
+`projectNamesByViewKey.get()`, and 3× uncached `localeCompare()` calls in
+`buildStatusGroups` against fixed-record bucketing, `Float64Array`/`Int32Array`
+index sorting, pre-ranked project names, and a module-level `Intl.Collator`
+across 10,000–100,000 workspaces, asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 10k workspaces, mixed timestamps | 23.07 ms | 11.71 ms | 1.97× |
+| 10k workspaces, heavy timestamp ties | 37.55 ms | 22.25 ms | 1.69× |
+| 10k workspaces, all null timestamps (tiebreakers) | 31.85 ms | 15.54 ms | 2.05× |
+| 50k workspaces, mixed timestamps | 103.71 ms | 60.31 ms | 1.72× |
+| 50k workspaces, heavy timestamp ties | 134.35 ms | 75.99 ms | 1.77× |
+| 100k workspaces, distinct timestamps | 117.43 ms | 85.75 ms | 1.37× |
+| 100k workspaces, mixed timestamps | 222.55 ms | 165.75 ms | 1.34× |
+| 100k workspaces, heavy timestamp ties | 333.09 ms | 380.44 ms | 0.88× |
+| 100k workspaces, all null timestamps (tiebreakers) | 306.82 ms | 193.79 ms | 1.58× |
+
+## Incremental multi-host aggregated agents
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/aggregated-agents.ts`.
+It compares full multi-host rebuild, `fast-deep-equal`, and O(N log N) re-sort
+in `useAggregatedAgents` against `aggregateAgents` with per-host caching,
+reference reuse for unchanged agents, and binary-search + `copyWithin`
+incremental patching across 10,000, 40,000, and 100,000 agents over 4 hosts,
+asserting exact sorted output and object identity preservation.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 10k agents (4 hosts) · cold load | 13.30 ms | 17.22 ms | 0.77× |
+| 10k agents (4 hosts) · 100 steady ticks (1 update/tick) | 2,866.73 ms | 40.85 ms | 70.18× |
+| 40k agents (4 hosts) · cold load | 119.40 ms | 57.10 ms | 2.09× |
+| 40k agents (4 hosts) · 50 steady ticks (1 update/tick) | 8,141.41 ms | 54.35 ms | 149.81× |
+| 100k agents (4 hosts) · cold load | 537.28 ms | 127.86 ms | 4.20× |
+| 100k agents (4 hosts) · 50 steady ticks (1 update/tick) | 31,435.01 ms | 127.79 ms | 246.00× |
+
+## Zero-copy sidebar multi-select reconciliation
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/sidebar-selection-reconcile.ts`.
+It compares eager `new Set(workspaceEntriesByKey.keys())` allocation and
+`[...keys].filter(...)` pruning in `reconcileWorkspaceSelection` /
+`SidebarSelectionHost` against passing `ReadonlyMap` directly as
+`AvailableWorkspaceKeys`, skipping inactive selections, and zero-copy `Set`
+reference reuse across 1,000–1,000,000 workspace keys, asserting
+`assert.deepEqual` state equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 1k keys × 10k updates (active, 20 selected, all retained) | 1,654.40 ms | 13.83 ms | 119.60× |
+| 100k keys × 50 updates (inactive selection) | 1,932.67 ms | <0.01 ms | 1,801,181.20× |
+| 100k keys × 50 updates (active, 20 selected, all retained) | 2,520.42 ms | 0.06 ms | 44,296.30× |
+| 100k keys × 50 updates (active, 50 selected, 5 removed) | 2,720.52 ms | 0.68 ms | 4,025.05× |
+| 1M keys × 5 updates (active, 25 selected, all retained) | 4,967.78 ms | 0.02 ms | 256,719.76× |
+| 10k selected × 500 updates (`keepAvailableKeys` pruning 10% removed) | 1,939.57 ms | 1,855.91 ms | 1.05× |
+
 
 
 

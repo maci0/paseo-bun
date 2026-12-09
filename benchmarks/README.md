@@ -1090,6 +1090,54 @@ with 1 label, `Unlabelled` only, and 10 selected labels.
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/sidebar-label-filter.ts
 ```
 
+### Server checkout status deduplication
+
+Benchmark `CheckoutSession.emitStatusUpdate` deduplication across 100,000–250,000
+status updates with identical snapshot references, structurally equal clones,
+and periodic mutations.
+
+```sh
+bun benchmarks/server-checkout-status-dedup.ts
+```
+
+### Sidebar pinned groups
+
+Benchmark `splitPinnedSidebarGroups()` and `collectSidebarPinServerIds()` across
+10,000 and 100,000 workspaces with 10 to 10,000 pinned entries.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/sidebar-pinned-groups.ts
+```
+
+### Sidebar status groups
+
+Benchmark `buildStatusGroups()` across 10,000, 50,000, and 100,000 workspaces
+covering distinct timestamps, mixed timestamps, heavy ties, and all-null
+tiebreakers.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/sidebar-status-groups.ts
+```
+
+### Multi-host aggregated agents
+
+Benchmark `aggregateAgents()` across 10,000, 40,000, and 100,000 agents over 4
+hosts for cold loads and steady single-agent update ticks.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/aggregated-agents.ts
+```
+
+### Sidebar selection reconcile
+
+Benchmark `reconcileWorkspaceSelection()` and `keepAvailableKeys()` across
+1,000 to 1,000,000 workspace keys for inactive, retained, and partially removed
+selections.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/sidebar-selection-reconcile.ts
+```
+
 
 
 
