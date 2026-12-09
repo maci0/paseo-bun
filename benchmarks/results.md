@@ -7566,3 +7566,17 @@ An experimental `content-visibility: auto` rule on project groups
 improved one 100,000-project run and regressed a subsequent run against
 the same v0.3.4 baseline. It was removed. The browser still lays out
 all sibling positions in the shipping layout.
+
+## Preparing an unchanged installed plugin catalog
+
+Run `bun benchmarks/installed-plugin-catalog.ts`. This Bun microbenchmark repeats
+the empty-query, no-updates preparation 1,000 times over 100,000 synthetic
+plugins, or 100 million entries across the 1,000 runs. The baseline
+filters the catalog and constructs an ID map each time. The updated path reuses
+the plugin array and skips the map. This measures data preparation only.
+
+| Before | After | Speedup |
+| --- | --- | --- |
+| 8,579.937 ms | 0.100 ms | ~85,800× |
+
+Peak memory for both paths in one process was 95.4 MB with no swap.
