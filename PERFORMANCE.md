@@ -834,6 +834,9 @@ explicitly and include regressions alongside improvements.
 | Group Command Center workspace agents (`groupWorkspaceAgents`) · 100k (mostly 1-agent) / 1M (50% filtered) | 241.54 ms / 3,742.66 ms | 76.00 ms / 934.87 ms | 3.18× / 4.00× | [Benchmark](benchmarks/results.md#filter-before-sort-command-center-workspace-agent-grouping) | — |
 | Group sidebar agents (`groupAgents`) · 10k (+`getRemoteUrl`) / 100k recent-heavy (`cap=5`) | 15.49 ms / 72.61 ms | 3.08 ms / 15.48 ms | 5.04× / 4.69× | [Benchmark](benchmarks/results.md#single-pass-agent-grouping-and-bounded-top-5-merge) | — |
 | Build workspace structure projects (`buildWorkspaceStructureProjects`) · 50k / 100k (`lastPrompt` ties) | 78.51 ms / 153.68 ms | 52.72 ms / 100.82 ms | 1.49× / 1.52× | [Benchmark](benchmarks/results.md#hoisted-workspace-structure-project-building) | — |
+| Select top importable provider sessions (`selectTopImportableSessions`) · 100k / 1M unfiltered (`limit=20`) | 103.23 ms / 1,580.34 ms | 1.56 ms / 18.07 ms | 66.10× / 87.44× | [Benchmark](benchmarks/results.md#bounded-top-k-server-importable-session-selection) | — |
+| Merge `AgentManager` importable sessions (`mergeTopImportableProviderSessions`) · 100k / 1M unsorted (`limit=20`) | 170.14 ms / 4,203.48 ms | 0.93 ms / 28.36 ms | 183.13× / 148.24× | [Benchmark](benchmarks/results.md#bounded-top-k-agentmanager-importable-sessions-merge) | — |
+| Select recent Claude session candidates (`selectRecentClaudeSessionCandidates`) · 100k / 1M random (`limit=20`) | 100.27 ms / 3,827.70 ms | 0.64 ms / 16.66 ms | 156.66× / 229.82× | [Benchmark](benchmarks/results.md#bounded-top-k-claude-session-candidate-selection) | — |
 
 
 

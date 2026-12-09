@@ -8391,6 +8391,61 @@ across 10,000–100,000 workspaces, asserting `assert.deepEqual` equivalence.
 | 100k workspaces / 10k projects, `created` (mixed) | 150.95 ms | 139.04 ms | 1.09× |
 | 100k workspaces / 10k projects, default name sort | 191.37 ms | 149.13 ms | 1.28× |
 
+## Bounded top-K server importable session selection
+
+Run `bun benchmarks/server-import-sessions.ts`.
+It compares collecting all filtered provider sessions + O(N log N)
+`.sort(...).slice(0, limit)` in `listImportableProviderSessions` against
+`selectTopImportableSessions` using a typed-array (`Float64Array`/`Int32Array`)
+bounded min-heap with scalar fast paths across 100,000–1,000,000 sessions
+(`limit=20`), asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 100k sessions, unfiltered, `limit=20` | 103.23 ms | 1.56 ms | 66.10× |
+| 100k sessions, imported(5%) + cwd + since, `limit=20` | 45.14 ms | 13.21 ms | 3.42× |
+| 100k sessions, heavy timestamp ties, `limit=20` | 82.36 ms | 1.49 ms | 55.09× |
+| 500k sessions, unfiltered, `limit=20` | 689.22 ms | 8.83 ms | 78.05× |
+| 1M sessions, unfiltered, `limit=20` | 1,580.34 ms | 18.07 ms | 87.44× |
+| 1M sessions, imported(5%) + since, `limit=20` | 1,438.63 ms | 556.30 ms | 2.59× |
+
+## Bounded top-K `AgentManager` importable sessions merge
+
+Run `bun benchmarks/server-manager-importable-sessions.ts`.
+It compares `providerResults.flatMap(...).sort(...).slice(0, limit)` in
+`AgentManager.listImportableSessions` against
+`mergeTopImportableProviderSessions` using a typed-array bounded min-heap
+(`Float64Array`/`Int32Array`) across 100,000–1,000,000 sessions over 4–8
+providers (`limit=20`), asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 100k sessions / 4 providers (unsorted), `limit=20` | 170.14 ms | 0.93 ms | 183.13× |
+| 100k sessions / 4 providers (sorted desc), `limit=20` | 28.29 ms | 2.02 ms | 14.00× |
+| 100k sessions / 8 providers (heavy ties), `limit=20` | 77.87 ms | 0.65 ms | 119.72× |
+| 500k sessions / 8 providers (unsorted), `limit=20` | 1,146.33 ms | 22.66 ms | 50.58× |
+| 1M sessions / 4 providers (unsorted), `limit=20` | 4,203.48 ms | 28.36 ms | 148.24× |
+| 1M sessions / 8 providers (sorted desc), `limit=20` | 1,756.90 ms | 84.77 ms | 20.73× |
+
+## Bounded top-K Claude session candidate selection
+
+Run `bun benchmarks/server-claude-session-candidates.ts`.
+It compares full O(N log N) `candidates.sort(...).slice(0, limit)` in
+`collectRecentClaudeSessions` against `selectRecentClaudeSessionCandidates`
+using a typed-array (`Float64Array`/`Uint32Array`) bounded min-heap across
+100,000–1,000,000 transcript candidates (`limit=20` and `limit=50`), asserting
+`assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 100k random transcripts, `limit=20` | 100.27 ms | 0.64 ms | 156.66× |
+| 100k random transcripts, `limit=50` | 68.77 ms | 0.49 ms | 141.80× |
+| 100k heavy-ties transcripts, `limit=50` | 54.37 ms | 0.47 ms | 116.00× |
+| 100k ascending (worst-case heap), `limit=50` | 29.43 ms | 5.39 ms | 5.46× |
+| 500k random transcripts, `limit=20` | 1,782.08 ms | 12.02 ms | 148.29× |
+| 1M random transcripts, `limit=20` | 3,827.70 ms | 16.66 ms | 229.82× |
+| 1M random transcripts, `limit=50` | 3,187.51 ms | 18.65 ms | 170.94× |
+
 
 
 

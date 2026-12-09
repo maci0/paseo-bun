@@ -1220,6 +1220,33 @@ and 1,000–10,000 projects across `lastPrompt`, `created`, and default sorts.
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-structure-build.ts
 ```
 
+### Server import sessions top-K
+
+Benchmark `selectTopImportableSessions()` across 100,000–1,000,000 provider
+sessions (`limit=20`, unfiltered, filtered, and heavy timestamp ties).
+
+```sh
+bun benchmarks/server-import-sessions.ts
+```
+
+### Server AgentManager importable sessions merge
+
+Benchmark `mergeTopImportableProviderSessions()` across 100,000–1,000,000
+sessions over 4–8 providers (`limit=20`, sorted, unsorted, and heavy ties).
+
+```sh
+bun benchmarks/server-manager-importable-sessions.ts
+```
+
+### Server Claude session candidate selection
+
+Benchmark `selectRecentClaudeSessionCandidates()` across 100,000–1,000,000
+transcript candidates (`limit=20` and `limit=50`).
+
+```sh
+bun benchmarks/server-claude-session-candidates.ts
+```
+
 
 
 
