@@ -705,3 +705,5 @@ explicitly and include regressions alongside improvements.
 | Probe Cleanup workspace paths · 1,000,000 workspaces, one stale | — | 20.31 ms | — | [Benchmark](benchmarks/results.md#probing-only-cleanup-candidate-paths) | — |
 | Match Cleanup child outcomes · 1,000 candidates, 1,000,000 parent records | 9,289.09 ms | 28.60 ms | ~325× | [Benchmark](benchmarks/results.md#matching-cleanup-parent-outcomes-in-one-pass) | — |
 | Match Cleanup child outcomes · 1,000 candidates, 100,000,000 parent records | — | 6,316.58 ms | — | [Benchmark](benchmarks/results.md#matching-cleanup-parent-outcomes-in-one-pass) | — |
+| Scan Cleanup parent transcript as bytes · 1,000 candidates, 1,000,000 records | 132.50 ms | 40.92 ms | ~3.24× | [Benchmark](benchmarks/results.md#scanning-cleanup-parent-transcripts-as-bytes) | — |
+| Scan Cleanup parent transcript as bytes · 1,000 candidates, 100,000,000 records | 7,888.44 ms | 3,546.46 ms | ~2.22× | [Benchmark](benchmarks/results.md#scanning-cleanup-parent-transcripts-as-bytes) | — |

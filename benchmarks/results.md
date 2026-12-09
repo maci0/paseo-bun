@@ -7389,3 +7389,13 @@ file. Systemd unit peak memory fell from 334 to 50 MiB under a 400 MiB
 cap. The optimized 100-million-record scan took 6.32 seconds median.
 The indexed scan still reads the whole file if any outcome is absent.
 Nonstandard IDs retain the previous literal matching path.
+
+## Scanning Cleanup parent transcripts as bytes
+
+Re-run the parent-outcome harness above with v0.1.4 as the string
+baseline. Three runs per path under a 400 MiB cap gave medians of
+132.50 versus 40.92 ms at one million records and 7.89 versus 3.55 s
+at 100 million. Both versions validate the exact 500 unresolved IDs.
+These absolute times are from a fresh benchmark run. Only ASCII
+Claude-style candidate IDs take the byte path. A scan with unresolved
+outcomes still reads to EOF.
