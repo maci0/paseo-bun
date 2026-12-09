@@ -7754,4 +7754,22 @@ equivalence is asserted on 4,096-sample quantiles and top-K tie-breaking.
 | `getTopCounts` top 20 (250,000 keys) | 395.52 ms | 29.73 ms | 13.3× |
 | `snapshotAndReset` (100k count keys + 50k latency types) | 165.64 ms | 38.82 ms | 4.3× |
 
+## Linear Chat Find DOM range resolution
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/chat-find-dom-ranges.ts`.
+It compares the baseline O(M × P) double `points.find(...)` + per-node `.closest()`
+implementation in `ranges.web.ts` against the O(M + P) monotonic advancing pointer
+scan and iterative block-stack DOM traversal on dense syntax-highlighted code
+blocks (5,000–50,000 text nodes and 5,000–50,000 single-node and multi-node
+matches), asserting exact `(startContainer, startOffset, endContainer, endOffset)`
+equivalence for every range.
+
+| Scenario | Nodes | Matches | Before | After | Speedup |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `5k_nodes_5k_matches` | 5,000 | 5,000 | 743.42 ms | 17.25 ms | 43.1× |
+| `20k_nodes_20k_matches` | 20,000 | 20,000 | 7,570.42 ms | 26.37 ms | 287.0× |
+| `50k_nodes_50k_matches` | 50,000 | 50,000 | 22,178.09 ms | 58.01 ms | 382.3× |
+| `20k_nodes_10k_multinode` | 20,000 | 10,000 | 2,247.93 ms | 17.09 ms | 131.5× |
+
+
 

@@ -894,4 +894,15 @@ baseline-vs-optimized ops, 100M–1B optimized ops with RSS tracking, and
 bun benchmarks/ws-runtime-metrics.ts
 ```
 
+### Chat Find DOM range resolution
+
+Benchmark `findRenderedMatches()` on dense syntax-highlighted code blocks
+(5,000–50,000 text nodes and 5,000–50,000 single- and multi-node matches)
+with exact `(startContainer, startOffset, endContainer, endOffset)` equivalence.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/chat-find-dom-ranges.ts
+```
+
+
 

@@ -762,5 +762,10 @@ explicitly and include regressions alongside improvements.
 | Stream WebSocket runtime metrics at scale · 1,000,000,000 ops (optimized) | — | 41.84 s (23.9 M ops/s) · 0.470 ms snapshot · 82.91 MiB peak RSS | — | [Benchmark](benchmarks/results.md#bounded-websocket-runtime-metrics-for-billion-op-streaming) | — |
 | Select top-20 WebSocket metric counts · 250,000 distinct keys | 395.52 ms | 29.73 ms | 13.3× | [Benchmark](benchmarks/results.md#bounded-websocket-runtime-metrics-for-billion-op-streaming) | — |
 | Snapshot and reset WebSocket metrics · 100,000 count keys + 50,000 latency types | 165.64 ms | 38.82 ms | 4.3× | [Benchmark](benchmarks/results.md#bounded-websocket-runtime-metrics-for-billion-op-streaming) | — |
+| Resolve Chat Find DOM ranges · 5,000 text nodes, 5,000 matches | 743.42 ms | 17.25 ms | 43.1× | [Benchmark](benchmarks/results.md#linear-chat-find-dom-range-resolution) | — |
+| Resolve Chat Find DOM ranges · 20,000 text nodes, 20,000 matches | 7,570.42 ms | 26.37 ms | 287.0× | [Benchmark](benchmarks/results.md#linear-chat-find-dom-range-resolution) | — |
+| Resolve Chat Find DOM ranges · 50,000 text nodes, 50,000 matches | 22,178.09 ms | 58.01 ms | 382.3× | [Benchmark](benchmarks/results.md#linear-chat-find-dom-range-resolution) | — |
+| Resolve Chat Find multi-node DOM ranges · 20,000 text nodes, 10,000 matches | 2,247.93 ms | 17.09 ms | 131.5× | [Benchmark](benchmarks/results.md#linear-chat-find-dom-range-resolution) | — |
+
 
 
