@@ -8693,7 +8693,97 @@ candidates, asserting `assert.deepEqual` equivalence.
 | 100k candidates · repeated mixed (8 queries × 2) | 7,695.37 ms | 1,187.07 ms | 6.48× |
 | 100k candidates · `projectModelPicker` typing (10 queries × 2) | 10,592.01 ms | 1,023.24 ms | 10.35× |
 
+## Memoized server usage-sources report sorting
 
+Run `bun benchmarks/server-usage-sources-sort.ts`.
+It compares uncached `localeCompare` and repeated `canonicalJson` serialization
+in `compareTargetReports` against a module-level `Intl.Collator`, `WeakMap`
+memoization of `canonicalJson(report)`, and allocation-free sorted-key checks
+across 10,000–100,000 target reports, asserting `assert.deepEqual` equivalence.
 
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 10k tied-rank/timestamp reports (cold `WeakMap`) | 583.67 ms | 110.24 ms | 5.29× |
+| 10k tied-rank/timestamp reports (warm `WeakMap`) | 631.99 ms | 8.99 ms | 70.27× |
+| 25k mixed-rank, 8 timestamp buckets (cold `WeakMap`) | 2,876.93 ms | 347.83 ms | 8.27× |
+| 50k mixed-rank, 64 timestamp buckets (cold `WeakMap`) | 4,716.24 ms | 719.58 ms | 6.55× |
+| 100k mixed-rank, 512 timestamp buckets (cold `WeakMap`) | 7,516.37 ms | 1,479.15 ms | 5.08× |
 
+## Server `SortablePager` collation and batch scanning
 
+Run `bun benchmarks/server-sortable-pager-collation.ts`.
+It compares uncached `localeCompare` and generator-driven `scanSingleKey` in
+`SortablePager` against a cached `Intl.Collator` with locale-guarded ASCII fast
+paths, direct synchronous batch scanning, and single-projection `rank()` across
+100,000–1,000,000 rows, asserting `assert.deepEqual` on every page and cursor.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 1M tied-timestamp rows, `take(limit=50)` | 83.02 ms | 83.75 ms | 0.99× |
+| 1M tied-timestamp rows, `ordered(limit=50, cursor)` | 133.01 ms | 143.75 ms | 0.93× |
+| 1M string-sorted rows (`title asc`), `take(limit=50)` | 97.17 ms | 70.37 ms | 1.38× |
+| 1M string-sorted rows (`title asc`), `ordered(limit=50, cursor)` | 127.80 ms | 111.64 ms | 1.14× |
+| 100k tied-timestamp rows, `sorted()` | 279.09 ms | 208.65 ms | 1.34× |
+| 1M tied-timestamp rows (UUID IDs), `take(limit=50)` | 74.34 ms | 55.42 ms | 1.34× |
+| 1M tied-timestamp rows (UUID IDs), `ordered(limit=50, cursor)` | 133.42 ms | 85.62 ms | 1.56× |
+
+## Kahn min-heap server task execution ordering
+
+Run `bun benchmarks/server-task-execution-order.ts`.
+It compares the O(N² log N) scan-filter-sort loop in `computeExecutionOrder`
+and uncached `localeCompare` in `task-graph.ts` against Kahn's algorithm with
+`Int32Array` blocker counts, reverse adjacency lists, a binary min-heap with
+stable index tie-breaking, and cached `Intl.Collator` across 1,000–20,000 tasks,
+asserting `assert.deepEqual` on `{ timelineIds, orderMap, blocked }`.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 1k wide fanout (priority + created ties) | 446.05 ms | 2.80 ms | 159.49× |
+| 2k nested epic scopes + deps | 788.71 ms | 7.07 ms | 111.51× |
+| 5k layered DAG (200 layers × 25) | 1,744.77 ms | 12.96 ms | 134.61× |
+| 10k chain with trailing cycle | 8,113.70 ms | 13.88 ms | 584.36× |
+| 20k chain with trailing cycle | 34,852.81 ms | 42.64 ms | 817.43× |
+
+## Server file-explorer service sorting and `lstat` listing
+
+Run `bun benchmarks/server-file-explorer-service.ts`.
+It compares uncached `resolveDirectoryOrder`, per-comparison mode branching, and
+per-entry `fs.realpath` in `file-explorer/service.ts` against cached locale
+orders, specialized comparators with an ASCII fast path, pre-allocated merge
+buffers, and `fs.lstat` for non-symlink entries across 5,000 real files and
+10,000–100,000 synthetic entries, asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `resolveDirectoryOrder` (2,000 calls across 5 locales) | 22.17 ms | 0.33 ms | 67.16× |
+| 10k ASCII full sort (`by=name`, default locale) | 12.68 ms | 13.07 ms | 0.97× |
+| 10k ASCII full sort (default `modified` desc + tied mtime) | 11.89 ms | 11.60 ms | 1.03× |
+| 10k ASCII full sort (`by=size` + tied sizes/mtime) | 10.09 ms | 10.11 ms | 1.00× |
+| 50k ASCII full sort (`by=name`, default locale) | 113.10 ms | 102.11 ms | 1.11× |
+| 50k ASCII full sort (default `modified` desc + tied mtime) | 111.27 ms | 101.29 ms | 1.10× |
+| 50k mixed/Unicode full sort (`by=name`, default locale) | 129.41 ms | 133.68 ms | 0.97× |
+| 50k mixed/Unicode full sort (`by=name`, `locale=de-DE`) | 144.43 ms | 135.36 ms | 1.07× |
+| 100k ASCII `DirectoryPage` (`by=name`, 2× `limit=100`) | 13.40 ms | 11.73 ms | 1.14× |
+| 100k ASCII `DirectoryPage` (`modified` desc, 2× `limit=100`) | 22.80 ms | 21.96 ms | 1.04× |
+| `listDirectoryEntries` (5,000 real files, `by=name`) | 96.40 ms | 77.92 ms | 1.24× |
+
+## Three-tier server diff `HighlightSources` lookup
+
+Run `bun benchmarks/server-diff-highlight-sources.ts`.
+It compares uncached `localeCompare` binary search in `HighlightSources.findIndex`
+and per-page `.slice()` in `load()` against a 3-tier lookup (O(1) sequential
+cursor, cached collator + ASCII binary search, and lazy `Map` after 16 random
+lookups) plus index-bounded page loading across 100,000–1,000,000 files,
+asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 100k files / 10k sequential lookups | 20.99 ms | 3.19 ms | 6.57× |
+| 100k files / 100k sequential lookups | 250.21 ms | 65.51 ms | 3.82× |
+| 1M files / 10k sequential lookups | 27.74 ms | 9.34 ms | 2.97× |
+| 1M files / 100k sequential lookups | 275.78 ms | 70.33 ms | 3.92× |
+| 100k files / 10k random lookups (steady-state) | 58.41 ms | 3.92 ms | 14.89× |
+| 100k files / 100k random lookups (steady-state) | 603.93 ms | 48.50 ms | 12.45× |
+| 1M files / 10k random lookups (steady-state) | 111.51 ms | 6.39 ms | 17.45× |
+| 1M files / 100k random lookups (steady-state) | 1,108.35 ms | 73.53 ms | 15.07× |
+| 100k files / 100k random lookups (cold incl. Map build) | 614.86 ms | 118.55 ms | 5.19× |

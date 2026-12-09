@@ -850,8 +850,9 @@ explicitly and include regressions alongside improvements.
 | Rank Command Center contributions (`buildContributionSections`) · 50k 3-token / 100k 3-token | 359.45 ms / 653.79 ms | 76.71 ms / 216.62 ms | 4.69× / 3.02× | [Benchmark](benchmarks/results.md#pre-tokenized-command-center-contribution-search) | — |
 | Reconcile optimistic mutations (`EntityMutationQueue`) · 1M pending checks (1k×3 / 10k×2) | 726.85 ms / 2,080.14 ms | 166.12 ms / 345.65 ms | 4.38× / 6.02× | [Benchmark](benchmarks/results.md#zero-allocation-entity-mutation-queue-publish-and-reconcile) | — |
 | Search model browser panes (`rankSearchMatches` / `projectModelPicker`) · 10k / 100k incremental typing | 2,753.79 ms / 10,592.01 ms | 88.52 ms / 1,023.24 ms | 31.11× / 10.35× | [Benchmark](benchmarks/results.md#weakmap-cached-model-browser-panes-search) | — |
-
-
-
-
-
+| Sort usage-source target reports (`compareTargetReports`) · 10k tied cold / warm `WeakMap` | 583.67 ms / 631.99 ms | 110.24 ms / 8.99 ms | 5.29× / 70.27× | [Benchmark](benchmarks/results.md#memoized-server-usage-sources-report-sorting) | — |
+| Sort usage-source target reports (`compareTargetReports`) · 25k / 100k mixed-rank cold `WeakMap` | 2,876.93 ms / 7,516.37 ms | 347.83 ms / 1,479.15 ms | 8.27× / 5.08× | [Benchmark](benchmarks/results.md#memoized-server-usage-sources-report-sorting) | — |
+| Page `SortablePager` rows · 1M UUID tied `ordered` / 1M string `take` (`limit=50`) | 133.42 ms / 97.17 ms | 85.62 ms / 70.37 ms | 1.56× / 1.38× | [Benchmark](benchmarks/results.md#server-sortablepager-collation-and-batch-scanning) | — |
+| Compute task execution order (`computeExecutionOrder`) · 5k DAG / 20k chain with cycle | 1,744.77 ms / 34,852.81 ms | 12.96 ms / 42.64 ms | 134.61× / 817.43× | [Benchmark](benchmarks/results.md#kahn-min-heap-server-task-execution-ordering) | — |
+| Resolve & list file-explorer directory (`resolveDirectoryOrder` 2k / `listDirectoryEntries` 5k real files) | 22.17 ms / 96.40 ms | 0.33 ms / 77.92 ms | 67.16× / 1.24× | [Benchmark](benchmarks/results.md#server-file-explorer-service-sorting-and-lstat-listing) | — |
+| Look up diff `HighlightSources` (`findIndex`) · 1M files, 10k sequential / 100k random steady-state | 27.74 ms / 1,108.35 ms | 9.34 ms / 73.53 ms | 2.97× / 15.07× | [Benchmark](benchmarks/results.md#three-tier-server-diff-highlightsources-lookup) | — |

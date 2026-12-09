@@ -1366,7 +1366,48 @@ queries.
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/model-browser-panes-search.ts
 ```
 
+### Server usage-sources report sorting
 
+Benchmark `compareTargetReports()` across 10,000–100,000 usage reports with tied
+ranks/timestamps (cold and warm `WeakMap` passes).
 
+```sh
+bun benchmarks/server-usage-sources-sort.ts
+```
 
+### Server SortablePager collation
 
+Benchmark `SortablePager` (`take`, `ordered`, and `sorted`) across
+100,000–1,000,000 tied-timestamp, UUID, and string-sorted rows.
+
+```sh
+bun benchmarks/server-sortable-pager-collation.ts
+```
+
+### Server task execution order
+
+Benchmark `computeExecutionOrder()` across 1,000–20,000 tasks (wide fanouts,
+nested epic scopes, layered DAGs, and chains with trailing cycles).
+
+```sh
+bun benchmarks/server-task-execution-order.ts
+```
+
+### Server file-explorer service
+
+Benchmark `resolveDirectoryOrder()`, `sortDirectoryEntries()`, `DirectoryPage`,
+and `listDirectoryEntries()` across 5,000 real files and 10,000–100,000
+synthetic entries.
+
+```sh
+bun benchmarks/server-file-explorer-service.ts
+```
+
+### Server diff HighlightSources lookup
+
+Benchmark `HighlightSources.findIndex()` across 100,000–1,000,000 comparison
+files for sequential streaming, steady-state random, and cold random lookups.
+
+```sh
+bun benchmarks/server-diff-highlight-sources.ts
+```
