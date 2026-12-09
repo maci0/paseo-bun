@@ -711,3 +711,4 @@ explicitly and include regressions alongside improvements.
 | Expand one Alias plugin prompt · 1,000 expansions, one-million-character template | 85.13 ms | 14.54 ms | ~5.85× | [Benchmark](benchmarks/results.md#expanding-large-plain-alias-prompts) | — |
 | Build Alias command previews · 25 previews, one-million-character templates | 50.91 ms | 0.0262 ms | ~1,940× | [Benchmark](benchmarks/results.md#building-bounded-alias-previews) | — |
 | Build Alias command previews · 25 previews, 100-million-character templates | — | 0.0138 ms | — | [Benchmark](benchmarks/results.md#building-bounded-alias-previews) | — |
+| Alias editor keystrokes · 20 edits with 100,000 aliases · modeled list work | 768.77 ms | 0.0076 ms | ~101,000× | [Benchmark](benchmarks/results.md#isolating-alias-editor-keystrokes) | — |

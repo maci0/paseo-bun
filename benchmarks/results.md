@@ -7428,3 +7428,12 @@ At 100 million characters the new path took 0.0138 ms median on the
 same fixture shape, under a 350 MiB cap. Both sizes reuse one template
 of repeated words. Long whitespace runs still need to be traversed
 before finding the next visible character.
+
+## Isolating Alias editor keystrokes
+
+Run `bun tests/benchmarks/edit-list.ts 100000` in the Alias checkout.
+Add `--before` for the old list-level rerender workload. Across five
+batches of 20 edits, the model took 768.77 ms median with key sorting
+and row preview normalization and 0.0076 ms with editor-only validation.
+This is a JavaScript workload model. React reconciliation, input dispatch,
+layout, paint, and saving settings are outside the timed region.
