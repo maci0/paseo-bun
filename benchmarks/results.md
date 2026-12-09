@@ -7254,3 +7254,21 @@ lookup over ten alternating samples per path. Peak unit memory was
 covers local selection. A store test separately verifies no more than
 eight requests in flight per resync and continued recovery after a
 request fails.
+
+## Building the Nested Workspaces plugin tree
+
+In the Nested Workspaces checkout, run:
+
+```sh
+git show aeb0adc96fe870634e31e407ee59b6d659fc8ebe:client/tree.ts > /tmp/paseo-nested-tree-baseline.ts
+bun tests/benchmarks/nest.ts 10000 /tmp/paseo-nested-tree-baseline.ts
+bun tests/benchmarks/nest.ts 10000
+bun tests/benchmarks/nest.ts 1000000
+```
+
+The 10,000-entry fixture took 3,019.45 ms before and 3.67 ms after
+(median of five). The new code processed one million entries in
+866.33 ms median across three samples and peaked at 569 MiB under
+systemd memory accounting with a 1,700 MiB cap and swap disabled.
+The harness asserts parent and depth for every child. DOM traversal,
+rendering, and project RPCs are outside the timed region.

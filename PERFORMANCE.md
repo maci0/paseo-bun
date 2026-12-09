@@ -687,3 +687,5 @@ explicitly and include regressions alongside improvements.
 | Prune one parent’s provider timelines · 1,000,000 child timeline entries | 214.74 ms | 0.0098 ms | ~21,800× | [Benchmark](benchmarks/results.md#pruning-provider-timelines-by-parent) | — |
 | Clear one dismissed provider child · 1,000,000 dismissals | 15.19 ms | 0.279 ms | ~54× | [Benchmark](benchmarks/results.md#clearing-dismissed-provider-children) | — |
 | Find tracked subagent parents on reconnect · 1,000,000 tracked parents | 7.05 ms | 0.0030 ms | ~2,330× | [Benchmark](benchmarks/results.md#finding-tracked-subagent-parents-on-reconnect) | — |
+| Build Nested Workspaces tree · 10,000 directory entries | 3,019.45 ms | 3.67 ms | ~823× | [Benchmark](benchmarks/results.md#building-the-nested-workspaces-plugin-tree) | — |
+| Build Nested Workspaces tree · 1,000,000 directory entries | — | 866.33 ms | — | [Benchmark](benchmarks/results.md#building-the-nested-workspaces-plugin-tree) | — |
