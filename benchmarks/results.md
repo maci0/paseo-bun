@@ -7408,3 +7408,13 @@ scan. Across three timed samples, median elapsed time fell from
 3,491.30 ms to 0.0775 ms with the same 1,000 candidates and 500 verified
 results. Warm listing calls stat the file and check the candidate IDs.
 Changed files, changed candidate lists, and purge calls still scan.
+
+## Expanding large plain alias prompts
+
+Run `bun tests/benchmarks/expand.ts 1000000 [baseline-module]` in the
+Alias checkout. The baseline is `shared/alias.ts` at v0.1.2. Each
+sample checks 1,000 expansions of the same plain one-million-character
+template. Median of five samples fell from 85.13 to 14.54 ms under a
+200 MiB cap. Plain text skips command parsing, and each settings
+snapshot retains the placeholder check for its last large template.
+The benchmark excludes sending text to the agent and list rendering.
