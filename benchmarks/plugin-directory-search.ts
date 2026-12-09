@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import type { PluginListingIndex } from "../paseo/packages/protocol/src/plugin-registry";
 import {
   ALL_CATEGORIES,
+  createDirectorySearchPreparation,
   filterDirectory,
   listingAuthor,
   listingText,
@@ -67,6 +68,11 @@ if (process.argv[2] === "cold") {
 }
 
 updated("");
+const prepare = createDirectorySearchPreparation(directory, filter.sort, "en");
+assert(prepare);
+while (!prepare()) {
+  // Time only the resulting warm searches.
+}
 for (const query of ["workflow", "workflow 0"]) {
   assert.deepEqual(updated(query), baseline(query));
 }

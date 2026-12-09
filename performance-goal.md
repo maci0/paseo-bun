@@ -155,3 +155,20 @@ commit if they can be tested independently.
    `systemctl --user show paseo -p MainPID -p NRestarts`. The new package
    should be selected for future launches and the current process should
    keep its PID and restart count.
+
+### Manual binary uploads
+
+When releasing without waiting for CI, build from the exact tagged source on
+each available native target. Start with `bun run build:desktop:bun` from
+the clean submodule and use the platform build and smoke-test commands in
+[`bun.yml`](.github/workflows/bun.yml). Use a Bun compiler with the native AOT
+command. On Linux, also build and smoke-test the AppImage. Cap CPU and
+memory, and run any daemon smoke test with temporary state.
+
+Upload the verified archives, AppImage where applicable, and their SHA-256
+sidecars to the draft using `gh release upload -R maci0/paseo-bun`. Check the
+release's uploaded digests against the local checksums before publishing.
+If publishing only the targets available locally, list the supported
+platforms in the release notes and verify each uploaded pair. The
+full-matrix verifier expects every platform. Update the verified local
+Linux install through the normal updater without restarting the daemon.

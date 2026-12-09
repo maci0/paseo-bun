@@ -734,3 +734,5 @@ explicitly and include regressions alongside improvements.
 | Resolve featured plugins from an unchanged directory · 1,000 lookups over 100,000 synthetic listings, warm | 8,465.663 ms | 0.317 ms | ~26,700× | [Benchmark](benchmarks/results.md#reusing-the-featured-plugin-directory-index) | — |
 | Match and rank plugin search results · 1,000 broad queries over 100,000 synthetic listings, warm | 20,253.181 ms | 1,315.867 ms | 15.39× | [Benchmark](benchmarks/results.md#reusing-ranked-plugin-search-text) | — |
 | First plugin search after Browse · selective query over 100,000 synthetic listings | 19.835 ms | 54.795 ms | 0.36× | [Benchmark](benchmarks/results.md#reusing-ranked-plugin-search-text) | — |
+| First selective plugin search while cache is pending · 100,000 synthetic listings | 12.102 ms | 12.427 ms | ~0.97× | [Benchmark](benchmarks/results.md#scheduling-plugin-search-preparation-outside-input) | — |
+| Repeat plugin searches after scheduled preparation · 1,000 queries over 100,000 synthetic listings | 19,809.671 ms | 1,369.179 ms | 14.47× | [Benchmark](benchmarks/results.md#scheduling-plugin-search-preparation-outside-input) | — |

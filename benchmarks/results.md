@@ -7629,3 +7629,13 @@ the ranked strings. Its first searches took 27.605–35.739 ms in a second
 run, but the 1,000 warm searches took 5,468.120 ms instead of 1,315.867 ms
 with rank-order normalization. The distribution retains rank-order
 normalization.
+
+### Scheduling plugin search preparation outside input
+
+Preparation now runs in short slices while Browse is mounted. Before it
+finishes, a query filters the original catalog and ranks the matches.
+With 100,000 synthetic listings, the initial selective query took
+12.102 ms on the baseline and 12.427 ms before the new cache was ready.
+After preparation, 1,000 broad searches fell from 19,809.671 ms to
+1,369.179 ms (14.47×). The benchmark verifies result order and excludes
+browser rendering and the scheduled preparation time.
