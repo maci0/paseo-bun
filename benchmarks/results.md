@@ -7331,3 +7331,13 @@ and 4.06 ms after on the million-line file. The 100-million-line
 file took 4.05 ms and peaked at 25 MiB with swap disabled.
 This measures an early line window. Late windows still scan the
 prefix, and an unlimited line range still retains the returned text.
+
+## Scanning a Grok file prefix as bytes
+
+Run the Grok file-window benchmark with `999990` as its third argument
+and pass an empty string as the second argument for the current build.
+Use commit `c8a9045` as the baseline. Five fresh processes per path
+measured 26.12 ms median with a decoded prefix, 22.39 ms with byte
+scanning at the default stream size, and 18.90 ms at 256 KiB per chunk.
+The final path decodes the output once and still scans line separators
+before the requested line. Peak memory was 31 MiB under a 300 MiB cap.
