@@ -904,5 +904,24 @@ with exact `(startContainer, startOffset, endContainer, endOffset)` equivalence.
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/chat-find-dom-ranges.ts
 ```
 
+### Session store overlay projection and server-info equality
+
+Benchmark `projectAgentMapWithOverlays()` across 100,000–500,000 agents with
+active overlays and `isSessionServerInfoUnchanged()` across 100,000 checks.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/session-store-overlay-and-server-info.ts
+```
+
+### Diff document workspace cache and review geometry keys
+
+Benchmark `reviewGeometryKey()` and `workspaceCache.buildModel()` cache hits
+across 10,000–100,000 frames with 1,000–10,000 PR review comments.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/diff-document-cache-keys.ts
+```
+
+
 
 

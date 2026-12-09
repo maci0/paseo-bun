@@ -766,6 +766,13 @@ explicitly and include regressions alongside improvements.
 | Resolve Chat Find DOM ranges · 20,000 text nodes, 20,000 matches | 7,570.42 ms | 26.37 ms | 287.0× | [Benchmark](benchmarks/results.md#linear-chat-find-dom-range-resolution) | — |
 | Resolve Chat Find DOM ranges · 50,000 text nodes, 50,000 matches | 22,178.09 ms | 58.01 ms | 382.3× | [Benchmark](benchmarks/results.md#linear-chat-find-dom-range-resolution) | — |
 | Resolve Chat Find multi-node DOM ranges · 20,000 text nodes, 10,000 matches | 2,247.93 ms | 17.09 ms | 131.5× | [Benchmark](benchmarks/results.md#linear-chat-find-dom-range-resolution) | — |
+| Project agent map with overlays (`changedAgentId`) · 500,000 agents, 10 updates | 12,557.5 ms | 1,788.1 ms | 7.02× | [Benchmark](benchmarks/results.md#session-store-overlay-projection-and-server-info-equality) | — |
+| Project agent map with overlays (no-op, no `changedAgentId`) · 100,000 agents, 30 calls | 1,302.6 ms | 8.492 ms | 153.39× | [Benchmark](benchmarks/results.md#session-store-overlay-projection-and-server-info-equality) | — |
+| Check unchanged session server info (equal cloned) · 100,000 checks | 2,805.8 ms | 890.5 ms | 3.15× | [Benchmark](benchmarks/results.md#session-store-overlay-projection-and-server-info-equality) | — |
+| Compute diff `reviewGeometryKey` · 10,000 frames, 10,000 comments (5 mutations + editor) | 140,213.95 ms (projected) | 61.31 ms | 2,287.1× | [Benchmark](benchmarks/results.md#cached-diff-document-workspace-cache-and-review-geometry-keys) | — |
+| Hit diff `workspaceCache.buildModel` with 1,000 review comments · 100,000 frames | 112,993.46 ms (projected) | 92.82 ms | 1,217.3× | [Benchmark](benchmarks/results.md#cached-diff-document-workspace-cache-and-review-geometry-keys) | — |
+| Hit diff `workspaceCache.buildModel` without review comments · 100,000 frames | 2,082.59 ms | 53.72 ms | 38.8× | [Benchmark](benchmarks/results.md#cached-diff-document-workspace-cache-and-review-geometry-keys) | — |
+
 
 
 

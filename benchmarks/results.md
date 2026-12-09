@@ -7771,5 +7771,39 @@ equivalence for every range.
 | `50k_nodes_50k_matches` | 50,000 | 50,000 | 22,178.09 ms | 58.01 ms | 382.3× |
 | `20k_nodes_10k_multinode` | 20,000 | 10,000 | 2,247.93 ms | 17.09 ms | 131.5× |
 
+## Session store overlay projection and server-info equality
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/session-store-overlay-and-server-info.ts`.
+It compares full double-Map copies and `JSON.stringify` equality against the
+`changedAgentId` fast path, `WeakMap`-cached server base views, copy-on-write
+overlay application, and zero-allocation structural equality for
+`areServerCapabilitiesEqual` / `areServerInfoFeaturesEqual`, asserting exact
+output equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| Overlay projection w/ `changedAgentId` (100,000 agents × 40 updates) | 5,194.6 ms | 1,492.2 ms | 3.48× |
+| Overlay projection w/ `changedAgentId` (500,000 agents × 10 updates) | 12,557.5 ms | 1,788.1 ms | 7.02× |
+| Overlay projection no-op w/o `changedAgentId` (100,000 agents × 30 calls) | 1,302.6 ms | 8.492 ms | 153.39× |
+| Overlay projection w/o `changedAgentId` (100,000 agents × 30 updates) | 3,101.7 ms | 1,877.1 ms | 1.65× |
+| `isSessionServerInfoUnchanged` equal cloned (100,000 checks) | 2,805.8 ms | 890.5 ms | 3.15× |
+
+## Cached diff document workspace cache and review geometry keys
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/diff-document-cache-keys.ts`.
+It compares per-frame `JSON.stringify` + comment sorting against two-level
+`WeakMap`-cached `reviewGeometryKey`, `WeakMap`-cached `paletteKey` /
+`typographyKey`, and direct structured field comparison in `buildModel`,
+asserting exact key and model equivalence across 10,000–100,000 frames and
+1,000–10,000 PR review comments.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `reviewGeometryKey` (10k frames, 1k comments, 10 mutations) | 13,614.97 ms (projected) | 12.65 ms | 1,076.4× |
+| `reviewGeometryKey` (10k frames, 10k comments, 5 mutations + editor) | 140,213.95 ms (projected) | 61.31 ms | 2,287.1× |
+| `workspaceCache.buildModel` hit path (100k frames, 1k comments) | 112,993.46 ms (projected) | 92.82 ms | 1,217.3× |
+| `workspaceCache.buildModel` hit path (100k frames, no reviewActions) | 2,082.59 ms | 53.72 ms | 38.8× |
+
+
 
 
