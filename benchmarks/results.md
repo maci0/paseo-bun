@@ -7508,3 +7508,12 @@ With layout already calculated, the Chromium marking callback took
 cold-layout comparison showed no speedup. A larger combined DOM hit
 the browser's memory cap, so dialog fixture size is capped at 100,000
 trailing descendants.
+
+## Reusing nested project placements on folds
+
+Run `bun tests/benchmarks/sidebar-fold.ts 100000` in Nested Workspaces.
+Five alternating samples per path measured 69.31 ms rebuilding the
+tree and computing hidden rows versus 7.84 ms using cached placements.
+The fixture verifies every hidden descendant. Workspace-only mutations
+reuse the tree. Project row changes and directory refreshes still rebuild
+it. The timings exclude DOM observation, style updates, and rendering.

@@ -722,3 +722,4 @@ explicitly and include regressions alongside improvements.
 | Mark one Win2K button after insertion · 250,000 existing buttons | — | 5.80 ms | — | [Benchmark](benchmarks/results.md#marking-only-changed-win2k-chrome) | — |
 | Initially mark Win2K chrome · 100,000 buttons in Chromium | 1,038.20 ms | 410.00 ms | ~2.53× | [Benchmark](benchmarks/results.md#batching-win2k-button-style-reads) | — |
 | Find Win2K dialog panel · 100,001 descendants, layout already calculated | 2.60 ms | 1.70 ms | ~1.5× | [Benchmark](benchmarks/results.md#walking-win2k-dialogs-lazily) | — |
+| Update Nested Workspaces folding · 100,000 project entries, JavaScript fixture | 69.31 ms | 7.84 ms | ~8.8× | [Benchmark](benchmarks/results.md#reusing-nested-project-placements-on-folds) | — |
