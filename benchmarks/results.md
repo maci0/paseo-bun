@@ -7612,3 +7612,20 @@ initial rank and search text preparation.
 The benchmark process peaked at 206.6 MB with no swap. Reusing rank order
 alone took 48,584.252 ms in an earlier run because it rebuilt normalized
 text while traversing the sorted list.
+
+Run `bun benchmarks/plugin-directory-search.ts cold` to measure the first
+search after Browse has ranked the catalog. For each query, the harness
+creates a fresh catalog reference and reports the median of 11 comparisons.
+The current cache pays to normalize all listings on the first search.
+
+| First query | Before caching | Current cache |
+| --- | --- | --- |
+| `workflow` | 25.672 ms | 48.287 ms |
+| `workflow 0` | 22.804 ms | 56.569 ms |
+| `plugin-99999` | 19.835 ms | 54.795 ms |
+
+An experiment normalized text in the original catalog order before gathering
+the ranked strings. Its first searches took 27.605–35.739 ms in a second
+run, but the 1,000 warm searches took 5,468.120 ms instead of 1,315.867 ms
+with rank-order normalization. The distribution retains rank-order
+normalization.
