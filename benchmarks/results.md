@@ -7319,3 +7319,15 @@ spaced one second apart. The harness validates the first and last of the
 and peak unit memory fell from 36 to 25 MiB under a 500 MiB cap with swap
 disabled. The new path batches 16 file reads and retains at most 100
 matches for a 100-result query. It still reads all candidate summaries.
+
+## Reading a Grok file window
+
+Run `bun tests/benchmarks/read-file.ts <jsonl-file> [baseline-module]`
+in the Grok plugin checkout with the transcript fixtures above.
+Use the `server/files.ts` module from Grok commit `1dcc73f` for the
+baseline. Each run verifies the four returned records. Five fresh
+processes per path under a 600 MiB cap measured a 48.79 ms baseline
+and 4.06 ms after on the million-line file. The 100-million-line
+file took 4.05 ms and peaked at 25 MiB with swap disabled.
+This measures an early line window. Late windows still scan the
+prefix, and an unlimited line range still retains the returned text.
