@@ -7526,3 +7526,13 @@ production subtree boundaries. One fold with two descendants took
 8.61 ms scanning all entries and 0.0025 ms visiting just the affected
 range, median of five runs per path. Boundary construction, browser DOM
 updates and painting are outside the measurements.
+
+## Ignoring unchanged sidebar folds
+
+Run `bun tests/benchmarks/sidebar-stable-fold.ts 100000000` in Nested
+Workspaces. Five samples per path measured 94.74 ms scanning
+99,999,999 modeled descendants versus 0.0332 ms checking one changed
+group and finding no expanded-state transition. The fixture uses a
+typed array for visibility and the real transition detector. This is
+not a browser DOM workload. Actual fold transitions still visit
+affected descendants.
