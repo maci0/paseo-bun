@@ -7716,3 +7716,42 @@ and 3-level cached session image scanning at 10,000 and 100,000 drafts plus
 | Prune finalized no-op (cold / warm) | 100,000 drafts | 36.355 ms | 29.455 ms / 0.0003 ms | 1.2× / 112,555.7× |
 | Attachment GC stream scan (single-agent update / warm) | 100,100 items | 1.738 ms | 0.120 ms / 0.0669 ms | 14.5× / 26.0× |
 
+## Linear terminal local link parsing
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/terminal-local-link-parsing.ts`.
+It compares the baseline `detectTerminalLocalLinks()` (per-suffix `substring(0, index)`
+prefix scans + O(N²) `insertNonConflicting` + unconditional regex passes) against
+fast cue guards, single-pass forward delimiter scanning, and O(N + M) monotonic
+interval merging across 28 edge cases, long compiler/mixed lines (1,000–10,000
+matches), and 100,000–1,000,000 plain lines, asserting exact `assert.deepEqual`
+output equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| Compiler line (1,000 matches, 14,790 chars) | 593.91 ms | 14.02 ms | 42.4× |
+| Compiler line (5,000 matches, 78,430 chars) | 12,870.22 ms | 29.12 ms | 442.0× |
+| Mixed paths line (1,000 matches, 14,523 chars) | 245.80 ms | 13.61 ms | 18.1× |
+| Mixed paths line (10,000 matches, 155,252 chars) | 12,922.58 ms | 59.16 ms | 218.4× |
+| Plain lines (100,000 lines) | 5,941.55 ms | 32.58 ms | 182.4× |
+| Plain lines (1,000,000 lines) | 59,732.38 ms | 116.38 ms | 513.3× |
+
+## Bounded WebSocket runtime metrics for billion-op streaming
+
+Run `bun benchmarks/ws-runtime-metrics.ts`. It compares unbounded sample arrays
+and O(N log N) full-map top-K sorts against Li's Algorithm L `BoundedSampleReservoir`
+(4,096-sample `Float64Array` cap with exact quantiles below the cap and exact
+running `count`/`min`/`max`/`total`), `TopKMinHeap` O(N log K) selection with
+exact insertion-order tie-breaking, and integer binary-frame counting. Exact
+equivalence is asserted on 4,096-sample quantiles and top-K tie-breaking.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 1,000,000 ops (total / snapshot) | 1,889.1 ms / 1,667.5 ms | 199.8 ms / 1.859 ms | 9.5× / 896.8× |
+| 5,000,000 ops (total / snapshot) | 10,758.8 ms / 9,895.9 ms | 756.2 ms / 1.618 ms | 14.2× / 6,114.9× |
+| 100,000,000 ops (optimized only) | — | 4.52 s (22.1 M ops/s) · 0.829 ms snapshot · 81.43 MiB peak RSS | — |
+| 1,000,000,000 ops (optimized only) | — | 41.84 s (23.9 M ops/s) · 0.470 ms snapshot · 82.91 MiB peak RSS | — |
+| `getTopCounts` top 20 (100,000 keys) | 143.83 ms | 12.24 ms | 11.7× |
+| `getTopCounts` top 20 (250,000 keys) | 395.52 ms | 29.73 ms | 13.3× |
+| `snapshotAndReset` (100k count keys + 50k latency types) | 165.64 ms | 38.82 ms | 4.3× |
+
+

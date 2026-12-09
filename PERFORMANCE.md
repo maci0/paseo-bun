@@ -755,4 +755,12 @@ explicitly and include regressions alongside improvements.
 | Collect referenced draft attachment IDs · 100,000 drafts (after edit / warm) | 147.500 ms | 20.598 ms / 0.3747 ms | 7.2× / 393.7× | [Benchmark](benchmarks/results.md#cached-draft-store-persistence-and-attachment-gc) | — |
 | Prune finalized drafts no-op · 100,000 drafts (cold / warm) | 36.355 ms | 29.455 ms / 0.0003 ms | 1.2× / 112,555.7× | [Benchmark](benchmarks/results.md#cached-draft-store-persistence-and-attachment-gc) | — |
 | Scan session stream user images for attachment GC · 100,100 items (single-agent update / warm) | 1.738 ms | 0.120 ms / 0.0669 ms | 14.5× / 26.0× | [Benchmark](benchmarks/results.md#cached-draft-store-persistence-and-attachment-gc) | — |
+| Parse terminal local links on a compiler line · 5,000 matches (78,430 chars) | 12,870.22 ms | 29.12 ms | 442.0× | [Benchmark](benchmarks/results.md#linear-terminal-local-link-parsing) | — |
+| Parse terminal local links on a mixed Unix/Windows line · 10,000 matches (155,252 chars) | 12,922.58 ms | 59.16 ms | 218.4× | [Benchmark](benchmarks/results.md#linear-terminal-local-link-parsing) | — |
+| Scan plain terminal lines with no links · 1,000,000 lines | 59,732.38 ms | 116.38 ms | 513.3× | [Benchmark](benchmarks/results.md#linear-terminal-local-link-parsing) | — |
+| Record and snapshot WebSocket runtime metrics · 5,000,000 ops (total / snapshot) | 10,758.8 ms / 9,895.9 ms | 756.2 ms / 1.618 ms | 14.2× / 6,114.9× | [Benchmark](benchmarks/results.md#bounded-websocket-runtime-metrics-for-billion-op-streaming) | — |
+| Stream WebSocket runtime metrics at scale · 1,000,000,000 ops (optimized) | — | 41.84 s (23.9 M ops/s) · 0.470 ms snapshot · 82.91 MiB peak RSS | — | [Benchmark](benchmarks/results.md#bounded-websocket-runtime-metrics-for-billion-op-streaming) | — |
+| Select top-20 WebSocket metric counts · 250,000 distinct keys | 395.52 ms | 29.73 ms | 13.3× | [Benchmark](benchmarks/results.md#bounded-websocket-runtime-metrics-for-billion-op-streaming) | — |
+| Snapshot and reset WebSocket metrics · 100,000 count keys + 50,000 latency types | 165.64 ms | 38.82 ms | 4.3× | [Benchmark](benchmarks/results.md#bounded-websocket-runtime-metrics-for-billion-op-streaming) | — |
+
 

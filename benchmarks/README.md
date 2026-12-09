@@ -875,3 +875,23 @@ collection, no-op finalized pruning, and session stream image scanning at
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/draft-store-persistence.ts
 ```
 
+### Terminal local link parsing
+
+Benchmark `detectTerminalLocalLinks()` on long compiler/mixed lines (1,000–10,000
+matches) and 100,000–1,000,000 plain lines with exact equivalence assertions.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/terminal-local-link-parsing.ts
+```
+
+### WebSocket runtime metrics
+
+Benchmark `WebSocketRuntimeMetricsWindow` and `getTopCounts()` at 1M–5M
+baseline-vs-optimized ops, 100M–1B optimized ops with RSS tracking, and
+100k–250k high-cardinality top-K snapshots.
+
+```sh
+bun benchmarks/ws-runtime-metrics.ts
+```
+
+
