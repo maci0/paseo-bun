@@ -66,8 +66,18 @@ try {
               throw new Error("New button was not marked");
             }
           }
+          const dialog = document.createElement("div");
+          dialog.setAttribute("role", "dialog");
+          dialog.innerHTML = '<div style="background: rgb(212, 208, 200)"></div>' + "<span></span>".repeat(Math.min(size, 100_000));
+          root.append(dialog);
+          await Promise.resolve();
+          void dialog.offsetHeight;
+          const dialogStart = performance.now();
+          flush();
+          const dialogMs = performance.now() - dialogStart;
+          if (!dialog.firstElementChild?.hasAttribute("data-w2k-dialog-panel")) throw new Error("Dialog panel was not marked");
           cleanup();
-          return { initialMs, elapsedMs: samples.sort((a, b) => a - b)[Math.floor(samples.length / 2)] };
+          return { dialogMs, initialMs, elapsedMs: samples.sort((a, b) => a - b)[Math.floor(samples.length / 2)] };
         }, { size, batchSize: Number(batch) });
         console.log(JSON.stringify({ size, indexed, batch: Number(batch), ...result }));
       } finally {

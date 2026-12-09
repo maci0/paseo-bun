@@ -7498,3 +7498,13 @@ Initial marking took 1,038.2 ms before and 410.0 ms after. The median
 subsequent batch took 2.0 and 2.1 ms respectively. At 250,000 buttons the
 new initial pass took 987.6 ms under a 2,000 MiB memory cap. Initial
 marking still visits each rendered button.
+
+## Walking Win2K dialogs lazily
+
+Run `bun benchmarks/win2k-chrome-mutations.ts <theme-checkout> v0.2.2`.
+The dialog has an opaque first child followed by 100,000 descendants.
+With layout already calculated, the Chromium marking callback took
+2.60 ms before and 1.70 ms after in the 100,000-button fixture. The
+cold-layout comparison showed no speedup. A larger combined DOM hit
+the browser's memory cap, so dialog fixture size is capped at 100,000
+trailing descendants.
