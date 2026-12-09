@@ -7296,3 +7296,15 @@ truncation notice and 600 messages. The median of five fresh processes
 fell from 335.87 to 138.11 ms. Peak unit memory fell from 456 to 41 MiB
 under the same 800 MiB cap with no swap. This includes file reading and
 timeline item conversion. The file is still read sequentially.
+
+## Seeking the Grok transcript tail
+
+Use the Grok replay harness above with commit `2961e52` as the streaming
+baseline. Five fresh processes per path under a 400 MiB cap measured
+130.33 ms versus 2.44 ms median on the million-update file. A second file
+held 100 million updates in 11,189,043,200 addressable bytes, made from
+100 reflinked copies of the million-update fixture padded with blank
+lines to align the extents. The same seek path took 2.62 ms median and
+peaked at 31 MiB under systemd accounting with swap disabled.
+The reader stops when it finds the 601st matching record. Sparse
+matching updates can require reading further back.
