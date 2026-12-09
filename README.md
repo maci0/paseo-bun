@@ -1,10 +1,11 @@
 # Paseo Bun + Elysia + Tauri v2
 
-The source checkout uses Paseo **0.20.0** with native Bun AOT CLI/daemon, an Elysia UI host,
+The source checkout uses Paseo **0.20.2** with native Bun AOT CLI/daemon, an Elysia UI host,
 a Rust/Tauri v2 desktop window, and our large-history UI performance patch.
 Packaging follows [dsh-bun](https://github.com/evinelias/dsh-bun).
 
-[Published binaries (0.20.0-bun.8)](https://github.com/maci0/paseo-bun/releases/tag/bun-aot-v0.20.0-bun.8) ·
+[Linux x64 binaries (0.20.2-bun.122)](https://github.com/maci0/paseo-bun/releases/tag/bun-aot-v0.20.2-bun.122) ·
+[Cross-platform binaries (0.20.0-bun.8)](https://github.com/maci0/paseo-bun/releases/tag/bun-aot-v0.20.0-bun.8) ·
 [Desktop instructions](docs/bun-desktop.md) · [CLI instructions](docs/bun-dist.md) ·
 [Build from source](docs/bun.md)
 
@@ -19,8 +20,8 @@ Linux x64 only. Requires **glibc 2.39+, GTK 3 and WebKitGTK 4.1**
 No separate Node, Bun or Electron installation is needed.
 
 ```sh
-release_url=https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.0-bun.8
-archive=paseo-bun-desktop-0.20.0-bun.8-linux-x64-aot.tar.gz
+release_url=https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.2-bun.122
+archive=paseo-bun-desktop-0.20.2-bun.122-linux-x64-aot.tar.gz
 curl -fLO "$release_url/$archive" &&
 curl -fLO "$release_url/$archive.sha256" &&
 sha256sum -c "$archive.sha256" &&
@@ -67,11 +68,13 @@ persisted server ID; other connected hosts remain remote.
 
 ## Downloads
 
-All assets below are from **bun-aot-v0.20.0-bun.8**.
+Linux x64 downloads are from **0.20.2-bun.122**, which also includes an
+[AppImage](https://github.com/maci0/paseo-bun/releases/tag/bun-aot-v0.20.2-bun.122).
+The macOS and Windows downloads below are from **0.20.0-bun.8**.
 
 | Platform            | Desktop                                                                                                                          | Checksum                                                                                                                                | CLI / web                                                                                                                | Checksum                                                                                                                        |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| Linux x64           | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.0-bun.8/paseo-bun-desktop-0.20.0-bun.8-linux-x64-aot.tar.gz)    | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.0-bun.8/paseo-bun-desktop-0.20.0-bun.8-linux-x64-aot.tar.gz.sha256)    | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.0-bun.8/paseo-bun-0.20.0-bun.8-linux-x64-aot.tar.gz)    | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.0-bun.8/paseo-bun-0.20.0-bun.8-linux-x64-aot.tar.gz.sha256)    |
+| Linux x64           | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.2-bun.122/paseo-bun-desktop-0.20.2-bun.122-linux-x64-aot.tar.gz)    | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.2-bun.122/paseo-bun-desktop-0.20.2-bun.122-linux-x64-aot.tar.gz.sha256)    | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.2-bun.122/paseo-bun-0.20.2-bun.122-linux-x64-aot.tar.gz)    | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.2-bun.122/paseo-bun-0.20.2-bun.122-linux-x64-aot.tar.gz.sha256)    |
 | macOS Apple Silicon | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.0-bun.8/paseo-bun-desktop-0.20.0-bun.8-darwin-arm64-aot.tar.gz) | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.0-bun.8/paseo-bun-desktop-0.20.0-bun.8-darwin-arm64-aot.tar.gz.sha256) | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.0-bun.8/paseo-bun-0.20.0-bun.8-darwin-arm64-aot.tar.gz) | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.0-bun.8/paseo-bun-0.20.0-bun.8-darwin-arm64-aot.tar.gz.sha256) |
 | macOS Intel         | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.0-bun.8/paseo-bun-desktop-0.20.0-bun.8-darwin-x64-aot.tar.gz)   | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.0-bun.8/paseo-bun-desktop-0.20.0-bun.8-darwin-x64-aot.tar.gz.sha256)   | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.0-bun.8/paseo-bun-0.20.0-bun.8-darwin-x64-aot.tar.gz)   | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.0-bun.8/paseo-bun-0.20.0-bun.8-darwin-x64-aot.tar.gz.sha256)   |
 | Windows x64         | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.0-bun.8/paseo-bun-desktop-0.20.0-bun.8-win32-x64-aot.tar.gz)    | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.0-bun.8/paseo-bun-desktop-0.20.0-bun.8-win32-x64-aot.tar.gz.sha256)    | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.0-bun.8/paseo-bun-0.20.0-bun.8-win32-x64-aot.tar.gz)    | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.0-bun.8/paseo-bun-0.20.0-bun.8-win32-x64-aot.tar.gz.sha256)    |
