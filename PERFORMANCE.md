@@ -701,3 +701,5 @@ explicitly and include regressions alongside improvements.
 | Classify one Cleanup plugin workspace · 1,000,000 agents | — | 26.39 ms | — | [Benchmark](benchmarks/results.md#aggregating-cleanup-workspace-activity) | — |
 | Find Cleanup child outcome · 1,000,000 earlier transcript records | 674.55 ms | 1.67 ms | ~403× | [Benchmark](benchmarks/results.md#seeking-a-cleanup-child-transcript-outcome) | — |
 | Find Cleanup child outcome · 100,000,000 earlier transcript records | — | 1.03 ms | — | [Benchmark](benchmarks/results.md#seeking-a-cleanup-child-transcript-outcome) | — |
+| Probe Cleanup workspace paths · 100,000 workspaces, one stale | 89.51 ms | 3.59 ms | ~25× | [Benchmark](benchmarks/results.md#probing-only-cleanup-candidate-paths) | — |
+| Probe Cleanup workspace paths · 1,000,000 workspaces, one stale | — | 20.31 ms | — | [Benchmark](benchmarks/results.md#probing-only-cleanup-candidate-paths) | — |

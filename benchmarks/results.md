@@ -7365,3 +7365,14 @@ past the old 256 KiB window. Median of five status reads fell from
 file took 1.03 ms median and peaked at 14.5 MiB. The old path peaked at
 the 520 MiB unit limit with swap disabled. The scan is read-only and can
 still read the whole transcript when it contains no decisive entry.
+
+## Probing only Cleanup candidate paths
+
+Run `bun tests/benchmarks/probe-paths.ts 100000` in the Cleanup checkout.
+Add `--before` to model the previous probe-all call path. The benchmark
+uses real filesystem probes and the shared classifier without RPC
+transport. In five samples with one stale workspace, filesystem probes
+fell from 100,000 to one and median time fell from 89.51 ms to 3.59 ms.
+With one million workspaces the classifier still issued one probe and
+took 20.31 ms median under a 400 MiB limit. Risk checks still run after
+the directory probe and before a workspace is offered for archiving.
