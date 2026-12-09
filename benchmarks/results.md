@@ -8217,6 +8217,88 @@ reference reuse across 1,000–1,000,000 workspace keys, asserting
 | 1M keys × 5 updates (active, 25 selected, all retained) | 4,967.78 ms | 0.02 ms | 256,719.76× |
 | 10k selected × 500 updates (`keepAvailableKeys` pruning 10% removed) | 1,939.57 ms | 1,855.91 ms | 1.05× |
 
+## Bounded server git command runtime metrics
+
+Run `bun benchmarks/server-git-command-metrics.ts`.
+It compares unbounded `number[]` duration sample arrays, spread `Math.min`, and
+full O(N log N) `topCounts` sorting in `GitCommandRuntimeMetrics` against a
+4,096-sample Li's Algorithm L `Float64Array` reservoir, zero-allocation pending
+scans, and a bounded top-12 min-heap across 1M–1B operations and 100k–250k
+keys, asserting exact equivalence at ≤4,096 samples and exact top-12 tie-breaking.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 1M lifecycle ops · total (record + snapshot) | 1,023.7 ms | 326.5 ms | 3.1× |
+| 1M lifecycle ops · snapshot only | 655.3 ms | 0.954 ms | 686.8× |
+| 5M lifecycle ops · total (record + snapshot) | 5,160.6 ms | 1,394.5 ms | 3.7× |
+| 5M lifecycle ops · snapshot only | 3,696.0 ms | 4.440 ms | 832.5× |
+| 100M reservoir ops (optimized only) | — | 2.52 s (39.7M ops/s, 0.00 MiB heap delta, 38.42 MiB peak RSS) | — |
+| 1B reservoir ops (optimized only) | — | 25.65 s (39.0M ops/s, 0.00 MiB heap delta, 34.84 MiB peak RSS) | — |
+| `topCounts` top-12 (100k keys, `localeCompare` ties) | 150.94 ms | 13.44 ms | 11.2× |
+| `topCounts` top-12 (250k keys, `localeCompare` ties) | 547.18 ms | 9.30 ms | 58.9× |
+
+## Bounded top-K server git branch suggestions
+
+Run `bun benchmarks/server-git-branch-suggestions.ts`.
+It compares full `Array.from(...).filter(...).sort(...)` + per-comparison
+`localeCompare` in `checkout-git.ts` against single-pass bounded top-K max-heap
+selection with reusable candidate objects and a module-level `Intl.Collator`
+across 10,000–100,000 branches/refs (`limit=50`), asserting `assert.deepEqual`
+equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| Default mode · 10k branches, no query | 9.72 ms | 0.64 ms | 15.15× |
+| Default mode · 10k branches, `query='feat'` | 16.06 ms | 0.73 ms | 21.91× |
+| Default mode · 100k branches, no query | 270.84 ms | 4.46 ms | 60.74× |
+| Default mode · 100k branches, `query='feat'` | 562.52 ms | 7.22 ms | 77.92× |
+| Default mode · 50k branches (heavily tied dates), `query='feat'` | 286.82 ms | 4.04 ms | 71.05× |
+| Exact mode · 10k refs, no query | 6.94 ms | 0.38 ms | 18.42× |
+| Exact mode · 100k refs, no query | 97.96 ms | 0.97 ms | 101.09× |
+| Exact mode · 100k refs, `query='feat'` | 60.34 ms | 1.42 ms | 42.53× |
+| Exact mode · 100k refs (date-sorted), `query='feat'` | 44.83 ms | 0.97 ms | 46.36× |
+
+## Zero-allocation client `DiffStream` `sameFile`
+
+Run `bun benchmarks/client-diff-stream-same-file.ts`.
+It compares `JSON.stringify(a.hunks) === JSON.stringify(b.hunks)` in
+`DiffStream`'s `sameFile()` against direct zero-allocation structural equality
+(`sameHunks` / `sameLines` / `sameTokens`) with reference fast-path and early
+exit across 1,000–10,000 refreshes of tokenized and plain multi-hunk diff
+files, asserting exact boolean equivalence and symmetry.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| Tokenized 20×40h · unchanged clone (1k refreshes) | 1,806.32 ms | 186.84 ms | 9.67× |
+| Tokenized 20×40h · changed at start (1k refreshes) | 1,620.97 ms | 0.16 ms | 10,271.76× |
+| Tokenized 20×40h · changed at middle (1k refreshes) | 1,527.65 ms | 110.38 ms | 13.84× |
+| Tokenized 20×40h · changed token at end (1k refreshes) | 1,529.44 ms | 216.38 ms | 7.07× |
+| Plain 20×40h · unchanged clone (2k refreshes) | 797.00 ms | 140.01 ms | 5.69× |
+| Plain 20×40h · changed at start (2k refreshes) | 721.30 ms | 0.30 ms | 2,410.29× |
+| Plain 20×40h · changed at middle (2k refreshes) | 713.29 ms | 71.89 ms | 9.92× |
+| Plain 20×40h · changed at end (2k refreshes) | 717.30 ms | 136.16 ms | 5.27× |
+| Plain 8×20h · unchanged clone (10k refreshes) | 1,002.19 ms | 139.48 ms | 7.19× |
+
+## Incremental client sync collection reducer
+
+Run `bun benchmarks/client-collection-reducer.ts`.
+It compares eager `versions` / `byId` `Map` cloning and full O(N log N)
+`Array.from(byId.values()).sort(compare)` in `createCollectionReducer` against
+a copy-on-write `byId` + 2-level `VersionTable`, zero-allocation stale/meta-only
+fast paths, and incremental sorted array patching across 10,000 and 100,000
+sorted items, asserting exact `assert.deepEqual` state equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `applySnapshot` (100k sorted items) | 136.32 ms | 101.89 ms | 1.34× |
+| 1k stale/no-op replay deltas (10k items) | 898.76 ms | 468.8 µs | 1,917.35× |
+| 100 stale/no-op replay deltas (100k items) | 1,354.46 ms | 13.2 µs | 102,471.22× |
+| 1k meta-only deltas (10k items) | 4,703.84 ms | 484.2 µs | 9,715.25× |
+| 100 meta-only deltas (100k items) | 7,025.61 ms | 70.8 µs | 99,299.07× |
+| 1k single-item live upserts/removals (10k items) | 4,652.96 ms | 443.14 ms | 10.50× |
+| 100 single-item live upserts/removals (100k items) | 7,074.50 ms | 653.14 ms | 10.83× |
+| 200 small multi-item deltas (8 ops each, 10k items) | 927.59 ms | 131.85 ms | 7.04× |
+
 
 
 

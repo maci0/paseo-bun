@@ -1138,6 +1138,43 @@ selections.
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/sidebar-selection-reconcile.ts
 ```
 
+### Server git command runtime metrics
+
+Benchmark `GitCommandRuntimeMetrics` across 1M–5M full lifecycle ops, 100M–1B
+reservoir ops, 150k pending commands, and 100k–250k `topCounts` keys.
+
+```sh
+bun benchmarks/server-git-command-metrics.ts
+```
+
+### Server git branch suggestions
+
+Benchmark `sortBranchSuggestions` / `selectBranchSuggestionNames` across
+10,000–100,000 branches and refs in default and exact modes.
+
+```sh
+bun benchmarks/server-git-branch-suggestions.ts
+```
+
+### Client DiffStream sameFile
+
+Benchmark `sameFile()` hunk equality across 1,000–10,000 refreshes of tokenized
+and plain multi-hunk diff files.
+
+```sh
+bun benchmarks/client-diff-stream-same-file.ts
+```
+
+### Client sync collection reducer
+
+Benchmark `createCollectionReducer` across 10,000 and 100,000 sorted items for
+snapshots, stale/no-op replays, meta-only deltas, and single/multi-item live
+updates.
+
+```sh
+bun benchmarks/client-collection-reducer.ts
+```
+
 
 
 

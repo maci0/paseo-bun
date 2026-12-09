@@ -823,6 +823,12 @@ explicitly and include regressions alongside improvements.
 | Aggregate multi-host agents (`aggregateAgents`) · 10k (100 ticks) / 100k (50 ticks) steady updates | 2,866.73 ms / 31,435.01 ms | 40.85 ms / 127.79 ms | 70.18× / 246.00× | [Benchmark](benchmarks/results.md#incremental-multi-host-aggregated-agents) | — |
 | Reconcile sidebar multi-select (`reconcileWorkspaceSelection`) · 100k keys (50 updates, active retained / partial removal) | 2,520.42 ms / 2,720.52 ms | 0.06 ms / 0.68 ms | 44,296.30× / 4,025.05× | [Benchmark](benchmarks/results.md#zero-copy-sidebar-multi-select-reconciliation) | — |
 | Reconcile sidebar multi-select (`reconcileWorkspaceSelection`) · 1M keys (5 updates, active retained) | 4,967.78 ms | 0.02 ms | 256,719.76× | [Benchmark](benchmarks/results.md#zero-copy-sidebar-multi-select-reconciliation) | — |
+| Snapshot git command runtime metrics · 1M / 5M ops (snapshot phase; 1B reservoir ops in 25.65 s, 0.00 MiB heap delta) | 655.3 ms / 3,696.0 ms | 0.954 ms / 4.440 ms | 686.8× / 832.5× | [Benchmark](benchmarks/results.md#bounded-server-git-command-runtime-metrics) | — |
+| Select top-12 git metrics counts (`topCounts`) · 100k / 250k keys | 150.94 ms / 547.18 ms | 13.44 ms / 9.30 ms | 11.2× / 58.9× | [Benchmark](benchmarks/results.md#bounded-server-git-command-runtime-metrics) | — |
+| Select server git branch suggestions · 100k default (`query='feat'`) / 100k exact (no query), `limit=50` | 562.52 ms / 97.96 ms | 7.22 ms / 0.97 ms | 77.92× / 101.09× | [Benchmark](benchmarks/results.md#bounded-top-k-server-git-branch-suggestions) | — |
+| Compare client `DiffStream` `sameFile()` · tokenized 20×40h unchanged clone / changed at start (1k refreshes) | 1,806.32 ms / 1,620.97 ms | 186.84 ms / 0.16 ms | 9.67× / 10,271.76× | [Benchmark](benchmarks/results.md#zero-allocation-client-diffstream-samefile) | — |
+| Reduce client sync stale / meta-only deltas (`createCollectionReducer`) · 100k items (100 deltas) | 1,354.46 ms / 7,025.61 ms | 13.2 µs / 70.8 µs | 102,471.22× / 99,299.07× | [Benchmark](benchmarks/results.md#incremental-client-sync-collection-reducer) | — |
+| Reduce client sync live single-item deltas (`createCollectionReducer`) · 10k (1k deltas) / 100k (100 deltas) | 4,652.96 ms / 7,074.50 ms | 443.14 ms / 653.14 ms | 10.50× / 10.83× | [Benchmark](benchmarks/results.md#incremental-client-sync-collection-reducer) | — |
 
 
 
