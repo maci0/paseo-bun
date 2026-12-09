@@ -841,6 +841,11 @@ explicitly and include regressions alongside improvements.
 | Build sidebar workspace placements (`buildSidebarWorkspacePlacementModel`) · 10k projects / 100k ws (8 hosts) cold / 1-project update | 187.06 ms / 354.90 ms | 65.28 ms / 1.53 ms | 2.87× / 232.37× | [Benchmark](benchmarks/results.md#incremental-sidebar-workspace-placement-selector) | — |
 | Collect working directory suggestions (`collectAgentWorkingDirectorySuggestions`) · 500k (5k dirs) / 1M (1k dirs) | 247.70 ms / 331.88 ms | 41.40 ms / 54.90 ms | 5.98× / 6.05× | [Benchmark](benchmarks/results.md#dedup-first-working-directory-suggestions) | — |
 | Build protocol tool detail sections (`buildPaseoToolDetailSections`) · 100k / 1M payloads | 772.79 ms / 7,037.97 ms | 316.37 ms / 1,728.65 ms | 2.44× / 4.07× | [Benchmark](benchmarks/results.md#cached-protocol-tool-call-detail-sections) | — |
+| Replay Claude subagent trees (`observeReplaySubagents`) · 1k deep chains / 10k mixed tree | 13,041.51 ms / 18,232.40 ms | 11.06 ms / 117.93 ms | 1,178.80× / 154.61× | [Benchmark](benchmarks/results.md#indexed-claude-subagent-replay-worklist) | — |
+| Rank Pi session files (`selectTopRankedSessionFiles`) · 100k / 1M random (`limit=20`) | 83.68 ms / 1,640.61 ms | 0.79 ms / 7.59 ms | 105.70× / 216.27× | [Benchmark](benchmarks/results.md#bounded-top-k-pi-session-ranking) | — |
+| Select OpenCode importable sessions (`selectTopOpenCodeSessions`) · 500k / 1M random (`limit=20`) | 904.41 ms / 2,235.70 ms | 5.34 ms / 10.79 ms | 169.43× / 207.26× | [Benchmark](benchmarks/results.md#bounded-top-k-opencode-session-selection) | — |
+| Rank OMP session files (`selectTopRankedOmpSessionFiles`) · 500k / 1M random (`limit=20`) | 649.14 ms / 1,710.38 ms | 3.69 ms / 7.07 ms | 175.72× / 241.75× | [Benchmark](benchmarks/results.md#bounded-top-k-omp-session-ranking) | — |
+| Partition diff git worktree inputs (`partitionWorktreeInputs`) · 100k / 250k already-sorted paths | 599.12 ms / 2,016.70 ms | 86.64 ms / 355.53 ms | 6.91× / 5.67× | [Benchmark](benchmarks/results.md#server-git-diff-comparison-sorting-and-worktree-partitioning) | — |
 
 
 

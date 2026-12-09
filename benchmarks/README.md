@@ -1284,6 +1284,51 @@ Benchmark `buildPaseoToolDetailSections` and `orderedEntries` across
 bun benchmarks/protocol-tool-detail-sections.ts
 ```
 
+### Server Claude subagent replay
+
+Benchmark `observeReplaySubagents()` across 1,000–10,000 subagents (wide
+fanout, deep chains, mixed trees, and ambient sidecars).
+
+```sh
+bun benchmarks/server-claude-subagent-replay.ts
+```
+
+### Server Pi session ranking
+
+Benchmark `selectTopRankedSessionFiles()` across 100,000–1,000,000 Pi session
+files (`limit=20`, `limit=500`, and unbounded).
+
+```sh
+bun benchmarks/server-pi-session-ranking.ts
+```
+
+### Server OpenCode session selection
+
+Benchmark `selectTopOpenCodeSessions()` across 100,000–1,000,000 OpenCode
+sessions (`limit=20` and `limit=50`).
+
+```sh
+bun benchmarks/server-opencode-sessions.ts
+```
+
+### Server OMP session ranking
+
+Benchmark `selectTopRankedOmpSessionFiles()` across 100,000–1,000,000 OMP
+session files (`limit=20`, `limit=500`, and unbounded).
+
+```sh
+bun benchmarks/server-omp-session-ranking.ts
+```
+
+### Server git diff comparison
+
+Benchmark `sortComparisonFiles()` and `partitionWorktreeInputs()` across
+50,000–250,000 changed files.
+
+```sh
+bun benchmarks/server-diff-git-comparison.ts
+```
+
 
 
 

@@ -8519,6 +8519,105 @@ asserting `assert.deepEqual` equivalence.
 | 1M payloads · `buildPaseoToolDetailSections` | 7,037.97 ms | 1,728.65 ms | 4.07× |
 | 1M payloads · `orderedEntries` | 1,457.01 ms | 600.02 ms | 2.43× |
 
+## Indexed Claude subagent replay worklist
+
+Run `bun benchmarks/server-claude-subagent-replay.ts`.
+It compares the backwards O(N²–N³) generation loop, `unresolved.splice`, and
+linear `resolvedParents` scan in `observeReplaySubagents` against indexed
+parent/waiting maps and a two-pass max-heap worklist across 1,000–10,000
+subagents (wide fanout, deep chains, mixed trees, and ambient sidecars),
+asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 1k wide fanout (800 linked + 200 ambient) | 54.17 ms | 8.68 ms | 6.24× |
+| 5k wide fanout (4,000 linked + 1,000 ambient) | 1,736.82 ms | 52.09 ms | 33.34× |
+| 10k wide fanout (8,000 linked + 2,000 ambient) | 20,412.37 ms | 174.14 ms | 117.22× |
+| 1k deep chains (5 branches × 180 depth + 100 ambient) | 13,041.51 ms | 11.06 ms | 1,178.80× |
+| 5k mixed tree (4,000 linked depth 1–4 + 1,000 ambient) | 10,124.26 ms | 72.43 ms | 139.77× |
+| 10k mixed tree (8,000 linked depth 1–2 + 2,000 ambient) | 18,232.40 ms | 117.93 ms | 154.61× |
+
+## Bounded top-K Pi session ranking
+
+Run `bun benchmarks/server-pi-session-ranking.ts`.
+It compares full O(N log N) `rankSessionFilesByMtime` + `.slice(0, limit)`
+against `selectTopRankedSessionFiles` using a typed-array
+(`Float64Array`/`Uint32Array`) bounded min-heap across 100,000–1,000,000 Pi
+session files (`limit=20` and `limit=500`), asserting `assert.deepEqual`
+equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 100k random, `limit=20` | 83.68 ms | 0.79 ms | 105.70× |
+| 100k random, `limit=500` | 85.98 ms | 0.94 ms | 91.06× |
+| 100k heavy-ties, `limit=500` | 69.27 ms | 0.89 ms | 77.65× |
+| 100k ascending (worst-case heap), `limit=500` | 32.74 ms | 10.78 ms | 3.04× |
+| 100k random, `limit=undefined` (unbounded) | 85.09 ms | 71.63 ms | 1.19× |
+| 500k random, `limit=20` | 716.93 ms | 3.77 ms | 190.32× |
+| 500k random, `limit=500` | 700.08 ms | 4.01 ms | 174.59× |
+| 1M random, `limit=20` | 1,640.61 ms | 7.59 ms | 216.27× |
+| 1M random, `limit=500` | 1,597.02 ms | 8.25 ms | 193.48× |
+
+## Bounded top-K OpenCode session selection
+
+Run `bun benchmarks/server-opencode-sessions.ts`.
+It compares full O(N log N) `.sort(...)` with repeated
+`getOpenCodeSessionTimestamp` calls against `selectTopOpenCodeSessions` using
+single timestamp extraction and a typed-array (`Float64Array`/`Uint32Array`)
+bounded min-heap across 100,000–1,000,000 sessions (`limit=20` and `limit=50`),
+asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 100k random, `limit=20` | 122.20 ms | 1.57 ms | 77.62× |
+| 100k random, `limit=50` | 125.35 ms | 1.93 ms | 64.83× |
+| 100k heavy-ties, `limit=50` | 95.24 ms | 0.81 ms | 117.78× |
+| 100k ascending (worst-case heap), `limit=50` | 46.04 ms | 10.33 ms | 4.46× |
+| 500k random, `limit=20` | 904.41 ms | 5.34 ms | 169.43× |
+| 500k random, `limit=50` | 932.57 ms | 5.61 ms | 166.28× |
+| 1M random, `limit=20` | 2,235.70 ms | 10.79 ms | 207.26× |
+| 1M random, `limit=50` | 2,081.74 ms | 10.45 ms | 199.26× |
+
+## Bounded top-K OMP session ranking
+
+Run `bun benchmarks/server-omp-session-ranking.ts`.
+It compares full O(N log N) `rankSessionFilesByMtime` + `.slice(0, limit)`
+against `selectTopRankedOmpSessionFiles` using a typed-array
+(`Float64Array`/`Uint32Array`) bounded min-heap across 100,000–1,000,000 OMP
+session files (`limit=20` and `limit=500`), asserting `assert.deepEqual`
+equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 100k random, `limit=20` | 81.99 ms | 0.81 ms | 101.72× |
+| 100k random, `limit=500` | 83.83 ms | 0.96 ms | 87.54× |
+| 100k heavy-ties, `limit=500` | 69.45 ms | 0.73 ms | 95.25× |
+| 100k ascending (worst-case heap), `limit=500` | 32.55 ms | 10.46 ms | 3.11× |
+| 100k random, `limit=undefined` (unbounded) | 86.23 ms | 70.80 ms | 1.22× |
+| 500k random, `limit=20` | 649.14 ms | 3.69 ms | 175.72× |
+| 500k random, `limit=500` | 670.86 ms | 3.87 ms | 173.44× |
+| 1M random, `limit=20` | 1,710.38 ms | 7.07 ms | 241.75× |
+| 1M random, `limit=500` | 1,504.75 ms | 7.73 ms | 194.79× |
+
+## Server git diff comparison sorting and worktree partitioning
+
+Run `bun benchmarks/server-diff-git-comparison.ts`.
+It compares uncached `localeCompare` in `readComparisonList` and double-spread
+`[...worktreeInputs]` + unconditional `[...interpretationPaths].sort()` in
+`readComparisonInputs` against `sortComparisonFiles` (cached `Intl.Collator` +
+simple-ASCII fast path) and single-pass `partitionWorktreeInputs` across
+50,000–250,000 changed files, asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `sortComparisonFiles` · 50k unsorted | 155.24 ms | 128.79 ms | 1.21× |
+| `sortComparisonFiles` · 100k unsorted | 374.30 ms | 284.81 ms | 1.31× |
+| `sortComparisonFiles` · 250k unsorted | 1,131.29 ms | 857.37 ms | 1.32× |
+| `partitionWorktreeInputs` · 50k already-sorted paths | 190.57 ms | 29.71 ms | 6.41× |
+| `partitionWorktreeInputs` · 100k already-sorted paths | 599.12 ms | 86.64 ms | 6.91× |
+| `partitionWorktreeInputs` · 250k already-sorted paths | 2,016.70 ms | 355.53 ms | 5.67× |
+| `partitionWorktreeInputs` · 250k unsorted paths | 756.29 ms | 722.63 ms | 1.05× |
+
 
 
 
