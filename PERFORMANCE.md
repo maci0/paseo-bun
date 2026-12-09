@@ -707,3 +707,4 @@ explicitly and include regressions alongside improvements.
 | Match Cleanup child outcomes · 1,000 candidates, 100,000,000 parent records | — | 6,316.58 ms | — | [Benchmark](benchmarks/results.md#matching-cleanup-parent-outcomes-in-one-pass) | — |
 | Scan Cleanup parent transcript as bytes · 1,000 candidates, 1,000,000 records | 132.50 ms | 40.92 ms | ~3.24× | [Benchmark](benchmarks/results.md#scanning-cleanup-parent-transcripts-as-bytes) | — |
 | Scan Cleanup parent transcript as bytes · 1,000 candidates, 100,000,000 records | 7,888.44 ms | 3,546.46 ms | ~2.22× | [Benchmark](benchmarks/results.md#scanning-cleanup-parent-transcripts-as-bytes) | — |
+| Recheck unchanged Cleanup parent transcript · 1,000 candidates, 100,000,000 records | 3,491.30 ms | 0.0775 ms | ~45,000× | [Benchmark](benchmarks/results.md#reusing-unchanged-cleanup-parent-results) | — |

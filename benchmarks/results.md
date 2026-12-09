@@ -7399,3 +7399,12 @@ at 100 million. Both versions validate the exact 500 unresolved IDs.
 These absolute times are from a fresh benchmark run. Only ASCII
 Claude-style candidate IDs take the byte path. A scan with unresolved
 outcomes still reads to EOF.
+
+## Reusing unchanged Cleanup parent results
+
+Run the parent-outcome harness above on the 100-million-record fixture
+with and without `--cached`. The cached run takes one untimed initial
+scan. Across three timed samples, median elapsed time fell from
+3,491.30 ms to 0.0775 ms with the same 1,000 candidates and 500 verified
+results. Warm listing calls stat the file and check the candidate IDs.
+Changed files, changed candidate lists, and purge calls still scan.
