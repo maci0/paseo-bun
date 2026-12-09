@@ -27,7 +27,7 @@ try {
   const scripts = [await bundle(baseline), await bundle()];
   const browser = await chromium.launch({ executablePath: "/usr/bin/chromium" });
   try {
-    for (const [count, optimized] of [[10_000, false], [10_000, true], [100_000, true]] as const) {
+    for (const [count, optimized] of [[10_000, false], [10_000, true], [100_000, false], [100_000, true]] as const) {
       const page = await browser.newPage();
       try {
         await page.addScriptTag({ content: scripts[Number(optimized)] });
@@ -42,8 +42,8 @@ try {
             callback?.(performance.now());
           };
           const section = (path: string, attrs = "") =>
-            `<div ${attrs}><div role="group"><button data-testid="sidebar-project-row-host:local:${path}"></button></div></div>`;
-          document.body.innerHTML = '<main data-testid="sidebar-project-workspace-list-scroll">' +
+            `<div style="flex-shrink:0" ${attrs}><div role="group"><button data-testid="sidebar-project-row-host:local:${path}"></button></div></div>`;
+          document.body.innerHTML = '<main style="height:600px;overflow:auto;display:flex;flex-direction:column;" data-testid="sidebar-project-workspace-list-scroll">' +
             section("/parent/a", 'id="child"') + section("/parent", 'id="parent"') +
             Array.from({ length: count - 2 }, (_, i) => section(`/other-${i}`)).join("") + "</main>";
           const dispose = host.nestSidebarProjects(async () => []);
@@ -80,6 +80,11 @@ try {
           if (sibling.style.paddingLeft !== "12px" || sibling.style.display === "none") {
             throw new Error("Batched project insertion did not rebuild placements");
           }
+          const last = document.querySelector<HTMLElement>(
+            `button[data-testid="sidebar-project-row-host:local:/other-${count - 3}"]`,
+          );
+          last?.focus();
+          if (!last || document.activeElement !== last) throw new Error("Project button is not keyboard-focusable");
           dispose();
           if (child.style.paddingLeft !== "") throw new Error("Styles were not restored");
           const midpoint = (samples: number[]) => samples.sort((a, b) => a - b)[samples.length / 2];

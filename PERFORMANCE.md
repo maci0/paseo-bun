@@ -728,3 +728,5 @@ explicitly and include regressions alongside improvements.
 | Expand or collapse Nested Workspaces in Chromium · 10,000 project sections | 13.60 ms | 0.10 ms | ~136× | [Benchmark](benchmarks/results.md#verifying-sidebar-folds-in-chromium) | — |
 | Expand or collapse Nested Workspaces and force browser layout · 10,000 project sections | 16.80 ms | 2.50 ms | ~6.7× | [Benchmark](benchmarks/results.md#verifying-sidebar-folds-in-chromium) | — |
 | Expand or collapse Nested Workspaces and force browser layout · 100,000 project sections | — | 82.80 ms | — | [Benchmark](benchmarks/results.md#verifying-sidebar-folds-in-chromium) | — |
+| Fold Nested Workspaces in bounded Chromium flex sidebar · 10,000 projects, with layout | 56.10 ms | 6.00 ms | ~9.4× | [Benchmark](benchmarks/results.md#folding-a-scrollable-flex-sidebar) | — |
+| Fold Nested Workspaces in bounded Chromium flex sidebar · 100,000 projects, with layout | 701.40 ms | 175.50 ms | ~4.0× | [Benchmark](benchmarks/results.md#folding-a-scrollable-flex-sidebar) | — |

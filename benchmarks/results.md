@@ -7552,3 +7552,17 @@ browser layout raised the medians to 16.8 and 2.5 ms. The optimized
 including layout. The run was capped at 1,600 MiB with no swap. It
 uses simulated row insertions and removals, with a controlled frame
 callback, and does not time input dispatch or paint.
+
+## Folding a scrollable flex sidebar
+
+The Chromium sidebar benchmark now uses a bounded scrolling flex column,
+so project order participates in layout. It also focuses an offscreen
+project button to check keyboard focus. With v0.3.1 versus v0.3.4, median
+fold plus forced layout fell from 56.1 to 6.0 ms at 10,000 projects and
+701.4 to 175.5 ms at 100,000 projects. The callback alone at 100,000 was
+481.0 versus 0.3 ms. This was one paired run with 20 folds per fixture.
+
+An experimental `content-visibility: auto` rule on project groups
+improved one 100,000-project run and regressed a subsequent run against
+the same v0.3.4 baseline. It was removed. The browser still lays out
+all sibling positions in the shipping layout.
