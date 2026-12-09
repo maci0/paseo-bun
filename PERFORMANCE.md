@@ -712,3 +712,5 @@ explicitly and include regressions alongside improvements.
 | Build Alias command previews · 25 previews, one-million-character templates | 50.91 ms | 0.0262 ms | ~1,940× | [Benchmark](benchmarks/results.md#building-bounded-alias-previews) | — |
 | Build Alias command previews · 25 previews, 100-million-character templates | — | 0.0138 ms | — | [Benchmark](benchmarks/results.md#building-bounded-alias-previews) | — |
 | Alias editor keystrokes · 20 edits with 100,000 aliases · modeled list work | 768.77 ms | 0.0076 ms | ~101,000× | [Benchmark](benchmarks/results.md#isolating-alias-editor-keystrokes) | — |
+| Mount Alias-style settings rows · 10,000 rows in Chromium | 136.20 ms | 9.70 ms | ~14× | [Benchmark](benchmarks/results.md#mounting-a-virtualized-alias-list) | — |
+| Mount Alias-style settings rows · 100,000 rows in Chromium | — | 9.30 ms | — | [Benchmark](benchmarks/results.md#mounting-a-virtualized-alias-list) | — |

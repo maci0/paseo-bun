@@ -7437,3 +7437,13 @@ batches of 20 edits, the model took 768.77 ms median with key sorting
 and row preview normalization and 0.0076 ms with editor-only validation.
 This is a JavaScript workload model. React reconciliation, input dispatch,
 layout, paint, and saving settings are outside the timed region.
+
+## Mounting a virtualized Alias list
+
+Run `bun benchmarks/alias-flat-list-browser.ts`. The Chromium fixture
+uses the React Native Web renderer that backs Paseo's web list. With
+10,000 rows, a ScrollView mounted all 10,000 before the first animation
+frame with rows. The FlatList mounted 12 and median time over three
+runs fell from 136.20 to 9.70 ms. At 100,000 rows it still mounted 12,
+with a 9.30 ms median. The 600 px fixture uses simple rows and omits
+plugin settings fetch, sorting, full screen layout, and interaction.
