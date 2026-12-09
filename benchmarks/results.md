@@ -7282,3 +7282,17 @@ fell from 1.754 ms for the old refresh decision and tree build to
 0.012 ms for the new decision. Mutation targets are mocks. The timed
 old path runs the real tree builder. Native DOM selector cost, style
 writes, and rendering are outside the measurement.
+
+## Replaying Grok plugin transcripts
+
+In the Grok plugin checkout, run `bun tests/benchmarks/replay.ts <jsonl-file>`.
+For a baseline, extract `server/` from commit
+`01b9aaebb3e242077bdb252d3ba0a7f29b5cfe43` and pass the absolute path to
+its `transcript.ts` as the second argument. The fixture contains one
+million compact JSONL records of the form
+`{"params":{"update":{"sessionUpdate":"agent_message_chunk","messageId":"0","content":{"text":"fixture"}}}}`
+with sequential message IDs. Each run validates that replay emits a
+truncation notice and 600 messages. The median of five fresh processes
+fell from 335.87 to 138.11 ms. Peak unit memory fell from 456 to 41 MiB
+under the same 800 MiB cap with no swap. This includes file reading and
+timeline item conversion. The file is still read sequentially.
