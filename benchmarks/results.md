@@ -8787,3 +8787,62 @@ asserting `assert.deepEqual` equivalence.
 | 1M files / 10k random lookups (steady-state) | 111.51 ms | 6.39 ms | 17.45× |
 | 1M files / 100k random lookups (steady-state) | 1,108.35 ms | 73.53 ms | 15.07× |
 | 100k files / 100k random lookups (cold incl. Map build) | 614.86 ms | 118.55 ms | 5.19× |
+
+## Server directory-suggestions collation and basename caching
+
+Run `bun benchmarks/server-directory-suggestions-sort.ts`.
+It compares uncached `localeCompare` and repeated `path.basename()` calls in
+`directory-suggestions.ts` against a cached `Intl.Collator`, simple-ASCII
+code-unit child/rank sorting, and precomputed/cached basenames across
+50,000–500,000 entries, asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `sortRawChildEntries` simple-ASCII (50k) | 94.15 ms | 82.90 ms | 1.14× |
+| `sortRawChildEntries` mixed-Unicode (50k) | 94.44 ms | 105.93 ms | 0.89× |
+| `compareRank` tied (50k) | 116.06 ms | 168.52 ms | 0.69× |
+| `compareBrowseRank` (50k) | 140.84 ms | 142.31 ms | 0.99× |
+| `sortRawChildEntries` simple-ASCII (200k) | 573.29 ms | 546.67 ms | 1.05× |
+| `sortRawChildEntries` mixed-Unicode (200k) | 564.73 ms | 638.76 ms | 0.88× |
+| `compareRank` tied (200k) | 645.04 ms | 711.45 ms | 0.91× |
+| `compareBrowseRank` (200k) | 896.99 ms | 905.88 ms | 0.99× |
+| `sortRawChildEntries` simple-ASCII (500k) | 2,125.64 ms | 1,741.86 ms | 1.22× |
+| `sortRawChildEntries` mixed-Unicode (500k) | 2,103.06 ms | 2,098.78 ms | 1.00× |
+| `compareRank` tied (500k) | 2,150.67 ms | 2,309.37 ms | 0.93× |
+| `compareBrowseRank` (500k) | 2,572.01 ms | 2,531.65 ms | 1.02× |
+
+## Indexed app file-panel settings row construction
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-file-panel-settings-rows.ts`.
+It compares the O(K × C²) per-key candidate scan and uncached `localeCompare` in
+`buildFilePanelSettingsRows` against single-pass O(C × E) candidate indexing,
+sorted index merging, early row filtering, and single-parse selector key sorting
+with cached `Intl.Collator` across 1,000–10,000 candidates and 500–50,000 keys,
+asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 1k candidates / 5k selector keys (`rows=4,012`) | 1,895.06 ms | 12.92 ms | 146.73× |
+| 2k candidates / 10k selector keys (`rows=8,020`) | 8,994.04 ms | 26.84 ms | 335.11× |
+| 10k candidates / 500 selector keys (`rows=500`) | 1,640.04 ms | 12.59 ms | 130.27× |
+| 5k candidates / 25k selector keys (`rows=19,884`) | — (O(K×C²)) | 100.13 ms | — |
+| 10k candidates / 50k selector keys (`rows=39,775`) | — (O(K×C²)) | 211.06 ms | — |
+
+## MSD radix sort and cached collation in app file-explorer tree
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-file-explorer-tree.ts`.
+It compares uncached `localeCompare` sorting and per-lookup allocations in
+`file-explorer/tree.ts` against a cached `Intl.Collator`, dynamic ASCII
+primary/tertiary collation tables, O(N) already-sorted detection, stable MSD
+radix sort for large directories, and zero-allocation binary search across
+10,000–250,000 nodes, asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 10k unsorted mixed dirs/files (cold `indexExplorerTree`) | 8.31 ms | 3.55 ms | 2.34× |
+| 50k unsorted mixed dirs/files (cold `indexExplorerTree`) | 48.43 ms | 19.14 ms | 2.53× |
+| 150k already-sorted files without sort metadata | 17.94 ms | 18.78 ms | 0.96× |
+| 250k unsorted mixed dirs/files across 16 folders | 377.63 ms | 105.21 ms | 3.59× |
+| 25k unsorted mixed Unicode + ASCII dirs/files | 26.74 ms | 15.72 ms | 1.70× |
+| 250k tree · 20k `indexOfPath` binary searches | 67.55 ms | 62.44 ms | 1.08× |
+

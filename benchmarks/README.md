@@ -1411,3 +1411,31 @@ files for sequential streaming, steady-state random, and cold random lookups.
 ```sh
 bun benchmarks/server-diff-highlight-sources.ts
 ```
+
+### Server directory-suggestions sorting
+
+Benchmark `sortRawChildEntries()`, `compareRank()`, and `compareBrowseRank()`
+across 50,000–500,000 simple-ASCII and mixed-Unicode entries.
+
+```sh
+bun benchmarks/server-directory-suggestions-sort.ts
+```
+
+### App file-panel settings rows
+
+Benchmark `buildFilePanelSettingsRows()` across 1,000–10,000 candidates and
+500–50,000 selector keys.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-file-panel-settings-rows.ts
+```
+
+### App file-explorer tree
+
+Benchmark `indexExplorerTree()` and `indexOfPath()` across 10,000–250,000
+unsorted, already-sorted, and mixed Unicode + ASCII nodes.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-file-explorer-tree.ts
+```
+
