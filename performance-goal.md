@@ -2,7 +2,7 @@
 
 Keep pushing Paseo Bun and our plugins toward imperceptible interaction latency
 and work proportional to the data an action actually needs. Stress UI, backend,
-and plugin paths at realistic sizes and up to **100 million records or
+and plugin paths at realistic sizes and up to **one billion records or
 operations** where the workload supports it. Treat zero latency and zero wasted
 work as engineering targets. Report the measured limits and remaining costs.
 
@@ -64,3 +64,94 @@ Repeat with the next measured bottleneck. A passing benchmark verifies the
 specific workload it exercises. Keep open work visible wherever evidence
 for large-scale behavior, cross-platform interaction, or release artifacts
 is still missing.
+
+## UI coverage and billion-element workloads
+
+Build a repeatable interaction matrix across web, desktop, and mobile where
+each interaction exists. Include these paths and add others as they surface.
+
+| Area | Actions to exercise | What to measure |
+| --- | --- | --- |
+| Workspace and conversation lists | Hover, keyboard focus, click, expand, collapse, scroll, search, sort, switch hosts | Input to paint, long frames, rows visited and mounted |
+| Conversation and composer | Open, switch tabs, find, scroll history, stream, type, paste, attach, send, cancel | Input to paint, commit time, throughput, memory during streaming |
+| Files, diffs, and terminals | Open, filter, expand, edit, switch, resize, scroll, receive updates | Input to visible change, frame time, bytes decoded and rendered |
+| Plugins and settings | Open panels, browse, search, install, toggle, update, configure | Cold and warm latency, fetch counts, plugin execution time |
+| Background and recovery | Reconnect, replay, resync, refresh, change large catalogs while interacting | Tail latency during updates, queue depth, CPU, memory, long tasks |
+
+Report median and tail latency, such as p95 or p99, with sample counts.
+Include first interaction and cold mount, then repeat after caches settle.
+A microbenchmark isolates one cost. Use browser or native traces to check
+that improvements reach the user-visible path.
+
+Scale through 10,000, one million, ten million, 100 million, and **one
+billion elements or operations**. Keep the foreground action constant while
+growing unrelated history, catalogs, and fanout. Exercise mixed workloads
+such as many conversations across many workspaces with concurrent agents
+and file streams. Measure pages read, subscribers notified, rows mounted,
+and bytes transferred so the report can show whether cost tracks the
+visible window or the backing data. For billion-element runs, use streaming,
+paging, or an on-disk fixture as appropriate. Cap memory and record what was
+actually materialized or persisted. One billion operations against a smaller
+fixture is a separate stress case from one billion addressable records.
+
+## Upstream PR decisions
+
+Open an upstream PR when the user requests one and the change applies to
+upstream Paseo. Shared app and backend fixes qualify when they have a
+reproducible user-facing benefit. Keep Bun-only packaging or runtime changes
+in Paseo Bun, and plugin-specific changes in the owning plugin repository.
+
+Check for an existing issue or PR and read upstream's current contribution
+guide and template. Start from current upstream `main` in a separate
+worktree and bring across only the commits required for the fix. Include
+reproduction steps, tests, before-and-after results with fixture sizes, and
+visual evidence for affected UI platforms. A draft can track missing QA.
+Describe the fix in upstream terms and link the PR from the relevant row in
+`PERFORMANCE.md`.
+
+## Squashing changes by theme
+
+Review the range against its upstream base and inspect the commits already
+included in published releases. Squash fixups, retries, and follow-up edits
+into the commit for the behavior they implement. Keep independent changes
+reviewable and keep release version bumps separate. For example, sidebar
+rendering, history paging, and plugin search should each have their own
+commit if they can be tested independently.
+
+1. Check for uncommitted edits, fetch both remotes, and create a local backup
+   branch before rewriting. Inspect the exact commit range and the remote tip.
+2. Use an interactive rebase on the intended commit range. Reorder related
+   commits together, mark implementation follow-ups as `fixup`, and use
+   `drop` only after verifying that the change is obsolete or covered elsewhere.
+3. Review the resulting diff or range-diff and rerun the relevant checks.
+   If the branch was already pushed and the rewrite is authorized, use
+   `--force-with-lease` against the recorded remote tip. Keep published
+   release tags intact.
+4. Push the source branch before updating the distribution's submodule pin.
+   Set `PKGBUILD`'s `_commit` to the same SHA and regenerate `.SRCINFO` with
+   `makepkg --printsrcinfo`. Check that the Git submodule, package recipe,
+   and source metadata agree.
+
+## Cutting a Paseo Bun release
+
+1. Pick the next `<version>-bun.<revision>`. Update the desktop package, npm
+   lockfile, Tauri and Cargo versions in the submodule. Commit the version
+   bump separately and push the source branch.
+2. Set the distribution's submodule pin, `_commit`, and Arch `pkgrel` for
+   that revision. Regenerate `.SRCINFO`, check the pin, commit, and push
+   distribution `main`.
+3. Tag the distribution commit as `bun-aot-v<version>-bun.<revision>` and push
+   the tag. Create a GitHub draft using `gh release create --draft
+   --verify-tag`, then dispatch `bun.yml` with the tag both as the workflow
+   ref and the `release_tag` input. Pass `-R maci0/paseo-bun` to the GitHub CLI
+   so the operation targets the distribution repo.
+4. Watch the platform matrix. Confirm smoke tests pass, check the artifacts
+   and their digests with `python3 packaging/verify-release.py <tag>`, then
+   publish the draft. Update the distribution download links and binary Arch
+   recipe using the checksums from the verified release. See the
+   [release guide](docs/bun.md#publishing-a-distribution-release).
+5. Run the local updater when the validated Linux artifact is available.
+   Check `~/.local/opt/paseo-bun/current` and
+   `systemctl --user show paseo -p MainPID -p NRestarts`. The new package
+   should be selected for future launches and the current process should
+   keep its PID and restart count.
