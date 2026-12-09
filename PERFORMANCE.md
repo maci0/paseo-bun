@@ -686,3 +686,4 @@ explicitly and include regressions alongside improvements.
 | Update one provider child · 1,000,000 parent buckets | 17.85 ms | 0.0089 ms | ~2,000× | [Benchmark](benchmarks/results.md#updating-provider-descriptors-across-many-parents) | — |
 | Prune one parent’s provider timelines · 1,000,000 child timeline entries | 214.74 ms | 0.0098 ms | ~21,800× | [Benchmark](benchmarks/results.md#pruning-provider-timelines-by-parent) | — |
 | Clear one dismissed provider child · 1,000,000 dismissals | 15.19 ms | 0.279 ms | ~54× | [Benchmark](benchmarks/results.md#clearing-dismissed-provider-children) | — |
+| Find tracked subagent parents on reconnect · 1,000,000 tracked parents | 7.05 ms | 0.0030 ms | ~2,330× | [Benchmark](benchmarks/results.md#finding-tracked-subagent-parents-on-reconnect) | — |

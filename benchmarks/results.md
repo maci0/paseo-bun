@@ -7243,3 +7243,14 @@ one process, so both paths share allocator and GC activity. The same
 snapshot and unrelated-entry checks apply to both paths. Peak unit
 memory was 1.4 GiB including both indexes, under a 1,800 MiB cap
 with swap disabled. These timings cover dismissal storage.
+
+## Finding tracked subagent parents on reconnect
+
+Run `bun benchmarks/provider-subagent-reconnect.ts 1000000`. One of the
+million tracked parents belongs to the reconnecting host. Finding it
+took 7.05 ms median with a flat set scan and 0.0030 ms with a host
+lookup over ten alternating samples per path. Peak unit memory was
+298 MiB with a 900 MiB cap, including both indexes. The measurement
+covers local selection. A store test separately verifies no more than
+eight requests in flight per resync and continued recovery after a
+request fails.
