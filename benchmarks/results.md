@@ -7639,3 +7639,80 @@ With 100,000 synthetic listings, the initial selective query took
 After preparation, 1,000 broad searches fell from 19,809.671 ms to
 1,369.179 ms (14.47×). The benchmark verifies result order and excludes
 browser rendering and the scheduled preparation time.
+
+## Plugin gallery category indexing and installed search
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/plugin-gallery-installed-and-category.ts`.
+It compares pre-index linear scans against `WeakMap`-cached category buckets,
+category label maps, prepared installed-plugin search text, and `installedPluginsById`
+reuse at 10,000 (200 repeats) and 100,000 (50 repeats) synthetic listings/plugins,
+asserting exact output equivalence (`assert.deepEqual`).
+
+| Workload | Size | Before | After | Speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Category filter (warm) | 10,000 | 74.845 ms | 0.580 ms | 129.0× |
+| Category + query (warm) | 10,000 | 200.776 ms | 20.599 ms | 9.7× |
+| `categoryLabel` (200,000×) | 10,000 | 59.446 ms | 11.274 ms | 5.3× |
+| Installed search (warm) | 10,000 | 877.465 ms | 220.715 ms | 4.0× |
+| `installedPluginsById` toggle (100×) | 10,000 | 126.194 ms | 0.134 ms | 939.4× |
+| Category filter (warm) | 100,000 | 966.720 ms | 0.130 ms | 7,410.1× |
+| Category + query (warm) | 100,000 | 1,320.738 ms | 65.586 ms | 20.1× |
+| `categoryLabel` (200,000×) | 100,000 | 40.327 ms | 7.321 ms | 5.5× |
+| Installed search (warm) | 100,000 | 2,205.764 ms | 564.053 ms | 3.9× |
+| `installedPluginsById` toggle (20×) | 100,000 | 686.712 ms | 0.010 ms | 69,385.9× |
+
+## Indexed keybinding dispatch, conflicts, and display keys
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/keybinding-registry-dispatch.ts`.
+It compares linear registry scans against lazy `(platform, modMask)` dispatch
+buckets, `(platform, modMask, code)` + scope-partitioned conflict indexes, and
+per-action display-key caching across 2,000–5,000 bindings, asserting exact
+behavioral equivalence on every operation.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `dispatchKeyDown` (2,000 bindings, 50,000 events) | 3,400.056 ms | 65.898 ms | 51.6× |
+| `getConflicts` (2,000 bindings, 46 conflicts) | 352.761 ms | 11.505 ms | 30.7× |
+| `findConflictsForBinding` (5,000 bindings, 1,000 queries) | 770.762 ms | 83.327 ms | 9.2× |
+| `checkCapture` (5,000 bindings, 1,000 queries) | 600.173 ms | 11.181 ms | 53.7× |
+| `getDisplayKeys` (5,000 bindings, 100,000 lookups) | 3,630.307 ms | 31.528 ms | 115.1× |
+
+## Sequence-ordered versioned collection sync
+
+Run `bun benchmarks/versioned-collection-sync.ts`. It compares the previous
+map-plus-sort `VersionedCollection` against intrusive sequence-ordered doubly
+linked lists, lazy fingerprinting, unchanged-reference fast paths, and
+mark-based `replaceAll` at 100,000 and 1,000,000 items plus 100,000 mixed
+operations, asserting exact order-sensitive output equivalence.
+
+| Workload | Size | Before | After | Speedup |
+| --- | ---: | ---: | ---: | ---: |
+| `seed replaceAll` | 100,000 | 487.21 ms | 138.76 ms | 3.5× |
+| `replaceAll` (unchanged refs) | 100,000 | 392.37 ms | 68.43 ms | 5.7× |
+| `readAfter` (>8,192 behind) | 100,000 | 6.40 ms | 0.10 ms | 61.8× |
+| `readSnapshot` (per call) | 100,000 | 36.44 ms | 3.88 ms | 9.4× |
+| `seed replaceAll` | 1,000,000 | 7,619.64 ms | 2,330.97 ms | 3.3× |
+| `replaceAll` (unchanged refs) | 1,000,000 | 4,468.39 ms | 754.87 ms | 5.9× |
+| `readAfter` (>8,192 behind) | 1,000,000 | 66.80 ms | 2.75 ms | 24.3× |
+| `readSnapshot` (per call) | 1,000,000 | 386.61 ms | 161.08 ms | 2.4× |
+| High-op mixed throughput | 100,000 ops | 2,388.16 ms | 874.57 ms | 2.7× |
+
+## Cached draft store persistence and attachment GC
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/draft-store-persistence.ts`.
+It compares full-store Zod `safeParse` + `JSON.stringify`, full draft scans,
+object-copy pruning, and full session-stream walks against `WeakSet`/`WeakMap`-cached
+structural validation, incremental JSON serialization, zero-copy no-op pruning,
+and 3-level cached session image scanning at 10,000 and 100,000 drafts plus
+100,100 stream items, asserting exact byte-for-byte JSON and Set equivalence.
+
+| Workload | Size | Before | After | Speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Persist flush after single edit | 10,000 drafts | 35.208 ms | 7.466 ms | 4.7× |
+| Collect referenced attachments (after edit / warm) | 10,000 drafts | 7.816 ms | 1.469 ms / 0.0768 ms | 5.3× / 101.8× |
+| Prune finalized no-op (cold / warm) | 10,000 drafts | 4.003 ms | 1.084 ms / 0.0008 ms | 3.7× / 4,759.4× |
+| Persist flush after single edit | 100,000 drafts | 668.398 ms | 135.538 ms | 4.9× |
+| Collect referenced attachments (after edit / warm) | 100,000 drafts | 147.500 ms | 20.598 ms / 0.3747 ms | 7.2× / 393.7× |
+| Prune finalized no-op (cold / warm) | 100,000 drafts | 36.355 ms | 29.455 ms / 0.0003 ms | 1.2× / 112,555.7× |
+| Attachment GC stream scan (single-agent update / warm) | 100,100 items | 1.738 ms | 0.120 ms / 0.0669 ms | 14.5× / 26.0× |
+

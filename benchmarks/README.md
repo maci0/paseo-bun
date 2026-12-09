@@ -835,3 +835,43 @@ Time a content-equal descriptor merge in the production app store.
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-store-merge.ts 1000000
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/workspace-store-merge.ts 1000000 --snapshot
 ```
+
+### Plugin gallery category indexing and installed search
+
+Benchmark `filterDirectory` category buckets, `categoryLabel` maps,
+`filterInstalledPlugins`, and `installedPluginsById` at 10,000 and 100,000
+entries with equivalence assertions.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/plugin-gallery-installed-and-category.ts
+```
+
+### Keybinding registry dispatch, conflicts, and display keys
+
+Benchmark `dispatchKeyDown`, `getConflicts`, `findConflictsForBinding`,
+`checkCapture`, and `getDisplayKeys` across 2,000–5,000 bindings with
+equivalence assertions.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/keybinding-registry-dispatch.ts
+```
+
+### Sequence-ordered versioned collection sync
+
+Benchmark `VersionedCollection` `replaceAll`, `readAfter` (>8,192 sequences
+behind), `readSnapshot`, and mixed operations at 100,000 and 1,000,000 items.
+
+```sh
+bun benchmarks/versioned-collection-sync.ts
+```
+
+### Draft store persistence and attachment GC
+
+Benchmark draft persistence validation/serialization, referenced attachment
+collection, no-op finalized pruning, and session stream image scanning at
+10,000–100,000 drafts and 100,100 stream items.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/draft-store-persistence.ts
+```
+

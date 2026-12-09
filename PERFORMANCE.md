@@ -736,3 +736,23 @@ explicitly and include regressions alongside improvements.
 | First plugin search after Browse · selective query over 100,000 synthetic listings | 19.835 ms | 54.795 ms | 0.36× | [Benchmark](benchmarks/results.md#reusing-ranked-plugin-search-text) | — |
 | First selective plugin search while cache is pending · 100,000 synthetic listings | 12.102 ms | 12.427 ms | ~0.97× | [Benchmark](benchmarks/results.md#scheduling-plugin-search-preparation-outside-input) | — |
 | Repeat plugin searches after scheduled preparation · 1,000 queries over 100,000 synthetic listings | 19,809.671 ms | 1,369.179 ms | 14.47× | [Benchmark](benchmarks/results.md#scheduling-plugin-search-preparation-outside-input) | — |
+| Filter plugin directory by category · 50 warm queries over 100,000 synthetic listings | 966.720 ms | 0.130 ms | 7,410.1× | [Benchmark](benchmarks/results.md#plugin-gallery-category-indexing-and-installed-search) | — |
+| Filter plugin directory by category and query · 50 warm queries over 100,000 synthetic listings | 1,320.738 ms | 65.586 ms | 20.1× | [Benchmark](benchmarks/results.md#plugin-gallery-category-indexing-and-installed-search) | — |
+| Resolve plugin category labels · 200,000 lookups across 20 categories | 40.327 ms | 7.321 ms | 5.5× | [Benchmark](benchmarks/results.md#plugin-gallery-category-indexing-and-installed-search) | — |
+| Search installed plugins · 50 warm queries over 100,000 synthetic plugins | 2,205.764 ms | 564.053 ms | 3.9× | [Benchmark](benchmarks/results.md#plugin-gallery-category-indexing-and-installed-search) | — |
+| Reuse installed plugin ID map across update toggles · 20 toggles over 100,000 plugins | 686.712 ms | 0.010 ms | 69,385.9× | [Benchmark](benchmarks/results.md#plugin-gallery-category-indexing-and-installed-search) | — |
+| Dispatch keyboard shortcuts · 50,000 keydowns across 2,000 bindings | 3,400.056 ms | 65.898 ms | 51.6× | [Benchmark](benchmarks/results.md#indexed-keybinding-dispatch-conflicts-and-display-keys) | — |
+| Detect all keybinding conflicts · 2,000 bindings, 46 conflicts | 352.761 ms | 11.505 ms | 30.7× | [Benchmark](benchmarks/results.md#indexed-keybinding-dispatch-conflicts-and-display-keys) | — |
+| Find conflicts for one binding · 1,000 queries across 5,000 bindings | 770.762 ms | 83.327 ms | 9.2× | [Benchmark](benchmarks/results.md#indexed-keybinding-dispatch-conflicts-and-display-keys) | — |
+| Check shortcut capture conflicts · 1,000 queries across 5,000 bindings | 600.173 ms | 11.181 ms | 53.7× | [Benchmark](benchmarks/results.md#indexed-keybinding-dispatch-conflicts-and-display-keys) | — |
+| Resolve display keys by action ID · 100,000 lookups across 5,000 bindings | 3,630.307 ms | 31.528 ms | 115.1× | [Benchmark](benchmarks/results.md#indexed-keybinding-dispatch-conflicts-and-display-keys) | — |
+| Seed `VersionedCollection.replaceAll` · 1,000,000 items | 7,619.64 ms | 2,330.97 ms | 3.3× | [Benchmark](benchmarks/results.md#sequence-ordered-versioned-collection-sync) | — |
+| Re-apply unchanged `VersionedCollection.replaceAll` · 1,000,000 items | 4,468.39 ms | 754.87 ms | 5.9× | [Benchmark](benchmarks/results.md#sequence-ordered-versioned-collection-sync) | — |
+| Read `VersionedCollection.readAfter` (>8,192 sequences behind) · 1,000,000 items | 66.80 ms | 2.75 ms | 24.3× | [Benchmark](benchmarks/results.md#sequence-ordered-versioned-collection-sync) | — |
+| Read `VersionedCollection.readSnapshot` · 1,000,000 items | 386.61 ms | 161.08 ms | 2.4× | [Benchmark](benchmarks/results.md#sequence-ordered-versioned-collection-sync) | — |
+| Mixed `VersionedCollection` throughput · 100,000 operations | 2,388.16 ms | 874.57 ms | 2.7× | [Benchmark](benchmarks/results.md#sequence-ordered-versioned-collection-sync) | — |
+| Persist draft store after one edit · 100,000 drafts | 668.398 ms | 135.538 ms | 4.9× | [Benchmark](benchmarks/results.md#cached-draft-store-persistence-and-attachment-gc) | — |
+| Collect referenced draft attachment IDs · 100,000 drafts (after edit / warm) | 147.500 ms | 20.598 ms / 0.3747 ms | 7.2× / 393.7× | [Benchmark](benchmarks/results.md#cached-draft-store-persistence-and-attachment-gc) | — |
+| Prune finalized drafts no-op · 100,000 drafts (cold / warm) | 36.355 ms | 29.455 ms / 0.0003 ms | 1.2× / 112,555.7× | [Benchmark](benchmarks/results.md#cached-draft-store-persistence-and-attachment-gc) | — |
+| Scan session stream user images for attachment GC · 100,100 items (single-agent update / warm) | 1.738 ms | 0.120 ms / 0.0669 ms | 14.5× / 26.0× | [Benchmark](benchmarks/results.md#cached-draft-store-persistence-and-attachment-gc) | — |
+
