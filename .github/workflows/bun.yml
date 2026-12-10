@@ -3,6 +3,7 @@ name: Bun native AOT package
 on:
   push:
     branches: [main]
+    tags: ["bun-aot-v*"]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -12,7 +13,7 @@ on:
         type: string
         default: ""
       release_tag:
-        description: Existing release to upload validated assets to
+        description: Release tag to create or update with validated assets
         type: string
         default: ""
 
@@ -44,17 +45,18 @@ jobs:
       - name: Verify the Arch source pin
         working-directory: .
         run: test "$(sed -n 's/^_commit=//p' PKGBUILD)" = "$(git -C paseo rev-parse HEAD)"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: canary
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: paseo/package-lock.json
       - name: Verify the distribution version
         working-directory: .
         env:
-          RELEASE_TAG: ${{ inputs.release_tag }}
+          RELEASE_TAG: ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/bun-aot-v') && github.ref_name || '') }}
         run: |
-          version="$(node -p 'require("./paseo/packages/desktop-bun/package.json").version')"
+          version="$(bun -p 'require("./paseo/packages/desktop-bun/package.json").version')"
           upstream="$(sed -n 's/^pkgver=//p' PKGBUILD)"
           revision="$(sed -n 's/^pkgrel=//p' PKGBUILD)"
           expected="$upstream-bun.$revision"
@@ -66,9 +68,6 @@ jobs:
             echo "Release $RELEASE_TAG does not match desktop version $version" >&2
             exit 1
           fi
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: canary
       - uses: dtolnay/rust-toolchain@stable
       - uses: actions/cache/restore@v4
         id: cargo-cache
@@ -85,8 +84,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libssl-dev librsvg2-dev pkg-config
       - run: bun --revision
       - id: platform
-        run: echo "name=$(node -p 'process.platform + "-" + process.arch')" >> "$GITHUB_OUTPUT"
-      - run: npm ci --ignore-scripts --no-audit --no-fund --fetch-retries=4
+        run: echo "name=$(bun -p 'process.platform + "-" + process.arch')" >> "$GITHUB_OUTPUT"
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: bun run postinstall
       - run: bun run build:desktop:bun
       - if: steps.platform.outputs.name == 'linux-x64'
@@ -121,14 +120,6 @@ jobs:
             paseo/dist/*.AppImage.sha256
           compression-level: 0
           if-no-files-found: error
-      - if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ inputs.release_tag }}
-        run: |
-          shopt -s nullglob
-          gh release upload "$RELEASE_TAG" dist/*-aot.tar.gz dist/*-aot.tar.gz.sha256 \
-            dist/*.AppImage dist/*.AppImage.sha256 --repo "$GITHUB_REPOSITORY" --clobber
       - uses: actions/cache/save@v4
         if: always() && steps.cargo-cache.outputs.cache-hit != 'true'
         with:
@@ -137,3 +128,40 @@ jobs:
             ~/.cargo/git
             paseo/packages/desktop-bun/src-tauri/target
           key: tauri-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('paseo/packages/desktop-bun/src-tauri/Cargo.lock') }}
+
+  release:
+    needs: [build]
+    if: startsWith(github.ref, 'refs/tags/bun-aot-v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: paseo-bun-*-aot
+          path: release-assets
+          merge-multiple: true
+      - name: Create or update GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          shopt -s nullglob
+          assets=(release-assets/*-aot.tar.gz release-assets/*-aot.tar.gz.sha256 release-assets/*.AppImage release-assets/*.AppImage.sha256)
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            version="${RELEASE_TAG#bun-aot-v}"
+            gh release create "$RELEASE_TAG" "${assets[@]}" \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "${GITHUB_SHA}" \
+              --title "Paseo Bun $version" \
+              --notes "Native Bun AOT + Elysia + Tauri v2 release ($version)." \
+              --latest
+          fi
+      - name: Verify published release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: python3 packaging/verify-release.py "$RELEASE_TAG"
