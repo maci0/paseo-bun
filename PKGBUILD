@@ -1,7 +1,7 @@
 # Maintainer: Paseo Bun contributors
 pkgname=paseo-bun
 pkgver=0.20.3
-pkgrel=1
+pkgrel=2
 pkgdesc='Paseo desktop and daemon with native Bun AOT, Elysia, Tauri v2 and UI performance patches'
 arch=('x86_64')
 url='https://github.com/maci0/paseo-bun'
@@ -11,7 +11,7 @@ makedepends=('bun' 'nodejs>=24' 'npm' 'rust' 'pkgconf')
 optdepends=('openssh: SSH connections and Git remotes')
 conflicts=('paseo-bun-bin')
 options=('!strip' '!debug')
-_commit=257bb6ac2c982f885a7bf8308acc411cdcdf2e17
+_commit=7a586e5f438169051a4547142d4290b608765d8a
 source=("paseo-bun-source::git+https://github.com/maci0/paseo.git#commit=${_commit}")
 sha256sums=('SKIP')
 
@@ -24,7 +24,7 @@ prepare() {
     return 1
   fi
   npm ci --ignore-scripts --no-audit --no-fund
-  npm run postinstall
+  bun run postinstall
 }
 
 build() {
