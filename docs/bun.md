@@ -99,7 +99,7 @@ runs these checks and uploads the archive plus checksum as an artifact.
 
 The `paseo/` submodule pins a commit in [maci0/paseo](https://github.com/maci0/paseo).
 Keep one fork branch per upstream version, named `<version>-bun`. The current
-branch is [0.20.2-bun](https://github.com/maci0/paseo/tree/0.20.2-bun).
+branch is [0.20.3-bun](https://github.com/maci0/paseo/tree/0.20.3-bun).
 
 For a patch to the current version, start from the latest commit on its branch.
 For a new version, replay the current fork branch onto the new upstream tag.
