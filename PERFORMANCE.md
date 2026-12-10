@@ -863,7 +863,7 @@ explicitly and include regressions alongside improvements.
 
 ## Upstream PR status
 
-GitHub status as of 2026-12-09. The table includes upstream performance PRs
+GitHub status as of 2026-12-10. The table includes upstream performance PRs
 and any other PRs linked from the benchmark rows.
 
 | PR | Change | Status |
@@ -974,13 +974,13 @@ and any other PRs linked from the benchmark rows.
 | [#12456](https://github.com/getpaseo/paseo/pull/12456) | perf(server): avoid per-agent filter allocations | Open |
 | [#12455](https://github.com/getpaseo/paseo/pull/12455) | perf(server): prepare History search matching once per request | Open |
 | [#12454](https://github.com/getpaseo/paseo/pull/12454) | perf(app): reuse query tokens and compact search highlight spans | Open |
-| [#12451](https://github.com/getpaseo/paseo/pull/12451) | fix(app): preserve search when reselecting History | Open |
-| [#12450](https://github.com/getpaseo/paseo/pull/12450) | perf(app): restore History immediately when clearing search | Open |
+| [#12451](https://github.com/getpaseo/paseo/pull/12451) | fix(app): preserve search when reselecting History | Closed |
+| [#12450](https://github.com/getpaseo/paseo/pull/12450) | perf(app): restore History immediately when clearing search | Closed |
 | [#12449](https://github.com/getpaseo/paseo/pull/12449) | perf(search): bound fuzzy text scoring to the edit-distance band | Open |
-| [#12130](https://github.com/getpaseo/paseo/pull/12130) | Avoid cloning and measuring closing web hover cards | Open |
+| [#12130](https://github.com/getpaseo/paseo/pull/12130) | Avoid cloning and measuring closing web hover cards | Closed |
 | [#12129](https://github.com/getpaseo/paseo/pull/12129) | Reuse existing chat row bounds during web layout | Open |
 | [#12127](https://github.com/getpaseo/paseo/pull/12127) | Skip legacy decoding for generated workspace IDs | Open |
-| [#10686](https://github.com/getpaseo/paseo/pull/10686) | Keep panel gestures stable while resizing a docked window | Open |
+| [#10686](https://github.com/getpaseo/paseo/pull/10686) | Keep panel gestures stable while resizing a docked window | Closed |
 | [#10669](https://github.com/getpaseo/paseo/pull/10669) | Stop sidebar host detection at the second distinct server | Open |
 | [#10668](https://github.com/getpaseo/paseo/pull/10668) | Bound diff scrolling and text-range work to the visible content | Open |
 | [#10664](https://github.com/getpaseo/paseo/pull/10664) | Defer stored agent snapshots until an archive page needs them | Open |
@@ -988,7 +988,7 @@ and any other PRs linked from the benchmark rows.
 | [#10662](https://github.com/getpaseo/paseo/pull/10662) | Resolve full agent UUIDs without paging through history | Closed |
 | [#10606](https://github.com/getpaseo/paseo/pull/10606) | Reuse the collator for workspace and project names | Closed |
 | [#10605](https://github.com/getpaseo/paseo/pull/10605) | Batch Unistyles web stylesheet writes | Closed |
-| [#10497](https://github.com/getpaseo/paseo/pull/10497) | Defer the web terminal renderer until it is needed | Open |
+| [#10497](https://github.com/getpaseo/paseo/pull/10497) | Defer the web terminal renderer until it is needed | Closed |
 | [#10495](https://github.com/getpaseo/paseo/pull/10495) | Compute web diff syntax color bands in one pass | Open |
 | [#10494](https://github.com/getpaseo/paseo/pull/10494) | Defer loading the web Mermaid runtime until a diagram mounts | Merged |
 | [#10493](https://github.com/getpaseo/paseo/pull/10493) | Reuse history indexes across tool calls and assistant messages | Open |

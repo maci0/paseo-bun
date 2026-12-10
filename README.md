@@ -1,26 +1,42 @@
-# Paseo Bun + Elysia + Tauri v2
+# Paseo Bun
 
-The source checkout uses Paseo **0.20.2** with native Bun AOT CLI/daemon, an Elysia UI host,
-a Rust/Tauri v2 desktop window, and our large-history UI performance patch.
-Packaging follows [dsh-bun](https://github.com/evinelias/dsh-bun).
+[Paseo](https://github.com/getpaseo/paseo) **0.20.3** repackaged with a native Bun AOT CLI/daemon, an Elysia UI host, a Rust/Tauri v2 desktop window using the system WebView instead of Electron, and UI/server performance patches. Packaging follows [dsh-bun](https://github.com/evinelias/dsh-bun).
 
-[Linux, macOS, and Windows binaries (0.20.2-bun.124)](https://github.com/maci0/paseo-bun/releases/tag/bun-aot-v0.20.2-bun.124) ·
-[Desktop instructions](docs/bun-desktop.md) · [CLI instructions](docs/bun-dist.md) ·
-[Build from source](docs/bun.md)
+[Releases (0.20.3-bun.2)](https://github.com/maci0/paseo-bun/releases/tag/bun-aot-v0.20.3-bun.2) ·
+[Desktop guide](docs/bun-desktop.md) ·
+[CLI guide](docs/bun-dist.md) ·
+[Build from source](docs/bun.md) ·
+[Performance](PERFORMANCE.md)
 
-## TL;DR — download and start the desktop
+## Quick start
 
-Choose your platform in the [downloads table](#downloads).
+Pick your platform below, or grab an archive directly from the [downloads table](#downloads). No Node, Bun, or Electron installation is required. Your existing Paseo configuration and history stay in `~/.paseo`.
+
+### macOS
+
+Use `darwin-arm64` for Apple Silicon or `darwin-x64` for Intel:
+
+```sh
+release_url=https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.3-bun.2
+archive=paseo-bun-desktop-0.20.3-bun.2-darwin-arm64-aot.tar.gz
+curl -fLO "$release_url/$archive" &&
+curl -fLO "$release_url/$archive.sha256" &&
+shasum -a 256 -c "$archive.sha256" &&
+tar -xzf "$archive" &&
+mv "paseo-bun/Paseo Bun.app" /Applications/ &&
+xattr -dr com.apple.quarantine "/Applications/Paseo Bun.app" &&
+open "/Applications/Paseo Bun.app"
+```
+
+Builds are ad-hoc signed without Apple notarization, so clearing the quarantine attribute (or approving the app in System Settings) is needed on first launch.
 
 ### Linux x64
 
-Linux x64 only. Requires **glibc 2.39+, GTK 3 and WebKitGTK 4.1**
-(for example Ubuntu 24.04 with those runtime libraries installed).
-No separate Node, Bun or Electron installation is needed.
+Requires glibc 2.39+, GTK 3, and WebKitGTK 4.1 (Ubuntu 24.04 or newer with those libraries installed).
 
 ```sh
-release_url=https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.2-bun.124
-archive=paseo-bun-desktop-0.20.2-bun.124-linux-x64-aot.tar.gz
+release_url=https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.3-bun.2
+archive=paseo-bun-desktop-0.20.3-bun.2-linux-x64-aot.tar.gz
 curl -fLO "$release_url/$archive" &&
 curl -fLO "$release_url/$archive.sha256" &&
 sha256sum -c "$archive.sha256" &&
@@ -28,129 +44,77 @@ tar -xzf "$archive" &&
 ./paseo-bun/paseo-bun-desktop
 ```
 
-### macOS
-
-Download the `darwin-arm64` archive for Apple Silicon or `darwin-x64` for Intel,
-plus its matching checksum. Verify and extract, then open `paseo-bun/Paseo Bun.app`.
-For example, on Apple Silicon (use `darwin-x64` for Intel):
-
-```sh
-release_url=https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.2-bun.124
-archive=paseo-bun-desktop-0.20.2-bun.124-darwin-arm64-aot.tar.gz
-curl -fLO "$release_url/$archive" &&
-curl -fLO "$release_url/$archive.sha256" &&
-shasum -a 256 -c "$archive.sha256" &&
-tar -xzf "$archive" &&
-open "paseo-bun/Paseo Bun.app"
-```
-
-Move the entire `.app` to Applications to install it. Builds are ad-hoc signed,
-without Apple notarization; Gatekeeper may require approval in System Settings.
-
-### Windows x64
-
-Download the `win32-x64` archive and its checksum. Compare the SHA-256 using
-`Get-FileHash -Algorithm SHA256 <archive>`, then extract the entire directory:
-
-```powershell
-tar -xzf paseo-bun-desktop-0.20.2-bun.124-win32-x64-aot.tar.gz
-.\paseo-bun\paseo-bun-desktop.exe
-```
-
-Requires Microsoft WebView2 Runtime. Builds are not Authenticode signed, so
-Windows may display a publisher warning. Keep all DLLs and other assets beside
-the executables. No Node or Bun installation is required.
-
-The desktop reuses your local daemon, or starts one if absent. Closing the window
-leaves the daemon and agents running. The local daemon is identified by its
-persisted server ID; other connected hosts remain remote.
-
-## Downloads
-
-All downloads below are from **0.20.2-bun.124**. Linux x64 also has an
-[AppImage](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.2-bun.124/Paseo-Bun-0.20.2-bun.124-x86_64.AppImage) and
-[SHA-256 checksum](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.2-bun.124/Paseo-Bun-0.20.2-bun.124-x86_64.AppImage.sha256).
-
-| Platform            | Desktop                                                                                                                          | Checksum                                                                                                                                | CLI / web                                                                                                                | Checksum                                                                                                                        |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| Linux x64           | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.2-bun.124/paseo-bun-desktop-0.20.2-bun.124-linux-x64-aot.tar.gz)    | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.2-bun.124/paseo-bun-desktop-0.20.2-bun.124-linux-x64-aot.tar.gz.sha256)    | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.2-bun.124/paseo-bun-0.20.2-bun.124-linux-x64-aot.tar.gz)    | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.2-bun.124/paseo-bun-0.20.2-bun.124-linux-x64-aot.tar.gz.sha256)    |
-| macOS Apple Silicon | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.2-bun.124/paseo-bun-desktop-0.20.2-bun.124-darwin-arm64-aot.tar.gz) | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.2-bun.124/paseo-bun-desktop-0.20.2-bun.124-darwin-arm64-aot.tar.gz.sha256) | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.2-bun.124/paseo-bun-0.20.2-bun.124-darwin-arm64-aot.tar.gz) | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.2-bun.124/paseo-bun-0.20.2-bun.124-darwin-arm64-aot.tar.gz.sha256) |
-| macOS Intel         | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.2-bun.124/paseo-bun-desktop-0.20.2-bun.124-darwin-x64-aot.tar.gz)   | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.2-bun.124/paseo-bun-desktop-0.20.2-bun.124-darwin-x64-aot.tar.gz.sha256)   | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.2-bun.124/paseo-bun-0.20.2-bun.124-darwin-x64-aot.tar.gz)   | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.2-bun.124/paseo-bun-0.20.2-bun.124-darwin-x64-aot.tar.gz.sha256)   |
-| Windows x64         | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.2-bun.124/paseo-bun-desktop-0.20.2-bun.124-win32-x64-aot.tar.gz)    | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.2-bun.124/paseo-bun-desktop-0.20.2-bun.124-win32-x64-aot.tar.gz.sha256)    | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.2-bun.124/paseo-bun-0.20.2-bun.124-win32-x64-aot.tar.gz)    | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.2-bun.124/paseo-bun-0.20.2-bun.124-win32-x64-aot.tar.gz.sha256)    |
-
-Keep the **entire extracted directory** together: it includes native dependencies,
-plugins, notices and web assets. Both package types extract to `paseo-bun/`; unpack
-into separate directories if comparing them. Older builds remain on the
-[releases page](https://github.com/maci0/paseo-bun/releases).
-
-## Install under ~/.local/bin (Linux)
-
-After extracting the desktop archive:
+To install into `~/.local/bin` and add a desktop launcher after extracting:
 
 ```sh
 mkdir -p "$HOME/.local/bin" &&
 install_dir=$(mktemp -d "$HOME/.local/bin/paseo-bun-desktop.XXXXXX") &&
 cp -a paseo-bun/. "$install_dir/" &&
 ln -sfn "$install_dir/paseo-bun" "$HOME/.local/bin/paseo-bun" &&
-ln -sfn "$install_dir/paseo-bun-desktop" "$HOME/.local/bin/paseo-bun-desktop"
+ln -sfn "$install_dir/paseo-bun-desktop" "$HOME/.local/bin/paseo-bun-desktop" &&
 "$install_dir/install-desktop.sh"
-export PATH="$HOME/.local/bin:$PATH"
-paseo-bun-desktop
 ```
 
-See the [desktop guide](docs/bun-desktop.md) for runtime behavior and the
-[CLI guide](docs/bun-dist.md) for headless installation, updates and uninstalling.
-Your existing Paseo configuration/history lives in `~/.paseo` by default.
+On Arch Linux / CachyOS, use the root [PKGBUILD](PKGBUILD) to build from source or [packaging/arch/paseo-bun-bin/PKGBUILD](packaging/arch/paseo-bun-bin/PKGBUILD) for the prebuilt binaries ([instructions](docs/archlinux.md)).
 
-## Arch Linux / CachyOS
+### Windows x64
 
-Use the root [PKGBUILD](PKGBUILD) to build from source, or
-[packaging/arch/paseo-bun-bin/PKGBUILD](packaging/arch/paseo-bun-bin/PKGBUILD)
-to package the verified release binaries. [Installation instructions](docs/archlinux.md).
+Requires Microsoft WebView2 Runtime. Download the `win32-x64` archive and its checksum, verify with `Get-FileHash -Algorithm SHA256 <archive>`, then extract and run:
 
-## AOT and performance
+```powershell
+tar -xzf paseo-bun-desktop-0.20.3-bun.2-win32-x64-aot.tar.gz
+.\paseo-bun\paseo-bun-desktop.exe
+```
 
-Bun services use **native AOT with `--production --trim`**. The Rust shell uses
-Cargo release optimizations and LTO. React runs in the system WebKit WebView;
-dynamic plugins, generated JavaScript and external scripts remain interpreted.
-The daemon retains upstream Express handlers and protocol; Elysia hosts the
-desktop UI and HTTP/WebSocket proxy.
+Builds are not Authenticode signed, so Windows may show a publisher warning. Keep all DLLs and assets in the same directory as the executables.
 
-The 0.20.2-bun.124 release includes performance improvements in provider session
-lookup, diff processing, the Command Center, and model search.
+## Downloads
 
-Our indexed history hydration avoids repeated scans of a growing timeline.
-An isolated Chrome benchmark of 10,000 tool events measured **6,708.5 ms → 5.8 ms**.
-This is a synthetic hydration measurement, not whole-app or WebKit performance.
-[Performance improvements and timings](PERFORMANCE.md) ·
-[Upstream PR status](PERFORMANCE.md#upstream-pr-status) ·
-[Detailed benchmark results](benchmarks/results.md) ·
-[Benchmark commands](benchmarks/README.md) ·
-[Desktop hydration details](docs/bun-desktop.md#included-ui-performance-patch) ·
-[Upstream-ready patch](https://github.com/maci0/paseo/tree/perf/large-ui-data).
+All links below point to **0.20.3-bun.2**. Linux x64 also ships as an
+[AppImage](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.3-bun.2/Paseo-Bun-0.20.3-bun.2-x86_64.AppImage)
+([SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.3-bun.2/Paseo-Bun-0.20.3-bun.2-x86_64.AppImage.sha256)).
 
-## Build and compatibility
+| Platform | Desktop | Checksum | CLI / web | Checksum |
+| --- | --- | --- | --- | --- |
+| Linux x64 | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.3-bun.2/paseo-bun-desktop-0.20.3-bun.2-linux-x64-aot.tar.gz) | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.3-bun.2/paseo-bun-desktop-0.20.3-bun.2-linux-x64-aot.tar.gz.sha256) | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.3-bun.2/paseo-bun-0.20.3-bun.2-linux-x64-aot.tar.gz) | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.3-bun.2/paseo-bun-0.20.3-bun.2-linux-x64-aot.tar.gz.sha256) |
+| macOS Apple Silicon | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.3-bun.2/paseo-bun-desktop-0.20.3-bun.2-darwin-arm64-aot.tar.gz) | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.3-bun.2/paseo-bun-desktop-0.20.3-bun.2-darwin-arm64-aot.tar.gz.sha256) | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.3-bun.2/paseo-bun-0.20.3-bun.2-darwin-arm64-aot.tar.gz) | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.3-bun.2/paseo-bun-0.20.3-bun.2-darwin-arm64-aot.tar.gz.sha256) |
+| macOS Intel | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.3-bun.2/paseo-bun-desktop-0.20.3-bun.2-darwin-x64-aot.tar.gz) | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.3-bun.2/paseo-bun-desktop-0.20.3-bun.2-darwin-x64-aot.tar.gz.sha256) | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.3-bun.2/paseo-bun-0.20.3-bun.2-darwin-x64-aot.tar.gz) | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.3-bun.2/paseo-bun-0.20.3-bun.2-darwin-x64-aot.tar.gz.sha256) |
+| Windows x64 | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.3-bun.2/paseo-bun-desktop-0.20.3-bun.2-win32-x64-aot.tar.gz) | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.3-bun.2/paseo-bun-desktop-0.20.3-bun.2-win32-x64-aot.tar.gz.sha256) | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.3-bun.2/paseo-bun-0.20.3-bun.2-win32-x64-aot.tar.gz) | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.20.3-bun.2/paseo-bun-0.20.3-bun.2-win32-x64-aot.tar.gz.sha256) |
+
+Keep the entire extracted `paseo-bun/` directory together; it holds native addons, bundled plugins, notices, and web assets. Both archive types unpack to `paseo-bun/`, so extract them into separate directories if you compare both. Older releases are on the [releases page](https://github.com/maci0/paseo-bun/releases).
+
+## How it works
+
+The desktop app reuses your running local daemon or starts one automatically, and closing the window leaves the daemon and active agents running. Local daemons are matched by their persisted server ID, while other connected hosts stay remote.
+
+Bun services are compiled with native AOT (`--production --trim`) and the Rust shell is built with release optimizations and LTO. The daemon keeps upstream Express handlers and protocol; Elysia serves the web UI and HTTP/WebSocket proxy inside the system WebView. Dynamic plugins, generated JavaScript, and external scripts stay interpreted.
+
+## Performance
+
+Alongside the Bun AOT and Tauri packaging, this fork carries performance patches for provider session lookup, diff processing, Command Center search, model search, and large timeline hydration. On an isolated Chrome benchmark of 10,000 tool events, indexed history hydration dropped from 6,708.5 ms to 5.8 ms (synthetic hydration only, not full-app or WebKit numbers).
+
+- [Performance improvements and timings](PERFORMANCE.md)
+- [Upstream PR status](PERFORMANCE.md#upstream-pr-status)
+- [Detailed benchmark results](benchmarks/results.md) and [benchmark commands](benchmarks/README.md)
+- [Desktop hydration notes](docs/bun-desktop.md#included-ui-performance-patch)
+
+## Build from source
+
+Install the AOT-capable Bun, Rust, and platform prerequisites listed in the [desktop build guide](docs/bun-desktop.md#build), then run:
 
 ```sh
 git submodule update --init --recursive
 cd paseo
 npm ci --ignore-scripts --no-audit --no-fund
-npm run postinstall
+bun run postinstall
 bun run build:desktop:bun
 bun run test:bun
 ```
 
-Install the AOT-capable Bun, Rust and Linux development prerequisites described
-in the [desktop build guide](docs/bun-desktop.md#build). For the headless target,
-use `bun run build:bun`. Archives and SHA-256 files are written to `paseo/dist/`;
-`build-info.json` and `desktop-info.json` record compiler and source provenance.
-[GitHub Actions](https://github.com/maci0/paseo-bun/actions/workflows/bun.yml)
-builds and tests both distributions. See the [fork update and release guide](docs/bun.md#updating-the-paseo-fork)
-for source updates and publishing.
+Use `bun run build:bun` for the headless CLI/web package. Archives and `.sha256` files are written to `paseo/dist/`, with compiler and source provenance in `build-info.json` and `desktop-info.json`. [GitHub Actions](https://github.com/maci0/paseo-bun/actions/workflows/bun.yml) builds and tests all four targets; see [updating the Paseo fork](docs/bun.md#updating-the-paseo-fork) for release steps.
 
-This is an experimental prerelease. Electron-specific IPC, embedded Chromium
-browser automation and the Electron updater are not included. Voice inference
-and authenticated model turns have not been validated. macOS and Windows builds are not notarized or publisher-signed.
-Interactive desktop workflows on those systems still need manual validation.
+## Known limitations
+
+This is an experimental prerelease. Electron-specific IPC, embedded Chromium browser automation, and the Electron updater are not included. Voice inference and authenticated model turns have not been validated. macOS and Windows binaries are unsigned.
 
 [Upstream Paseo README](paseo/README.upstream.md) · [License](LICENSE)
