@@ -87,7 +87,7 @@ jobs:
       - id: platform
         run: echo "name=$(node -p 'process.platform + "-" + process.arch')" >> "$GITHUB_OUTPUT"
       - run: npm ci --ignore-scripts --no-audit --no-fund --fetch-retries=4
-      - run: npm run postinstall
+      - run: bun run postinstall
       - run: bun run build:desktop:bun
       - if: steps.platform.outputs.name == 'linux-x64'
         env:
@@ -105,7 +105,7 @@ jobs:
           bash scripts/build-bun-appimage.sh "$archive" "$image"
           XDG_DATA_HOME="$RUNNER_TEMP/appimage-smoke" APPIMAGE_EXTRACT_AND_RUN=1 "./$image" --version
       - run: bun test packages/desktop-bun/src/ui-host.test.ts packages/desktop-bun/src/updater.test.ts
-      - run: npx vitest run --config packages/server/vitest.config.ts packages/server/src/server/paseo-env.test.ts
+      - run: bunx vitest run --config packages/server/vitest.config.ts packages/server/src/server/paseo-env.test.ts
       - run: bun test scripts/aot-module-path.test.ts scripts/trace-path.test.ts scripts/linux-desktop.test.ts
       - if: runner.os != 'Windows'
         run: bun run test:bun
