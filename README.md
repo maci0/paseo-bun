@@ -1,4 +1,9 @@
-# Paseo Bun
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
+    <img src="docs/logo-light.svg" alt="Paseo Bun" width="380">
+  </picture>
+</h1>
 
 [Paseo](https://github.com/getpaseo/paseo) **0.20.3** repackaged with a native Bun AOT CLI/daemon, an Elysia UI host, a Rust/Tauri v2 desktop window using the system WebView instead of Electron, and UI/server performance patches. Packaging follows [dsh-bun](https://github.com/evinelias/dsh-bun).
 
