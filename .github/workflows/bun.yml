@@ -147,8 +147,19 @@ jobs:
         run: |
           shopt -s nullglob
           assets=(release-assets/*-aot.tar.gz release-assets/*-aot.tar.gz.sha256 release-assets/*.AppImage release-assets/*.AppImage.sha256)
-          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+          if published=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'); then
+            missing=()
+            for archive in release-assets/*-aot.tar.gz release-assets/*.AppImage; do
+              name=${archive##*/}
+              if ! grep -Fxq -- "$name" <<< "$published" && ! grep -Fxq -- "$name.sha256" <<< "$published"; then
+                test -f "$archive.sha256"
+                missing+=("$archive" "$archive.sha256")
+              fi
+            done
+            # Package recipes pin checksums, so preserve existing release files.
+            if (( ${#missing[@]} )); then
+              gh release upload "$RELEASE_TAG" "${missing[@]}" --repo "$GITHUB_REPOSITORY"
+            fi
           else
             version="${RELEASE_TAG#bun-aot-v}"
             gh release create "$RELEASE_TAG" "${assets[@]}" \
