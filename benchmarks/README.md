@@ -1497,5 +1497,43 @@ Benchmark `ProviderLineReader` (64 KiB chunks) and `createBoundedNdJsonStream`
 bun benchmarks/protocol-provider-line-reader.ts
 ```
 
+### App archived-workspace host merging
+
+Benchmark `mergeHostArchives()` and `latestArchiveFirst()` across 8 hosts ×
+2,000 archived workspaces (presorted, unsorted, tied timestamps, and `limit=1`).
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-archived-workspace-hosts.ts
+```
+
+### App PluginRegistry catalog installs
+
+Benchmark `PluginRegistry.installCatalog()` (steady-state reconnect and ~5%
+partial churn) and `publish()` across 200–2,000 plugins.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-plugin-registry.ts
+```
+
+### Server archived workspace list
+
+Benchmark `listArchivedWorkspaces()` across 5,000–20,000 archived workspaces
+for `!query` (`limit=50`), workspace-name queries, and rare agent-title queries.
+
+```sh
+bun benchmarks/server-workspace-archive-list.ts
+```
+
+### Server discovery-projections compat selectors
+
+Benchmark `selectCompatWorkspaceMcpList()` and `selectCompatAgentMcpList()`
+across 5,000–20,000 workspaces and agents with `cwd`, text query, label, and
+status filters.
+
+```sh
+bun benchmarks/server-discovery-projections.ts
+```
+
+
 
 

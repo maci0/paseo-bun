@@ -866,6 +866,10 @@ explicitly and include regressions alongside improvements.
 | Query server `AgentDirectory` (`queryAgents`) · 10k attention / 20k attention+cursor (`limit=50`) | 182.62 ms / 412.80 ms | 1.14 ms / 2.79 ms | 159.9× / 148.0× | [Benchmark](benchmarks/results.md#bounded-top-k-and-hoisted-filters-in-server-agentdirectory) | — |
 | Query server `WorkspaceDirectory` · 20k sorted (`project_id+name`) cursor / 20k query+cwd cursor (`limit=50`) | 1,425.56 ms / 52.53 ms | 107.91 ms / 18.14 ms | 13.21× / 2.90× | [Benchmark](benchmarks/results.md#bounded-top-k-and-hoisted-filters-in-server-workspacedirectory) | — |
 | Stream JSONL lines (`ProviderLineReader` 50k / `createBoundedNdJsonStream` 50k burst) | 109.10 ms / 213.32 ms | 32.30 ms / 98.93 ms | 3.38× / 2.16× | [Benchmark](benchmarks/results.md#zero-copy-fast-path-and-head-cursor-queue-in-providerlinereader) | — |
+| Merge archived workspaces across hosts (`mergeHostArchives`) · 8×2k unsorted / tied (`limit=30`) | 18.15 ms / 28.13 ms | 1.90 ms / 2.50 ms | 9.58× / 11.27× | [Benchmark](benchmarks/results.md#bounded-top-k-merge-in-app-archived-workspace-hosts) | — |
+| Install plugin catalog (`PluginRegistry.installCatalog`) · reconnect P=1k / partial churn P=2k | 29.667 ms / 102.553 ms | 1.133 ms / 18.292 ms | 26.19× / 5.61× | [Benchmark](benchmarks/results.md#indexed-installcatalog-and-cached-sort-keys-in-app-pluginregistry) | — |
+| List archived workspaces (`listArchivedWorkspaces`) · 10k / 20k `!query` (`limit=50`) (20k rare agent query 0.9×) | 26.05 ms / 59.61 ms | 3.95 ms / 10.19 ms | 6.6× / 5.9× | [Benchmark](benchmarks/results.md#bounded-top-k-and-hoisted-scorers-in-server-workspace-archive-list) | — |
+| Select compat MCP lists (`discovery-projections`) · 20k agents default+cwd / 5k workspaces query+cwd (`limit=50`) | 257.89 ms / 31.58 ms | 23.83 ms / 4.28 ms | 10.8× / 7.4× | [Benchmark](benchmarks/results.md#bounded-top-k-and-hoisted-filters-in-server-discovery-projections) | — |
 
 ## Upstream PR status
 

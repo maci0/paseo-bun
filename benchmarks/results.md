@@ -8960,5 +8960,77 @@ equivalence.
 | `createBoundedNdJsonStream` (burst, 20k lines) | 88.21 ms | 46.30 ms | 1.91× |
 | `createBoundedNdJsonStream` (burst, 50k lines) | 213.32 ms | 98.93 ms | 2.16× |
 
+## Bounded top-K merge in app archived-workspace hosts
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-archived-workspace-hosts.ts`.
+It compares eager `new Date()` / `ArchivedWorkspace` construction and full O(N log N)
+sorting with uncached `localeCompare` in `mergeHostArchives` against a fast ISO-8601 UTC
+timestamp parser, cached `Intl.Collator`, O(N) `limit=1` scan, and bounded top-K heap
+merging that constructs `ArchivedWorkspace` only for the `limit` winners across 8 hosts ×
+2,000 archives, asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 8 hosts × 2,000 archives (presorted, `limit=30`) | 15.12 ms | 2.49 ms | 6.08× |
+| 8 hosts × 2,000 archives (unsorted, `limit=30`) | 18.15 ms | 1.90 ms | 9.58× |
+| 8 hosts × 2,000 archives (tied timestamps, `limit=30`) | 28.13 ms | 2.50 ms | 11.27× |
+| 8 hosts × 2,000 archives (presorted, `limit=1`) | 18.23 ms | 2.33 ms | 7.82× |
+| `latestArchiveFirst` direct sort (4,000 tied) | 2.90 ms | 2.56 ms | 1.14× |
+
+## Indexed `installCatalog` and cached sort keys in app `PluginRegistry`
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-plugin-registry.ts`.
+It compares triple O(P²) `.find()`/`.includes()` scans in `installCatalog`/`installPlugin`
+and per-comparison template-string + uncached `localeCompare` sorting in `publish()` against
+`Map`/`Set`-indexed lookups, preserved-installation fast paths, a cached `Intl.Collator`,
+and `WeakMap`-cached sort keys across 200–2,000 plugins, asserting `assert.deepEqual`
+equivalence on return values, snapshots, and disposal order.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| Reconnect unchanged catalog (P=200 / 500) | 2.997 ms / 6.294 ms | 0.299 ms / 0.670 ms | 10.03× / 9.39× |
+| Reconnect unchanged catalog (P=1,000 / 2,000) | 29.667 ms / 109.322 ms | 1.133 ms / 7.295 ms | 26.19× / 14.99× |
+| Partial churn ~5% (P=200 / 500) | 26.463 ms / 19.067 ms | 1.492 ms / 9.170 ms | 17.74× / 2.08× |
+| Partial churn ~5% (P=1,000 / 2,000) | 62.296 ms / 102.553 ms | 16.588 ms / 18.292 ms | 3.76× / 5.61× |
+| `publish()` sort (P=200 / 500 / 1,000 / 2,000) | 0.349 / 0.957 / 3.123 / 14.769 ms | 0.158 / 0.464 / 1.357 / 12.494 ms | 2.21× / 2.06× / 2.30× / 1.18× |
+
+## Bounded top-K and hoisted scorers in server `workspace-archive-list`
+
+Run `bun benchmarks/server-workspace-archive-list.ts`.
+It compares full O(N log N) sorting, uncached `localeCompare`, and per-agent query
+re-tokenization in `listArchivedWorkspaces` against a cached `Intl.Collator`, lazy-heapify
+bounded top-K selection for `!query`, single-pass O(A) latest-agent selection, and hoisted
+per-token `prepareTextFieldsScorer` with reusable scratch tuples across 5,000–20,000
+archived workspaces, asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 5k `!query` (`limit=50`) | 23.06 ms | 8.42 ms | 2.7× |
+| 5k query workspace name / rare agent (`limit=20`) | 207.34 ms / 240.22 ms | 101.03 ms / 107.13 ms | 2.1× / 2.2× |
+| 10k `!query` (`limit=50`) | 26.05 ms | 3.95 ms | 6.6× |
+| 10k query workspace name / rare agent (`limit=20`) | 386.72 ms / 541.47 ms | 204.94 ms / 209.78 ms | 1.9× / 2.6× |
+| 20k `!query` (`limit=50`) | 59.61 ms | 10.19 ms | 5.9× |
+| 20k query workspace name / rare agent (`limit=20`) | 433.96 ms / 813.13 ms | 222.62 ms / 856.15 ms | 1.9× / 0.9× |
+
+## Bounded top-K and hoisted filters in server `discovery-projections`
+
+Run `bun benchmarks/server-discovery-projections.ts`.
+It compares full O(N log N) sorting, per-entry query/cwd preparation, N-element path
+mapping in `inferCompatTargetPlatform`, and uncached `localeCompare` in
+`selectCompatWorkspaceMcpList` / `selectCompatAgentMcpList` against hoisted
+`prepareTextFieldsMatchClass` + normalized `filterCwd`, cached `Intl.Collator`,
+streaming platform inference, and bounded top-K max-heap selection across 5,000–20,000
+entries, asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| ws 5k default+cwd / text query+cwd (`limit=50`) | 14.72 ms / 31.58 ms | 2.88 ms / 4.28 ms | 5.1× / 7.4× |
+| ws 10k default+cwd / text query (`limit=50`) | 17.62 ms / 65.00 ms | 8.83 ms / 41.48 ms | 2.0× / 1.6× |
+| ws 20k default+cwd / text query+cwd (`limit=50`) | 37.66 ms / 62.35 ms | 12.33 ms / 27.62 ms | 3.1× / 2.3× |
+| agent 5k default+cwd / text query+cwd (`limit=50`) | 61.13 ms / 24.51 ms | 10.52 ms / 13.00 ms | 5.8× / 1.9× |
+| agent 10k default+cwd / text query+labels (`limit=50`) | 70.65 ms / 14.14 ms | 7.79 ms / 8.21 ms | 9.1× / 1.7× |
+| agent 20k default+cwd / text query+cwd+statuses (`limit=50`) | 257.89 ms / 86.72 ms | 23.83 ms / 32.18 ms | 10.8× / 2.7× |
+
+
 
 
