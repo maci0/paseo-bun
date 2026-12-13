@@ -2080,3 +2080,49 @@ and 5,000 timeline items.
 ```sh
 bun benchmarks/app-timeline-reconcile.ts
 ```
+
+### Server OMP and Pi tool-call mappers
+
+Benchmark OMP and Pi tool-call parsing/detail mapping (12 cases × 2,000), `toolFailureMessage` on
+large error outputs (200×), and `OmpHistoryMapper.mapMessages` across 40 tool calls including 3 MB
+non-error outputs.
+
+```sh
+bun run benchmarks/server-omp-pi-tool-mappers.ts
+```
+
+### Server unified diff parser and Git patch loader
+
+Benchmark `parseDiff` and `Patches.load` section splitting across 100 KB, 1 MB, and 5 MB unified
+diffs.
+
+```sh
+bun run benchmarks/server-unified-diff-parse.ts
+```
+
+### Server Claude streaming partial JSON parser
+
+Benchmark `parsePartialJson` across 10 KB Write streams, 50 KB Edit streams, 50 KB unescaped Write
+streams, and dense literal/number streams.
+
+```sh
+bun run benchmarks/server-claude-partial-json.ts
+```
+
+### Server Claude session descriptor and custom-title scanners
+
+Benchmark `parseClaudeSessionDescriptor` and `readLastClaudeCustomTitle` across 2 MB and 10 MB
+Claude JSONL transcripts with EOF and mid-file custom titles.
+
+```sh
+bun run benchmarks/server-claude-session-descriptor.ts
+```
+
+### Server OpenCode v2 timeline streaming and tool-part dedup
+
+Benchmark `V2Timeline` 5,000-token monotonic `delta()` streams and 500 unsettled `toolPart()` polls
+(5 tools per poll).
+
+```sh
+bun run benchmarks/server-opencode-v2-timeline.ts
+```

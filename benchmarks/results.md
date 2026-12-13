@@ -10100,3 +10100,90 @@ compaction (`assert.deepEqual` and immutability verified across all sizes, paire
 | `replaceWithCanonicalStream` (N=500) | 3.19 ms | 1.71 ms | 1.9× |
 | `replaceWithCanonicalStream` (N=2,000) | 35.29 ms | 3.53 ms | 10.0× |
 | `replaceWithCanonicalStream` (N=5,000) | 146.23 ms | 6.09 ms | 24.0× |
+
+## Zero-Zod structural validators and gated error scan in OMP and Pi tool-call mappers
+
+Run `bun run benchmarks/server-omp-pi-tool-mappers.ts`.
+Replaces Zod `safeParse` on hot paths in `packages/server/src/server/agent/providers/omp/tool-call-detail.ts`
+and `pi/tool-call-mapper.ts` with direct zero-Zod structural validators (preserving exact shapes,
+null-arg omission, finite-number checks, text-block key stripping, unknown-block passthrough, and
+lazy copy-on-image in `splitPiToolResultImages`), gates `toolFailureMessage(result)` behind `isError`
+in `omp/message-history.ts`, and replaces `.split("\n").find(...)` with an `indexOf("\n")` first-line
+scanner (`assert.deepEqual` verified across all cases, paired median ms).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| OMP tool-call parse+resolve+detail (12 cases × 2,000) | 143.19 ms | 7.76 ms | 18.44× |
+| Pi tool-call parse+splitImages+detail (12 cases × 2,000) | 386.98 ms | 8.51 ms | 45.49× |
+| OMP `toolFailureMessage` on large error output (200×) | 269.33 ms | 170.37 ms | 1.58× |
+| `OmpHistoryMapper.mapMessages` (40 tool calls incl. 3 MB non-error outputs, 10×) | 1,093.21 ms | 36.21 ms | 30.19× |
+
+## Cursor-based indexOf scanning in server unified diff parser and Git patch loader
+
+Run `bun run benchmarks/server-unified-diff-parse.ts`.
+Replaces `/^diff --git /m` regex splitting, `.split("\n")`, and full-section `.includes()` scans in
+`packages/server/src/server/utils/diff-highlighter.ts` and `packages/server/src/server/diff/patches.ts`
+with cursor-based `indexOf("\n")` / `indexOf("\ndiff --git ")` scanning, header-only file-mode checks,
+charCode hunk-header parsing, zero-allocation `parseDiffHeaderPath`, and UTF-8 byte-limit length fast
+paths (`assert.deepEqual` verified across all sizes, paired median ms).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `parseDiff` 100 KB (103 KB, ×20) | 25.61 ms | 5.18 ms | 4.95× |
+| `parseDiff` 1 MB (1,028 KB, ×5) | 61.09 ms | 12.48 ms | 4.89× |
+| `parseDiff` 5 MB (5,123 KB, ×1) | 75.36 ms | 12.38 ms | 6.09× |
+| `Patches.load` split 100 KB (103 KB, ×50) | 28.56 ms | 4.92 ms | 5.80× |
+| `Patches.load` split 1 MB (1,028 KB, ×10) | 59.68 ms | 11.48 ms | 5.20× |
+| `Patches.load` split 5 MB (5,123 KB, ×3) | 92.92 ms | 15.86 ms | 5.86× |
+
+## SIMD indexOf string scanning and charCode parsing in server Claude partial-json
+
+Run `bun run benchmarks/server-claude-partial-json.ts`.
+Replaces per-character string concatenation, tail `input.slice(index)` allocations, and regex matching
+in `packages/server/src/server/agent/providers/claude/partial-json.ts` with `indexOf('"', ...)` /
+`indexOf("\\", ...)` run scanning, zero-tail-slice `startsWith(..., index)` literal dispatch,
+charCode number scanning with zero-allocation integer accumulation, and fast ASCII whitespace checks
+(`assert.deepEqual` verified at every chunk, paired median ms).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| Write stream 10 KB (84 chunks) | 26.11 ms | 9.51 ms | 2.7× |
+| Edit stream 50 KB (104 chunks) | 74.92 ms | 21.65 ms | 3.5× |
+| Write unescaped 50 KB (98 chunks) | 54.98 ms | 0.28 ms | 195.3× |
+| Dense literals/numbers (257 chunks) | 849.95 ms | 225.31 ms | 3.8× |
+
+## Byte-level pre-filtering and reused read buffers in server Claude session descriptor scanners
+
+Run `bun run benchmarks/server-claude-session-descriptor.ts`.
+Adds single-pass `Buffer.indexOf('"type"')` byte-level pre-filtering before UTF-8 decoding or
+`JSON.parse`, zero-copy `Buffer.subarray` single-chunk fast paths, chunk-level `"custom-title"` skip,
+and reused 256 KB read buffers in `parseClaudeSessionDescriptor` and `readLastClaudeCustomTitle`
+(`packages/server/src/server/agent/providers/claude/agent.ts`; `assert.deepEqual` verified across
+all transcripts, paired median ms). Sub-millisecond EOF `readCustomTitle` cases remain within noise
+(~0.06–0.07 ms delta) due to `fsPromises.open` fixed overhead.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `parseDescriptor` 2 MB (eof, 2.04 MB) | 8.62 ms | 4.83 ms | 1.8× |
+| `readCustomTitle` 2 MB (eof, 2.04 MB) | 0.37 ms | 0.43 ms | 0.9× |
+| `parseDescriptor` 2 MB (middle, 2.04 MB) | 7.49 ms | 3.69 ms | 2.0× |
+| `readCustomTitle` 2 MB (middle, 2.04 MB) | 6.08 ms | 3.01 ms | 2.0× |
+| `parseDescriptor` 10 MB (eof, 10.00 MB) | 31.03 ms | 18.29 ms | 1.7× |
+| `readCustomTitle` 10 MB (eof, 10.00 MB) | 0.30 ms | 0.37 ms | 0.8× |
+| `parseDescriptor` 10 MB (middle, 10.00 MB) | 29.75 ms | 18.30 ms | 1.6× |
+| `readCustomTitle` 10 MB (middle, 10.00 MB) | 21.32 ms | 15.93 ms | 1.3× |
+
+## O(1) monotonic delta sync and structural tool-part dedup in server OpenCode v2 timeline
+
+Run `bun run benchmarks/server-opencode-v2-timeline.ts`.
+Tracks `synced` + `pendingDelta` per text stream in `V2Timeline`
+(`packages/server/src/server/agent/providers/opencode/v2/timeline.ts`) so monotonic `delta()` and
+`flushStreams()` emit deltas in O(1) without O(L) `startsWith` checks or `utf16le` `Buffer`
+round-trips, and replaces `JSON.stringify(part)` in `toolPart()` with zero-allocation structural
+equality against a cloned snapshot (`assert.deepEqual` verified on emitted events, paired interleaved
+median ms).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `delta()` 5,000-token monotonic stream | 41.47 ms | 4.84 ms | 8.6× |
+| `toolPart()` 500 unsettled polls (5 tools/poll) | 50.78 ms | 15.57 ms | 3.3× |
