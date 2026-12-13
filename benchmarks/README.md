@@ -1862,6 +1862,51 @@ recorded in [`scale-100b-results.md`](scale-100b-results.md)).
 bun benchmarks/scale-100b-suite.ts
 ```
 
+### Server `project-icon` candidate pattern matching
+
+Benchmark `collectIconCandidatePaths` across 200, 500, and 1,000 directory entries
+(miss, exact hit, wildcard hit, and priority tie) on Node/V8.
+
+```sh
+node --experimental-strip-types benchmarks/server-project-icon.ts
+```
+
+### Server `unquoteGitPath` C-escape and octal UTF-8 decoding
+
+Benchmark `unquoteGitPath` across 1,000 paths × 50 repetitions (mixed, quoted-plain,
+octal CJK/emoji, and mixed UTF-8 escapes).
+
+```sh
+bun benchmarks/server-git-quoted-path.ts
+```
+
+### Server `WorkspaceLabelSequence` ring buffer and delta sync
+
+Benchmark `publish` (50k ops) and `synchronize` (head cursor, 1-delta, small delta, and
+full window) against the reference array implementation.
+
+```sh
+bun benchmarks/server-workspace-label-sequence.ts
+```
+
+### App `agent-heartbeats` selection and locale date formatting
+
+Benchmark `selectAgentHeartbeats` (400 schedules → 100/200 matches) and
+`formatHeartbeatRunTime` (10,000 calls, single and rotating locales).
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-agent-heartbeats.ts
+```
+
+### Client `daemon-client-transport-utils` UTF-8 encode/decode
+
+Benchmark `decodeMessageData` (`Buffer`, sliced `Uint8Array`, sliced `DataView`, browser
+fallback) and `encodeUtf8String` (short JSON and 4 KiB UTF-8).
+
+```sh
+bun benchmarks/client-transport-utils.ts
+```
+
 
 
 

@@ -9676,6 +9676,93 @@ and cached `Intl.Collator` + single-pass `selectWorkspaceMarkUnreadCandidate` fo
 | `workspace.mark_unread` (N=500) | 0.42 ms | 0.18 ms | 2.3× |
 | `workspace.mark_unread` (N=2,000) | 1.57 ms | 0.61 ms | 2.6× |
 
+## Precompiled icon patterns and Set-indexed lookups in server `project-icon`
+
+Run `node --experimental-strip-types benchmarks/server-project-icon.ts`.
+Precompiles `ICON_PATTERNS` into `COMPILED_ICON_PATTERNS` (with a bounded cache for
+custom patterns): exact filenames (`kind: "exact"`), single-`*` globs as zero-regex
+`{ prefix, suffix, minLen }` prefix/suffix checks, and cached `RegExp` fallback for
+multi-`*` patterns. `collectIconCandidatePaths` lazily builds a `Set<string>` of
+directory entries once for O(1) exact lookups while preserving exact pattern-then-entry
+candidate order (`assert.deepEqual` verified across 100 calls, median ms).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| Miss (200 / 500 / 1,000 entries) | 102.65 / 268.59 / 505.25 ms | 2.30 / 5.84 / 12.40 ms | 44.7× / 46.0× / 40.7× |
+| Exact hit (200 / 500 / 1,000 entries) | 106.74 / 317.32 / 614.31 ms | 2.77 / 6.26 / 13.33 ms | 38.6× / 50.7× / 46.1× |
+| Wildcard hit (200 / 500 / 1,000 entries) | 112.13 / 267.04 / 534.25 ms | 2.66 / 6.26 / 13.29 ms | 42.2× / 42.7× / 40.2× |
+| Priority tie (200 / 500 / 1,000 entries) | 110.55 / 263.58 / 518.50 ms | 3.16 / 6.77 / 13.81 ms | 35.0× / 39.0× / 37.6× |
+
+## Single-pass reusable Buffer and fast-path slice in server `unquoteGitPath`
+
+Run `bun benchmarks/server-git-quoted-path.ts`.
+Adds a zero-allocation `value.indexOf("\\", 1) === -1` fast path returning
+`value.slice(1, end)` when no escapes exist, and replaces `matchAll` + per-segment
+`Buffer.from`/`Buffer.concat` with a single-pass `charCodeAt` loop writing into a
+reusable scratch `Buffer` (4 KiB initial, capped at 64 KiB reusable) with direct octal
+arithmetic and UTF-8 encoding (`assert.deepEqual` verified across 1,000 paths × 50 reps,
+median ms).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| Mixed (1,000 paths × 50) | 281.42 ms | 15.29 ms | 18.4× |
+| Quoted plain (1,000 paths × 50) | 170.81 ms | 4.57 ms | 37.4× |
+| Octal CJK + emoji (1,000 paths × 50) | 709.30 ms | 37.57 ms | 18.9× |
+| Mixed UTF-8 + escapes (1,000 paths × 50) | 434.30 ms | 32.93 ms | 13.2× |
+
+## O(1) ring buffer and cursor-offset delta compaction in server `WorkspaceLabelSequence`
+
+Run `bun benchmarks/server-workspace-label-sequence.ts`.
+Replaces `journal.shift()` with a fixed-capacity circular ring buffer (`O(1)` overwrite,
+skipping subscriber event allocation when `subscribers.size === 0`), adds an O(1)
+head-cursor short-circuit (`cursor.afterSeq === headSeq`), an O(1) single-delta fast
+path, and ring-offset iteration over only the `Δ` delta entries with lazily cached
+lowercase keys (`assert.deepEqual` verified, median ms).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `publish` ×50k (`limit=256`) | 7.76 ms | 1.26 ms | 6.2× |
+| `publish` ×50k (`limit=1024`) | 6.92 ms | 1.61 ms | 4.3× |
+| `synchronize` head cursor (Δ=0, ×50k) | 91.53 ms | 14.56 ms | 6.3× |
+| `synchronize` 1-delta (Δ=1, ×50k) | 111.19 ms | 15.70 ms | 7.1× |
+| `synchronize` small delta (Δ=8, ×20k) | 82.15 ms | 41.53 ms | 2.0× |
+| `synchronize` full window (Δ=256, ×5k) | 379.30 ms | 203.13 ms | 1.9× |
+
+## Cached `Intl.DateTimeFormat` and precomputed `nextRunTime` in app `agent-heartbeats`
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-agent-heartbeats.ts`.
+Adds bounded (max 32 entries) locale-keyed `Intl.DateTimeFormat` caches in
+`formatHeartbeatRunTime` (with a separate `undefined` default-locale slot) and rewrites
+`selectAgentHeartbeats` with a 0/1-match fast path, O(M) `Date.parse` precomputation via
+decorated sort, and cached `Intl.Collator` (`compareText`) for `createdAt` tie-breaks
+(`assert.deepEqual` verified).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `selectAgentHeartbeats` (200 calls, 400 → 100 matches) | 63.90 ms | 13.39 ms | 4.77× |
+| `selectAgentHeartbeats` tie-heavy (200 calls, 400 → 200 matches) | 93.74 ms | 27.62 ms | 3.39× |
+| `formatHeartbeatRunTime` (10,000 calls, single locale `en`) | 676.92 ms | 18.70 ms | 36.20× |
+| `formatHeartbeatRunTime` (10,000 calls, rotating `en`/`fr`/`ja`) | 4,268.68 ms | 22.20 ms | 192.27× |
+
+## Hoisted `TextEncoder`/`TextDecoder` and zero-copy `Buffer` decode in client transport utils
+
+Run `bun benchmarks/client-transport-utils.ts`.
+Hoists lazily-initialized module-level `TextDecoder` and `TextEncoder` singletons,
+adds a direct `Buffer.isBuffer(data) ? data.toString("utf8")` fast path in
+`decodeMessageData`, replaces `new Uint8Array(...)` + `Buffer.from(view)` full payload
+copies with zero-copy `Buffer.from(data.buffer, data.byteOffset, data.byteLength).toString("utf8")`,
+and reuses the shared `TextEncoder` in `encodeUtf8String` (`assert.deepEqual` verified).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `decodeMessageData` Buffer 4 KiB (10,000×) | 27.90 ms | 12.70 ms | 2.20× |
+| `decodeMessageData` Uint8Array slice 4 KiB (10,000×) | 72.76 ms | 60.07 ms | 1.21× |
+| `decodeMessageData` DataView slice 4 KiB (10,000×) | 70.78 ms | 59.61 ms | 1.19× |
+| `decodeMessageData` Buffer 64 KiB (2,000×) | 228.52 ms | 169.83 ms | 1.35× |
+| `decodeMessageData` browser Uint8Array 4 KiB (2,000×) | 12.47 ms | 11.13 ms | 1.12× |
+| `encodeUtf8String` short JSON (25,000×) | 9.34 ms | 3.85 ms | 2.43× |
+| `encodeUtf8String` 4 KiB UTF-8 (5,000×) | 20.78 ms | 18.28 ms | 1.14× |
+
 
 
 
