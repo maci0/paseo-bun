@@ -870,6 +870,11 @@ explicitly and include regressions alongside improvements.
 | Install plugin catalog (`PluginRegistry.installCatalog`) · reconnect P=1k / partial churn P=2k | 29.667 ms / 102.553 ms | 1.133 ms / 18.292 ms | 26.19× / 5.61× | [Benchmark](benchmarks/results.md#indexed-installcatalog-and-cached-sort-keys-in-app-pluginregistry) | — |
 | List archived workspaces (`listArchivedWorkspaces`) · 10k / 20k `!query` (`limit=50`) (20k rare agent query 0.9×) | 26.05 ms / 59.61 ms | 3.95 ms / 10.19 ms | 6.6× / 5.9× | [Benchmark](benchmarks/results.md#bounded-top-k-and-hoisted-scorers-in-server-workspace-archive-list) | — |
 | Select compat MCP lists (`discovery-projections`) · 20k agents default+cwd / 5k workspaces query+cwd (`limit=50`) | 257.89 ms / 31.58 ms | 23.83 ms / 4.28 ms | 10.8× / 7.4× | [Benchmark](benchmarks/results.md#bounded-top-k-and-hoisted-filters-in-server-discovery-projections) | — |
+| Reap terminal worker process trees (`terminal-worker-reaper`) · 10k procs × 100 roots candidates / 50 roots descendants (1-root cold 0.5×–0.6×) | 263.05 ms / 144.64 ms | 5.20 ms / 3.82 ms | 50.6× / 37.8× | [Benchmark](benchmarks/results.md#weakmap-process-index-and-head-cursor-bfs-in-terminal-worker-reaper) | — |
+| Drain `ForegroundTurnStream` event bursts (Node/V8) · 25k / 50k burst drain | 318.38 ms / 1,196.74 ms | 8.99 ms / 23.56 ms | 35.4× / 50.8× | [Benchmark](benchmarks/results.md#head-cursor-event-queue-in-server-foregroundturnstream) | — |
+| Build plugin Command Center contributions (`buildPluginCommandCenterContributions`) · 20×1k warm / cold `WeakMap` | 130.67 ms / 119.25 ms | 12.97 ms / 12.85 ms | 10.07× / 9.28× | [Benchmark](benchmarks/results.md#weakmap-action-index-in-app-plugin-command-center-contributions) | — |
+| Drain server file-observer classification queue (Node/V8) · 16k burst / 16k + `discardIgnored@500` (4k–8k 0.3×–0.9×) | 577.61 ms / 407.76 ms | 55.65 ms / 48.73 ms | 10.4× / 8.4× | [Benchmark](benchmarks/results.md#head-cursor-classification-queue-in-server-file-observers) | — |
+| Open & refresh plugin session attachments (`session-attachments`) · `open` 100p×30t / 100p×50t (100p×50t handoff 0.8×) | 50.18 ms / 164.36 ms | 1.19 ms / 6.51 ms | 42.0× / 25.2× | [Benchmark](benchmarks/results.md#indexed-tool-ownership-in-server-plugin-session-attachments) | — |
 
 ## Upstream PR status
 

@@ -1534,6 +1534,53 @@ status filters.
 bun benchmarks/server-discovery-projections.ts
 ```
 
+### Server terminal worker reaper
+
+Benchmark `collectDescendants()` and `collectTerminalCleanupCandidates()` across
+5,000–10,000 process table entries and 1–100 terminal roots.
+
+```sh
+bun benchmarks/server-terminal-worker-reaper.ts
+```
+
+### Server ForegroundTurnStream queue drain
+
+Benchmark `ForegroundTurnStream.events` draining 5,000–50,000 burst and
+interleaved turn events (run with `tsx` on Node/V8 to observe the `.shift()`
+Large Object Space cliff).
+
+```sh
+npx --prefix paseo tsx benchmarks/server-agent-run-state-stream.ts
+```
+
+### App plugin Command Center contributions
+
+Benchmark `buildPluginCommandCenterContributions()` across 20 plugins ×
+200–1,000 actions/items (warm and cold `WeakMap`).
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-plugin-cc-contributions.ts
+```
+
+### Server file-observer classification queue
+
+Benchmark draining 2,000–16,000 queued filesystem classifications and
+interleaved `discardIgnoredClassifications()` calls on Node/V8.
+
+```sh
+npx --prefix paseo tsx benchmarks/server-file-observer-queue.ts
+```
+
+### Server plugin session attachments
+
+Benchmark `PluginSessionAttachments.open()` and `refresh()` across 50–100
+plugins × 30–50 tools (collision-free, tool handoff, and stealing).
+
+```sh
+bun benchmarks/server-plugin-session-attachments.ts
+```
+
+
 
 
 

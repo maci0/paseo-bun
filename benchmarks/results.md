@@ -9031,6 +9031,89 @@ entries, asserting `assert.deepEqual` equivalence.
 | agent 10k default+cwd / text query+labels (`limit=50`) | 70.65 ms / 14.14 ms | 7.79 ms / 8.21 ms | 9.1× / 1.7× |
 | agent 20k default+cwd / text query+cwd+statuses (`limit=50`) | 257.89 ms / 86.72 ms | 23.83 ms / 32.18 ms | 10.8× / 2.7× |
 
+## WeakMap process index and head-cursor BFS in `terminal-worker-reaper`
+
+Run `bun benchmarks/server-terminal-worker-reaper.ts`.
+It compares per-root O(P) `snapshot.find()`, repeated `childrenByParent` rebuilds,
+and O(D²) `queue.shift()` in `collectDescendants` / `collectTerminalCleanupCandidates`
+against a `WeakMap`-cached `{ byPid, childrenByParent, bySessionId }` index and an
+O(1) BFS head index across 5,000–10,000 processes and 1–100 roots, asserting
+`assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `[descendants]` 5k procs × 50 / 100 roots | 60.31 ms / 114.64 ms | 7.68 ms / 7.42 ms | 7.8× / 15.5× |
+| `[candidates]` 5k procs × 50 / 100 roots | 45.51 ms / 65.82 ms | 8.69 ms / 7.72 ms | 5.2× / 8.5× |
+| `[descendants]` 10k procs × 50 / 100 roots | 144.64 ms / 253.33 ms | 3.82 ms / 7.52 ms | 37.8× / 33.7× |
+| `[candidates]` 10k procs × 50 / 100 roots | 92.71 ms / 263.05 ms | 5.89 ms / 5.20 ms | 15.8× / 50.6× |
+| `[descendants]` / `[candidates]` 10k procs × 1 deep root (4k desc, cold index) | 6.97 ms / 5.38 ms | 14.26 ms / 9.25 ms | 0.5× / 0.6× |
+
+## Head-cursor event queue in server `ForegroundTurnStream`
+
+Run `npx --prefix paseo tsx benchmarks/server-agent-run-state-stream.ts` (Node/V8).
+It compares O(E²) `this.queue.shift()` draining in `ForegroundTurnStream.events`
+against an O(1) amortized head-cursor queue with slot clearing and threshold
+compaction across 5,000–50,000 burst and interleaved events, asserting
+`assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 5k burst drain | 3.44 ms | 1.74 ms | 2.0× |
+| 10k burst drain | 5.35 ms | 3.30 ms | 1.6× |
+| 25k burst drain | 318.38 ms | 8.99 ms | 35.4× |
+| 50k burst drain | 1,196.74 ms | 23.56 ms | 50.8× |
+| 20k interleaved (`backlog=2000`) | 16.64 ms | 8.01 ms | 2.1× |
+
+## WeakMap action index in app plugin Command Center contributions
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-plugin-cc-contributions.ts`.
+It compares O(I × A) per-item `plugin.actions.find(...)` scans and repeated
+`source.pluginName(plugin.id)` calls in `buildPluginCommandCenterContributions`
+against a `WeakMap`-cached `actionsById` `Map` (keyed by `plugin.actions`) and
+lazily hoisted `pluginName` / `group` per plugin across 20 plugins × 200–1,000
+actions/items, asserting `assert.deepEqual` equivalence including `Object.keys(presentation)`.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 20 plugins × 200 actions/items (warm WeakMap, 3,560 rows) | 14.85 ms | 1.99 ms | 7.45× |
+| 20 plugins × 500 actions/items (warm WeakMap, 8,960 rows) | 64.45 ms | 10.55 ms | 6.11× |
+| 20 plugins × 1,000 actions/items (warm WeakMap, 17,900 rows) | 130.67 ms | 12.97 ms | 10.07× |
+| 20 plugins × 1,000 actions/items (cold WeakMap, 17,900 rows) | 119.25 ms | 12.85 ms | 9.28× |
+
+## Head-cursor classification queue in server file observers
+
+Run `npx --prefix paseo tsx benchmarks/server-file-observer-queue.ts` (Node/V8).
+It compares O(Q²) `classificationQueue.shift()` in `file-observer/internal/linux.ts`
+and `native-recursive.ts` against an O(1) head-cursor queue (`classificationQueueHead`)
+with GC slot clearing, `copyWithin` compaction, and head-aware `discardIgnoredClassifications`
+across 2,000–16,000 queued bursts, asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 2k burst drain | 9.12 ms | 8.65 ms | 1.1× |
+| 4k burst drain | 7.36 ms | 26.60 ms | 0.3× |
+| 8k burst drain | 18.28 ms | 19.94 ms | 0.9× |
+| 16k burst drain | 577.61 ms | 55.65 ms | 10.4× |
+| 4k burst + `discardIgnored@500` | 6.31 ms | 9.91 ms | 0.6× |
+| 16k burst + `discardIgnored@500` | 407.76 ms | 48.73 ms | 8.4× |
+
+## Indexed tool ownership in server plugin `session-attachments`
+
+Run `bun benchmarks/server-plugin-session-attachments.ts`.
+It compares O(C² × T²) nested `.find()`/`.some()` collision scans in `assertNoToolCollision`
+and `dropCollidingTools` plus intermediate tuple allocations in `toolOwners` against
+O(1) `Map`-indexed tool ownership and lazy `retainedByOwner` reference tracking across
+50–100 plugins × 30–50 tools, asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `open` 50p × 30t (1,500 tools) | 12.85 ms | 0.99 ms | 13.0× |
+| `open` 100p × 30t (3,000 tools) | 50.18 ms | 1.19 ms | 42.0× |
+| `open` 100p × 50t (5,000 tools) | 164.36 ms | 6.51 ms | 25.2× |
+| `refresh` 50p × 30t (no collisions / tool handoff / 10% stealing) | 6.61 / 6.72 / 5.21 ms | 5.28 / 1.17 / 2.23 ms | 1.3× / 5.7× / 2.3× |
+| `refresh` 100p × 30t / 100p × 50t (tool handoff) | 10.29 ms / 16.90 ms | 4.70 ms / 20.62 ms | 2.2× / 0.8× |
+
+
 
 
 
