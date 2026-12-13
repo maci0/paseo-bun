@@ -1952,6 +1952,40 @@ mostly plain + blank padding, dense ANSI, and scrollback window).
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-terminal-viewport.ts
 ```
 
+### Server `claude/task-notification-tool-call` parsing and replay IDs
 
+Benchmark `assignTaskNotificationReplayIds`, `mapTaskNotificationUserContentToToolCall`,
+and `readTaskNotificationOutcomeFromHistoryRecord` across 25,000 mixed Claude transcript
+records.
 
+```sh
+bun benchmarks/server-claude-task-notification.ts
+```
 
+### Server `pi/transcript` JSONL transcript reading
+
+Benchmark `readPiTranscript` across v3 branching (5k, 10k, 20k lines) and v1 legacy linear
+(10k lines) transcripts.
+
+```sh
+bun benchmarks/server-pi-transcript.ts
+```
+
+### Server `claude/tool-call-detail-parser` tool-call detail parsing
+
+Benchmark `parseClaudeToolCallDetail` across 10k partial streaming (`input: {}`), complete
+all-branch, mixed partial+complete, and unknown/MCP tool calls.
+
+```sh
+bun benchmarks/server-tool-call-detail-parser.ts
+```
+
+### App `replica-cache` stored-row hydration
+
+Benchmark `parseStoredPayload` across stored `agents`, `workspaces`, `projects`,
+`timelines` (10k and 20k items), and mixed 8k cold-start hydration (both parse+validate and
+validate-only).
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-replica-cache-hydrate.ts
+```

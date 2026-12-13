@@ -9844,6 +9844,71 @@ viewports, median ms).
 | 50×200 dense ANSI + attributes | 40.59 ms | 25.56 ms | 1.59× |
 | 50×200 scrollback `getBufferWindow` | 35.54 ms | 19.32 ms | 1.84× |
 
+## Direct structural validators and fast-reject in server `claude/task-notification-tool-call`
 
+Run `bun benchmarks/server-claude-task-notification.ts`.
+Replaces all hot-path Zod `.safeParse()` / `.parse()` calls in
+`claude/task-notification-tool-call.ts` with direct structural validators preserving exact
+field validation, passthrough fields, `origin` `.catch(undefined)` semantics, and strict
+array block rejection; adds fast-reject checks on `entry.type` / `subtype` /
+`<task-notification>` marker; and precompiles module-level tag/signature regexes
+(`assert.deepEqual` verified across 25,000 mixed transcript records, median ms).
 
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `assignTaskNotificationReplayIds` (25k mixed records) | 117.82 ms | 27.65 ms | 4.26× |
+| `mapTaskNotificationUserContentToToolCall` (25k mixed records) | 313.70 ms | 4.39 ms | 71.53× |
+| `readTaskNotificationOutcomeFromHistoryRecord` (25k mixed records) | 66.62 ms | 2.50 ms | 26.60× |
 
+## Single-pass line scanner and direct validators in server `pi/transcript`
+
+Run `bun benchmarks/server-pi-transcript.ts`.
+Replaces multi-pass `split("\n").filter().map()`, O(N) `records.shift()`, per-entry object
+spreads, and per-line/per-message Zod parsing in `readPiTranscript` with a single-pass
+`indexOf("\n", pos)` line scanner, direct tree construction in `byId`, in-place `null`
+visited marking for cycle detection, and exact structural validators matching all Zod v4
+record/message/content-block schemas (`assert.deepEqual` verified across all 4 scenarios,
+median ms).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| v3 branching 5k lines | 43.14 ms | 13.45 ms | 3.21× |
+| v3 branching 10k lines | 79.25 ms | 25.04 ms | 3.17× |
+| v3 branching 20k lines | 190.94 ms | 58.19 ms | 3.28× |
+| v1 legacy linear 10k lines | 76.31 ms | 19.84 ms | 3.85× |
+
+## Direct O(1) dispatch and zero-Zod parsers in server `claude/tool-call-detail-parser`
+
+Run `bun benchmarks/server-tool-call-detail-parser.ts`.
+Adds zero-Zod structural parsers in `tool-call-detail-primitives.ts` and replaces
+`ClaudeToolEnvelopeSchema.safeParse`, the 35-branch Zod `discriminatedUnion`, and the
+double-`safeParse` awaiting-arguments retry in `claude/tool-call-detail-parser.ts` with
+O(1) `Map` dispatch and single-pass awaiting fallback (`assert.deepEqual` verified across
+all tool branches and edge cases, median ms).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| Partial streaming `input: {}` (10k) | 317.50 ms | 1.15 ms | 276.7× |
+| Complete tool calls all branches (10k) | 154.59 ms | 7.74 ms | 20.0× |
+| Mixed partial + complete (10k) | 240.73 ms | 4.99 ms | 48.3× |
+| Unknown / MCP tools (10k) | 325.88 ms | 0.32 ms | 1,030.8× |
+
+## Zero-Zod exact structural validators in app `replica-cache` hydration
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-replica-cache-hydrate.ts`.
+Replaces recursive Zod `strictObject` / `discriminatedUnion` / `.refine()` validation in
+`parseStoredPayload` with zero-allocation exact structural validators in
+`stored-payload-validators.ts` (exact strict key-count checks, ISO-8601 UTC datetime and
+safe-integer checks, copy-on-write stripping/defaults/catch for nested non-strict protocol
+sub-objects, and removal of runtime Zod schema construction from `replica-cache/index.ts`,
+`assert.deepEqual` verified, median ms).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `agents` ×2,000 (`JSON.parse` + validate) | 64.85 ms | 15.29 ms | 4.2× |
+| `workspaces` ×2,000 (`JSON.parse` + validate) | 52.34 ms | 23.88 ms | 2.2× |
+| `projects` ×2,000 (`JSON.parse` + validate) | 4.72 ms | 2.33 ms | 2.0× |
+| `timelines` 200×50 items = 10k items | 76.41 ms | 26.10 ms | 2.9× |
+| `timelines` 2,000×10 items = 20k items | 141.41 ms | 52.63 ms | 2.7× |
+| Mixed cold-start 8k rows (`JSON.parse` + validate) | 383.19 ms | 104.73 ms | 3.7× |
+| Mixed cold-start 8k rows (validate-only) | 221.25 ms | 19.85 ms | 11.1× |
