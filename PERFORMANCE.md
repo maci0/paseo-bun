@@ -890,6 +890,10 @@ explicitly and include regressions alongside improvements.
 | Apply provider update progress (`applyProviderUpdateProgress`) · 20k 32B / 10k 32B burst | 2.20 ms / 1.00 ms | 0.03 ms / 0.03 ms | 81.1× / 33.0× | [Benchmark](benchmarks/results.md#backward-suffix-scan-in-app-applyproviderupdateprogress) | — |
 | Digest message receipts (`MessageReceipts` canonical JSON) · 10k already-sorted / 5k unsorted | 170.14 ms / 90.87 ms | 101.13 ms / 54.52 ms | 1.68× / 1.67× | [Benchmark](benchmarks/results.md#direct-canonical-json-serialization-in-server-message-receipts) | — |
 | List tunnel exposures & providers (`TunnelManager`) · 5k unique exposures / 5k providers (cold sort 0.9×) | 7.06 ms / 10.21 ms | 1.44 ms / 3.56 ms | 4.9× / 2.9× | [Benchmark](benchmarks/results.md#cached-collator-and-sorted-listing-caches-in-server-tunnelmanager) | — |
+| Record & snapshot WebSocket runtime metrics (Wave 21 second pass) · 5M ops total / 250k `getTopCounts` | 3,950.0 ms / 221.49 ms | 237.7 ms / 8.25 ms | 16.6× / 26.9× | [Benchmark](benchmarks/results.md#wave-21-flamegraph-second-pass-server-websocket-runtime-metrics) | — |
+| Score & classify text fields (`text-match`, Wave 21 second pass) · 1M `"fix lgn"` prepared / 50M `compareMatchClasses` | 1,490.22 ms / 2,038.17 ms | 524.48 ms / 900.90 ms | 2.84× / 2.26× | [Benchmark](benchmarks/results.md#wave-21-flamegraph-second-pass-protocol-text-match) | — |
+| Encode protocol binary diff frames (Wave 21 second pass) · 10k ASCII lines / 20k budget-split chunks | 15.50 ms / 50.04 ms | 3.45 ms / 11.06 ms | 4.49× / 4.52× | [Benchmark](benchmarks/results.md#wave-21-flamegraph-second-pass-protocol-binary-diff-frames) | — |
+| Stream JSONL lines (`ProviderLineReader`, Wave 21 second pass) · 50k lines / 50k `createBoundedNdJsonStream` | 57.71 ms / 150.90 ms | 27.77 ms / 80.56 ms | 2.08× / 1.87× | [Benchmark](benchmarks/results.md#wave-21-flamegraph-second-pass-protocol-providerlinereader) | — |
 
 ## Upstream PR status
 

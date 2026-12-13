@@ -9368,6 +9368,68 @@ sorted caches across 500–5,000 exposures/providers, asserting `assert.deepEqua
 | `listProviders` 500 / 2,000 / 5,000 | 0.97 / 4.00 / 10.21 ms | 0.48 / 1.45 / 3.56 ms | 2.0× / 2.8× / 2.9× |
 | `listExposures` / `listProviders` 2,000 (cold sort) | 2.67 ms / 4.10 ms | 2.84 ms / 4.44 ms | 0.9× / 0.9× |
 
+## Wave 21 flamegraph second pass: server WebSocket `runtime-metrics`
+
+Run `bun benchmarks/ws-runtime-metrics.ts`.
+Adds bounded timeline event-type string caching (`getTimelineEventType`), mutable counter
+cells with 1-slot last-key caching (`CounterMap`), `top.shouldAccept(count)` pre-filtering,
+and O(K) in-place median-of-3 Hoare Quickselect in `BoundedSampleReservoir`, asserting
+exact 4,096-sample quantile and top-K tie-breaking equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 1M ops total (record / snapshot) | 706.2 ms (89.2 / 617.0 ms) | 64.3 ms (63.9 / 0.390 ms) | 11.0× (snapshot 1,581.8×) |
+| 5M ops total (record / snapshot) | 3,950.0 ms (317.5 / 3,632.6 ms) | 237.7 ms (237.4 / 0.314 ms) | 16.6× (snapshot 11,571.2×) |
+| 1B ops streaming (optimized only) | — | 19.99 s (50.0 M ops/s · 1.778 ms snap · 42.64 MiB RSS) | — |
+| `getTopCounts` 100k / 250k keys (top 20) | 71.24 ms / 221.49 ms | 5.81 ms / 8.25 ms | 12.3× / 26.9× |
+| `snapshotAndReset` (100k counts + 50k latency types) | 90.12 ms | 18.12 ms | 5.0× |
+
+## Wave 21 flamegraph second pass: protocol `text-match`
+
+Run `bun benchmarks/protocol-text-match.ts`.
+Replaces per-call DP arrays in `boundedEditDistance` with reusable module-level
+`Int32Array` scratch rows, replaces regex word scanning in `matchFuzzy`/`hasFuzzyMatch`
+with a zero-allocation `charCodeAt` scanner, and eliminates intermediate `MatchScore` /
+`FuzzyPolicy` allocations in hot scoring paths, asserting exact equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `compareMatchClasses` (50M calls) | 2,038.17 ms | 900.90 ms | 2.26× |
+| `textFieldsMatchClass` `"stripe billing"` (1M, direct / prepared) | 1,341.27 ms | 770.47 ms / 493.36 ms | 1.74× / 2.72× |
+| `textFieldsMatchClass` `"fix auth"` (1M, direct / prepared) | 1,326.77 ms | 827.71 ms / 567.58 ms | 1.60× / 2.34× |
+| `textFieldsMatchClass` `"auth"` (1M, direct / prepared) | 929.08 ms | 619.89 ms / 513.45 ms | 1.50× / 1.81× |
+| `textFieldsMatchClass` `"fix lgn"` (1M, direct / prepared) | 1,490.22 ms | 807.57 ms / 524.48 ms | 1.85× / 2.84× |
+| `prepareTextFieldsScorer` `"stripe billing"` (1M) | 919.95 ms | 578.65 ms | 1.59× |
+
+## Wave 21 flamegraph second pass: protocol binary diff frames
+
+Run `bun benchmarks/protocol-diff-frames.ts`.
+Adds a capped reusable scratch `Writer`, feature-detected `Buffer.latin1Slice` /
+`Buffer.utf8Write` ASCII/UTF-8 fast paths with browser-safe `TextDecoder`/`TextEncoder`
+fallbacks, inlined 1–2 byte varint paths, and fused `readRuns`/`writeRuns`, asserting
+exact byte-for-byte encoding and decode roundtrip equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 10k highlighted lines (pure ASCII, 907 KiB) | 15.50 ms | 3.45 ms | 4.49× |
+| 10k highlighted lines (mixed ASCII + 5% UTF-8, 900 KiB) | 15.29 ms | 4.01 ms | 3.81× |
+| `encodeDiffFrame` 20k entries (892 KiB) | 11.19 ms | 3.89 ms | 2.88× |
+| `encodeDiffFrameChunks` 20k entries (4 chunks) | 9.51 ms | 4.71 ms | 2.02× |
+| `encodeDiffFrameChunks` 20k long-path entries (10 chunks, budget-split) | 50.04 ms | 11.06 ms | 4.52× |
+
+## Wave 21 flamegraph second pass: protocol `ProviderLineReader`
+
+Run `bun benchmarks/protocol-provider-line-reader.ts`.
+Adds a reusable capped scratch `Buffer` (4 KiB → 64 KiB) to eliminate split-line
+`subarray`/`Buffer.concat` allocations, a SIMD `isAscii` batch `latin1` fast path for
+pure-ASCII chunks, default UTF-8 `toString(undefined, ...)` decoding, and printable-ASCII
+`trim()` bypass in `createBoundedNdJsonStream`, asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `ProviderLineReader` 5k / 20k / 50k lines (64 KiB chunks) | 7.04 / 19.92 / 57.71 ms | 3.09 / 11.14 / 27.77 ms | 2.28× / 1.79× / 2.08× |
+| `createBoundedNdJsonStream` 5k / 20k / 50k lines (single-chunk burst) | 16.54 / 60.56 / 150.90 ms | 8.76 / 33.29 / 80.56 ms | 1.89× / 1.82× / 1.87× |
+
 
 
 
