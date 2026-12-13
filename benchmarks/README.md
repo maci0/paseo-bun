@@ -1625,6 +1625,51 @@ priority promotions, drains, and `clearQueue()` calls on Node/V8.
 npx --prefix paseo tsx benchmarks/server-workspace-git-queue.ts
 ```
 
+### App workspace label catalog merge
+
+Benchmark `mergeWorkspaceLabelCatalogs()` across 1–8 hosts × 100–1,000 labels
+(single-host fast path and multi-host deduplication).
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-workspace-labels-merge.ts
+```
+
+### Server ProviderUpdateOperation output queue
+
+Benchmark `ProviderUpdateOperation.append()` and `snapshot()` across 5,000–50,000
+streamed output chunks on Node/V8.
+
+```sh
+npx --prefix paseo tsx benchmarks/server-provider-update-op.ts
+```
+
+### App usage preferences
+
+Benchmark `arrangeUsageReports()` and `effectiveUsagePins()` across 500–5,000
+usage reports.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-usage-preferences.ts
+```
+
+### Server chat search
+
+Benchmark `normalizeSearchText()` and transcript search across 2,000–10,000 mixed
+Markdown, HTML-entity, and Unicode messages.
+
+```sh
+bun benchmarks/server-chat-search.ts
+```
+
+### Server schedule cron
+
+Benchmark `computeNextRunAt()` across 1,000–10,000 mixed UTC, IANA timezone,
+and sparse/leap-day cron schedules on Node/V8.
+
+```sh
+npx --prefix paseo tsx benchmarks/server-schedule-cron.ts
+```
+
 
 
 

@@ -880,6 +880,11 @@ explicitly and include regressions alongside improvements.
 | Select recent project combos (`selectRecentProjectCombos`) · 10k heavy ties (`limit=3`) / 2k no MRU (`limit=3`) | 50.64 ms / 5.71 ms | 11.38 ms / 1.60 ms | 4.45× / 3.56× | [Benchmark](benchmarks/results.md#bounded-top-k-and-lazy-workspace-indexing-in-app-recent-project-combos) | — |
 | Drain native terminal output (`createNativeTerminalOutputDrain`) · 8 MB / 16 MB streaming backlog | 42.57 ms / 160.86 ms | 3.43 ms / 17.76 ms | 12.4× / 9.1× | [Benchmark](benchmarks/results.md#chunked-write-buffers-and-head-cursors-in-app-native-terminal-output-drain) | — |
 | Queue & promote workspace git refreshes (`PriorityConcurrencyLimit`, Node/V8) · 20k clear / 10k clear (2k–5k drain 0.7×–0.9×) | 434.07 ms / 154.36 ms | 112.75 ms / 51.59 ms | 3.8× / 3.0× | [Benchmark](benchmarks/results.md#intrusive-doubly-linked-priority-lanes-in-server-workspacegitservice) | — |
+| Merge workspace label catalogs (`mergeWorkspaceLabelCatalogs`) · 8 hosts × 500 / 1,000 labels | 281.125 ms / 581.321 ms | 7.765 ms / 17.490 ms | 36.21× / 33.24× | [Benchmark](benchmarks/results.md#cached-collators-and-set-dedup-in-app-mergeworkspacelabelcatalogs) | — |
+| Stream `ProviderUpdateOperation` output (Node/V8) · 50k 4B / 10k 16B chunks (5k 16B 0.7×) | 105.21 ms / 2.07 ms | 5.01 ms / 0.57 ms | 21.0× / 3.6× | [Benchmark](benchmarks/results.md#head-cursor-output-queue-in-server-providerupdateoperation) | — |
+| Arrange usage reports & resolve pins (`usage/preferences`) · 5k default pins / 5k 10% `cardOrder` | 4.039 ms / 9.230 ms | 0.788 ms / 6.026 ms | 5.12× / 1.53× | [Benchmark](benchmarks/results.md#cached-collator-and-nested-map-pins-in-app-usage-preferences) | — |
+| Search server chat transcripts (`chat-search`) · `normalizeSearchText` 9k entity / 2k ASCII hits | 48.34 ms / 48.54 ms | 25.80 ms / 27.25 ms | 1.87× / 1.78× | [Benchmark](benchmarks/results.md#single-pass-entity-decode-and-ascii-fast-path-in-server-chat-search) | — |
+| Compute next cron run (`computeNextRunAt`, Node/V8) · 10k IANA timezones / 10k UTC dense | 5,686.62 ms / 181.58 ms | 77.49 ms / 3.39 ms | 73.4× / 53.5× | [Benchmark](benchmarks/results.md#cached-timezone-formatters-and-bitmask-matching-in-server-schedulecron) | — |
 
 ## Upstream PR status
 

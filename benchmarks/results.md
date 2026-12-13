@@ -9200,6 +9200,92 @@ refreshes and promotions, asserting `assert.deepEqual` equivalence on execution/
 | 10k queued + 5k promotes + clear | 154.36 ms | 51.59 ms | 3.0× |
 | 20k queued + 10k promotes + clear | 434.07 ms | 112.75 ms | 3.8× |
 
+## Cached collators and Set dedup in app `mergeWorkspaceLabelCatalogs`
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-workspace-labels-merge.ts`.
+It compares uncached `localeCompare` calls, unconditional catalog sorting, and `Map` +
+spread deduplication in `mergeWorkspaceLabelCatalogs` against cached module-level
+`Intl.Collator` instances, single-host fast path, and `Set` + direct result array
+across 1–8 hosts × 100–1,000 labels, asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 1 host × 500 labels (single-host fast path, merged=481) | 27.013 ms | 0.788 ms | 34.28× |
+| 4 hosts × 100 labels (merged=380) | 19.133 ms | 0.672 ms | 28.49× |
+| 4 hosts × 500 labels (merged=1,903) | 130.214 ms | 3.842 ms | 33.89× |
+| 8 hosts × 500 labels (merged=3,661) | 281.125 ms | 7.765 ms | 36.21× |
+| 8 hosts × 1,000 labels (merged=7,295) | 581.321 ms | 17.490 ms | 33.24× |
+
+## Head-cursor output queue in server `ProviderUpdateOperation`
+
+Run `npx --prefix paseo tsx benchmarks/server-provider-update-op.ts` (Node/V8).
+It compares O(N²) `this.output.shift()` in `ProviderUpdateOperation.append` against
+an O(1) amortized head-cursor queue (`outputHead`) with GC slot clearing, empty reset,
+and threshold compaction across 5,000–50,000 streamed chunks, asserting
+`assert.deepEqual` equivalence on snapshots.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 5k chunks (16 B, 64 KiB limit) | 1.08 ms | 1.44 ms | 0.7× |
+| 10k chunks (16 B, 64 KiB limit) | 2.07 ms | 0.57 ms | 3.6× |
+| 25k chunks (16 B, 64 KiB limit) | 4.42 ms | 2.54 ms | 1.7× |
+| 50k chunks (16 B, 64 KiB limit) | 9.93 ms | 2.96 ms | 3.4× |
+| 50k chunks (4 B, 64 KiB limit) | 105.21 ms | 5.01 ms | 21.0× |
+| 25k chunks + `snapshot@5000` | 4.30 ms | 1.75 ms | 2.5× |
+
+## Cached collator and nested-Map pins in app `usage/preferences`
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-usage-preferences.ts`.
+It compares uncached `localeCompare`, `rank.get` inside `.sort(...)`, and `JSON.stringify`
+pin keys in `arrangeUsageReports` / `effectiveUsagePins` against a cached `Intl.Collator`,
+partitioned `cardOrder` sorting, and nested `Map<string, Map<string, UsagePin>>` lookup
+across 500–5,000 reports, asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `arrangeUsageReports` (500 reports, empty `cardOrder`) | 0.532 ms | 0.371 ms | 1.43× |
+| `arrangeUsageReports` (5,000 reports, empty `cardOrder`) | 7.581 ms | 6.289 ms | 1.21× |
+| `arrangeUsageReports` (500 reports, 10% partial `cardOrder`) | 0.595 ms | 0.406 ms | 1.47× |
+| `arrangeUsageReports` (5,000 reports, 10% partial `cardOrder`) | 9.230 ms | 6.026 ms | 1.53× |
+| `effectiveUsagePins` (500 reports, default pins) | 0.552 ms | 0.135 ms | 4.08× |
+| `effectiveUsagePins` (5,000 reports, default pins) | 4.039 ms | 0.788 ms | 5.12× |
+
+## Single-pass entity decode and ASCII fast path in server `chat-search`
+
+Run `bun benchmarks/server-chat-search.ts`.
+It compares 7 separate HTML entity RegExp passes in `normalizeSearchText`, chained
+`.map().map().join().filter()` block extraction, and `text.matchAll()` iterators in
+`chat-search` against a single-pass entity lookup table, direct block loop, and
+zero-iterator `exec`/ASCII `indexOf` matching across 2,000–10,000 mixed messages,
+asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `normalizeSearchText` (9k entity) | 48.34 ms | 25.80 ms | 1.87× |
+| 2k mixed (single ASCII, hits) | 48.54 ms | 27.25 ms | 1.78× |
+| 5k mixed (single ASCII, hits) | 80.34 ms | 57.55 ms | 1.40× |
+| 10k mixed (single ASCII, hits) | 169.85 ms | 114.72 ms | 1.48× |
+| 10k mixed (multi-term, hits) | 165.73 ms | 145.30 ms | 1.14× |
+| 10k mixed (entity-heavy miss) | 74.43 ms | 47.00 ms | 1.58× |
+| 10k mixed (Unicode + entity) | 118.48 ms | 96.43 ms | 1.23× |
+
+## Cached timezone formatters and bitmask matching in server `schedule/cron`
+
+Run `npx --prefix paseo tsx benchmarks/server-schedule-cron.ts` (Node/V8).
+It compares per-call `Intl.DateTimeFormat` construction, cron re-parsing, linear
+`matchingMinutes.find`, and per-day `new Date` allocation in `computeNextRunAt` against
+bounded timezone offset reader and compiled cron bitmask caches, binary search over
+matching minutes, and integer UTC civil-date math across 1,000–10,000 calls, asserting
+`assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 1k mixed UTC + IANA | 324.66 ms | 10.39 ms | 31.2× |
+| 5k mixed UTC + IANA | 2,145.71 ms | 59.90 ms | 35.8× |
+| 10k UTC dense & weekday | 181.58 ms | 3.39 ms | 53.5× |
+| 10k IANA timezones | 5,686.62 ms | 77.49 ms | 73.4× |
+| 1k sparse & leap-day | 531.55 ms | 15.64 ms | 34.0× |
+
 
 
 
