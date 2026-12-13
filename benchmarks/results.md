@@ -9430,7 +9430,84 @@ pure-ASCII chunks, default UTF-8 `toString(undefined, ...)` decoding, and printa
 | `ProviderLineReader` 5k / 20k / 50k lines (64 KiB chunks) | 7.04 / 19.92 / 57.71 ms | 3.09 / 11.14 / 27.77 ms | 2.28× / 1.79× / 2.08× |
 | `createBoundedNdJsonStream` 5k / 20k / 50k lines (single-chunk burst) | 16.54 / 60.56 / 150.90 ms | 8.76 / 33.29 / 80.56 ms | 1.89× / 1.82× / 1.87× |
 
+## O(1) PCM chunk accumulation in server streaming STT providers
 
+Run `./paseo/node_modules/.bin/tsx benchmarks/server-speech-stt-buffers.ts`.
+Replaces O(C²) per-chunk `Buffer.concat` copying in `OpenAISTT`, `SherpaParakeetSTT`, and
+`SherpaParakeetRealtimeTranscriptionSession` with O(1) `pcmChunks: Buffer[]` accumulation
+plus single-pass WAV assembly / coalescing on `commit()` or throttled `decodeNow()`,
+asserting byte-for-byte `assert.deepEqual` equivalence across 500–4,000 × 640 B PCM16 chunks.
 
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `SherpaParakeetSTT` 500 / 2,000 / 4,000 chunks | 19.11 / 365.17 / 850.25 ms | 0.22 / 1.58 / 0.56 ms | 86.1× / 230.4× / 1,516.7× |
+| `OpenAISTT` WAV 500 / 2,000 / 4,000 chunks | 16.92 / 250.45 / 910.64 ms | 0.38 / 0.70 / 2.49 ms | 44.5× / 360.1× / 365.5× |
+| `SherpaRealtime` 500 / 2,000 / 4,000 chunks | 19.11 / 365.17 / 850.25 ms | 2.75 / 8.34 / 16.08 ms | 7.0× / 43.8× / 52.9× |
 
+## Hoisted codecs and zero-alloc wire validation in protocol `binary-frames`
+
+Run `bun benchmarks/protocol-binary-codecs.ts`.
+Hoists module-level `TextEncoder`/`TextDecoder` and scratch buffers, replaces per-frame
+`DataView` allocations with direct big-endian u16 byte arithmetic, uses O(1) opcode range
+checks in `demux`/`file-transfer-wire`/`terminal-wire`, and rewrites `assertPluginWireValue`
+to walk own properties with zero allocations on valid payloads, asserting `assert.deepEqual`
+wire equivalence across all codecs.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `demux` `decodeBinaryFrame` (100k mixed) | 85.53 ms | 45.04 ms | 1.90× |
+| `host-route` encode+decode (100k) | 255.64 ms | 79.16 ms | 3.23× |
+| `file-transfer` encode+decode (100k) | 283.53 ms | 151.30 ms | 1.87× |
+| `plugin` encode+decode (100k) | 313.04 ms | 133.40 ms | 2.35× |
+| `terminal` frame+resize (100k) | 104.34 ms | 85.62 ms | 1.22× |
+| `assertPluginWireValue` (500-key × 5k) | 604.51 ms | 167.46 ms | 3.61× |
+
+## Fast-path unchunked frames and single-copy chunk assembly in protocol `FrameTransport`
+
+Run `bun benchmarks/protocol-frame-transport.ts`.
+Reuses module-level `TextEncoder`/`TextDecoder`, adds a fast path for unchunked uncompressed
+frames skipping `AssembledFrame` allocation and dead `frameByteLength()` scans (using
+feature-detected `Buffer.byteLength`), replaces geometric doubling + `.slice()` chunk
+reassembly with single exact-sized concatenation, and inspects host-route headers directly
+in `routesEncodedFrame()`, asserting `assert.deepEqual` wire and delivered equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 10k text frames (1–256 KB) | 3,906.69 ms | 89.80 ms | 43.50× |
+| 1k compressed frames (4–32 KB) | 265.62 ms | 194.77 ms | 1.36× |
+| 500 × 1 MB chunked frames (64 KB chunks) | 852.70 ms | 369.61 ms | 2.31× |
+| 5k host-routed encoded frames | 8.55 ms | 10.12 ms | 0.84× |
+
+## Precompiled `DefaultsNode` graphs in protocol `message-defaults`
+
+Run `bun benchmarks/protocol-message-defaults.ts`.
+Precompiles `DefaultsNode` graphs once via `WeakMap` cache (eagerly compiling session
+outbound/inbound and agent snapshot tables into `Map`s) with flat property arrays, single-key
+wrapper fast paths, O(1) discriminator `Map`s, and primitive no-clone fast paths while
+preserving exact output and `===` reference identity on no-ops (`assert.deepEqual` + `===`
+verified).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 5k `timeline_response` (complete/no-op) | 12.65 ms | 0.69 ms | 18.43× |
+| 5k `timeline_response` (sparse defaults) | 18.39 ms | 0.87 ms | 21.08× |
+| 1k `fetch_agents_response` (complete/no-op) | 9.94 ms | 0.53 ms | 18.75× |
+| 1k `fetch_agents_response` (sparse defaults) | 7.99 ms | 0.90 ms | 8.84× |
+| 50k `agent_stream` (complete/no-op) | 91.16 ms | 24.13 ms | 3.78× |
+| 50k `agent_stream` (mixed defaults) | 112.01 ms | 19.12 ms | 5.86× |
+
+## `requestId`-indexed waiters and O(1) send queue in client `DaemonClient`
+
+Run `bun benchmarks/client-daemon-waiters.ts`.
+Adds an O(1) `waitersByRequestId` map (with single-waiter fast path and `Set` fallback for
+duplicate IDs) alongside `generalWaiters`, replaces `pendingSendQueue` array `findIndex` +
+`splice` with an O(1) `Set` preserving FIFO flush order, and guards trace metadata
+allocations behind `trace?.isEnabled() === true`, asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| Waiter dispatch (200 RPC + 10k stream) | 77.73 ms | 0.66 ms | 117.1× |
+| Real `DaemonClient` e2e (200 RPC + 10k) | — | 86.97 ms | — |
+| `pendingSendQueue` timeouts (1,000q / 900t) | 0.59 ms | 0.24 ms | 2.4× |
+| `pendingSendQueue` timeouts (4,000q / 3,800t) | 5.05 ms | 0.80 ms | 6.3× |
 

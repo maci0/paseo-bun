@@ -1715,7 +1715,50 @@ Benchmark `TunnelManager.listExposures()` and `listProviders()` across
 bun benchmarks/server-tunnels-manager.ts
 ```
 
+### Server streaming STT PCM chunk accumulation
 
+Benchmark `SherpaParakeetSTT`, `OpenAISTT` WAV assembly, and
+`SherpaParakeetRealtimeTranscriptionSession` across 500–4,000 × 640 B PCM16 chunks
+on Node/V8.
 
+```sh
+./paseo/node_modules/.bin/tsx benchmarks/server-speech-stt-buffers.ts
+```
 
+### Protocol binary-frame codecs
+
+Benchmark `demux`, `host-route`, `file-transfer-wire`, `plugin`, `terminal`, and
+`assertPluginWireValue` across 100k mixed binary frames and 500-key × 5k wire checks.
+
+```sh
+bun benchmarks/protocol-binary-codecs.ts
+```
+
+### Protocol `FrameTransport`
+
+Benchmark `FrameTransport` across 10k text frames (1–256 KB), 1k compressed frames,
+500 × 1 MB chunked frames (64 KB chunks), and 5k host-routed encoded frames.
+
+```sh
+bun benchmarks/protocol-frame-transport.ts
+```
+
+### Protocol `message-defaults`
+
+Benchmark `applySessionOutboundDefaults` across 5k `timeline_response`, 1k
+`fetch_agents_response`, and 50k `agent_stream` messages (complete/no-op and sparse
+defaults).
+
+```sh
+bun benchmarks/protocol-message-defaults.ts
+```
+
+### Client `DaemonClient` waiters and send queue
+
+Benchmark `DaemonClient` waiter dispatch (200 concurrent RPC waiters + 10k stream burst)
+and `pendingSendQueue` batch timeouts (1k–4k queued sends).
+
+```sh
+bun benchmarks/client-daemon-waiters.ts
+```
 

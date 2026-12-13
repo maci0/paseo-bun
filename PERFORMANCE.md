@@ -894,6 +894,11 @@ explicitly and include regressions alongside improvements.
 | Score & classify text fields (`text-match`, Wave 21 second pass) · 1M `"fix lgn"` prepared / 50M `compareMatchClasses` | 1,490.22 ms / 2,038.17 ms | 524.48 ms / 900.90 ms | 2.84× / 2.26× | [Benchmark](benchmarks/results.md#wave-21-flamegraph-second-pass-protocol-text-match) | — |
 | Encode protocol binary diff frames (Wave 21 second pass) · 10k ASCII lines / 20k budget-split chunks | 15.50 ms / 50.04 ms | 3.45 ms / 11.06 ms | 4.49× / 4.52× | [Benchmark](benchmarks/results.md#wave-21-flamegraph-second-pass-protocol-binary-diff-frames) | — |
 | Stream JSONL lines (`ProviderLineReader`, Wave 21 second pass) · 50k lines / 50k `createBoundedNdJsonStream` | 57.71 ms / 150.90 ms | 27.77 ms / 80.56 ms | 2.08× / 1.87× | [Benchmark](benchmarks/results.md#wave-21-flamegraph-second-pass-protocol-providerlinereader) | — |
+| Accumulate streaming STT PCM16 chunks (Node/V8) · 4k chunks `SherpaParakeetSTT` / `OpenAISTT` WAV / `SherpaRealtime` | 850.25 ms / 910.64 ms / 850.25 ms | 0.56 ms / 2.49 ms / 16.08 ms | 1,516.7× / 365.5× / 52.9× | [Benchmark](benchmarks/results.md#o1-pcm-chunk-accumulation-in-server-streaming-stt-providers) | — |
+| Encode & decode protocol binary frames · `host-route` 100k / `assertPluginWireValue` 500-key × 5k | 255.64 ms / 604.51 ms | 79.16 ms / 167.46 ms | 3.23× / 3.61× | [Benchmark](benchmarks/results.md#hoisted-codecs-and-zero-alloc-wire-validation-in-protocol-binary-frames) | — |
+| Transport protocol frames (`FrameTransport`) · 10k text (1–256 KB) / 500 × 1 MB chunked (5k host-routed 0.84×) | 3,906.69 ms / 852.70 ms | 89.80 ms / 369.61 ms | 43.50× / 2.31× | [Benchmark](benchmarks/results.md#fast-path-unchunked-frames-and-single-copy-chunk-assembly-in-protocol-frametransport) | — |
+| Apply protocol message defaults (`message-defaults`) · 5k sparse `timeline_response` / 1k no-op `fetch_agents_response` | 18.39 ms / 9.94 ms | 0.87 ms / 0.53 ms | 21.08× / 18.75× | [Benchmark](benchmarks/results.md#precompiled-defaultsnode-graphs-in-protocol-message-defaults) | — |
+| Dispatch `DaemonClient` waiters & send-queue timeouts · 200 RPC + 10k stream / 4k queue (3.8k timeouts) | 77.73 ms / 5.05 ms | 0.66 ms / 0.80 ms | 117.1× / 6.3× | [Benchmark](benchmarks/results.md#requestid-indexed-waiters-and-o1-send-queue-in-client-daemonclient) | — |
 
 ## Upstream PR status
 
