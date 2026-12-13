@@ -1762,3 +1762,49 @@ and `pendingSendQueue` batch timeouts (1k–4k queued sends).
 bun benchmarks/client-daemon-waiters.ts
 ```
 
+### App `utils/time` formatting
+
+Benchmark `describeTimeAgo` and `formatMessageTimestamp` across 10k mixed, weekday,
+and `>7d` dates with `assert.deepEqual` equivalence checks.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-utils-time.ts
+```
+
+### App stream reducer (`types/stream`)
+
+Benchmark `reduceStreamUpdate` (250–600 tool calls × 2 lifecycle events) and
+`flushHeadToTail` (1-item and 3-item heads into 500–2,000-item tails).
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-stream-reducer.ts
+```
+
+### App usage formatting (`usage/format`)
+
+Benchmark `formatPct`, `formatAmount`, `formatShortAmount`, `formatResetTime`, and
+`formatResetLabel`/`formatAgo` across 10k calls and `en`/`fr`/`ja` locales.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-usage-format.ts
+```
+
+### App assistant file links (`assistant-file-links/parse`)
+
+Benchmark `classifyAssistantFileLink`, `parseAssistantFileLink`, `parseFileProtocolUrl`,
+and `parseInlinePathToken` across 2,000 mixed tokens in POSIX and Windows modes.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-assistant-file-links.ts
+```
+
+### App markdown streaming stabilization (`streaming-stabilize`)
+
+Benchmark `stabilizeStreamingMarkdown` across `<T>`-heavy TypeScript prose, 150-row
+streaming GFM tables, 60-line plain paragraphs, and mixed documents.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-markdown-stabilize.ts
+```
+
+

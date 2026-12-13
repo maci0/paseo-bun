@@ -9511,3 +9511,87 @@ allocations behind `trace?.isEnabled() === true`, asserting `assert.deepEqual` e
 | `pendingSendQueue` timeouts (1,000q / 900t) | 0.59 ms | 0.24 ms | 2.4× |
 | `pendingSendQueue` timeouts (4,000q / 3,800t) | 5.05 ms | 0.80 ms | 6.3× |
 
+## Fixed month lookup and cached `Intl.DateTimeFormat` in app `utils/time`
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-utils-time.ts`.
+Replaces per-call `date.toLocaleDateString("en-US", { month: "short" })` in `describeAge`
+with a fixed 12-element month lookup table (preserving invalid-`Date` fallback) and caches
+module-level `Intl.DateTimeFormat` instances (`getWeekdayFormatter`, `getDateLabelFormatter`)
+for `formatMessageTimestamp`, asserting `assert.deepEqual` equivalence across 10k dates.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `describeTimeAgo` (mixed 10k) | 748.29 ms | 1.89 ms | 396.70× |
+| `describeTimeAgo` (>7d static dates 10k) | 1,206.92 ms | 0.80 ms | 1,514.05× |
+| `formatMessageTimestamp` (mixed 10k) | 1,151.61 ms | 49.37 ms | 23.33× |
+| `formatMessageTimestamp` (1–6d weekday 10k) | 1,071.74 ms | 28.54 ms | 37.55× |
+| `formatMessageTimestamp` (>7d full date 10k) | 836.78 ms | 23.59 ms | 35.48× |
+
+## Zero-alloc tool-call lookup and small-head fast path in app stream reducer
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-stream-reducer.ts`.
+Replaces URI-encoding scans in `findExistingTimelineIdentityIndex` with zero-allocation
+`findExistingAgentToolCallIndex` / `findExistingPluginTimelineIndex`, defers
+`agentToolCallIdentity` formatting until row creation, converts `applyTimelineTurnId` and
+`finalizeHeadItems` to copy-on-write, and adds a small-head fast path (`<= 4` items) to
+`flushHeadToTail` avoiding `new Set(tail.map(...))`, asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `live reduceStreamUpdate` (250 tool calls / 500 updates) | 87.51 ms | 11.56 ms | 7.57× |
+| `live reduceStreamUpdate` (600 tool calls / 1,200 updates) | 484.77 ms | 34.43 ms | 14.08× |
+| `flushHeadToTail` (1-item → 500-item tail, 500 flushes) | 47.19 ms | 5.41 ms | 8.72× |
+| `flushHeadToTail` (1-item → 2,000-item tail, 200 flushes) | 86.03 ms | 9.00 ms | 9.56× |
+| `flushHeadToTail` (3-item w/ dup → 2,000-item tail, 200 flushes) | 72.13 ms | 23.25 ms | 3.10× |
+
+## Bounded locale-keyed `Intl` formatter caches in app `usage/format`
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-usage-format.ts`.
+Adds bounded (max 32 locales + `undefined` default slot) locale-keyed
+`Map<string, Intl.NumberFormat | Intl.DateTimeFormat>` caches for all 11 `NumberFormat` and
+2 `DateTimeFormat` option sets while preserving locale fallback and `RangeError` behavior,
+asserting `assert.deepEqual` equivalence across 10k calls.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `formatPct` (10k, en/fr/ja) | 661.90 ms | 12.69 ms | 52.18× |
+| `formatAmount` (10k, all units, en/fr/ja) | 770.73 ms | 11.35 ms | 67.91× |
+| `formatShortAmount` (10k, all units, en/fr/ja) | 632.47 ms | 7.49 ms | 84.41× |
+| `formatResetTime` (10k, today/weekday/date) | 952.33 ms | 159.17 ms | 5.98× |
+| `formatResetLabel + formatAgo` (10k, `formatCount`) | 1,818.32 ms | 676.29 ms | 2.69× |
+
+## Gated `file:` URL parsing and threaded state in app `assistant-file-links`
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-assistant-file-links.ts`.
+Gates `new URL(trimmed)` in `parseFileProtocolUrl` on a fast ASCII `file:` prefix check so
+non-`file:` tokens never throw and catch `TypeError`, guards inline line-suffix regexes on
+trailing digit/`)`, and threads parsed state through `classifyAssistantFileLink` and
+`parseAssistantFileLink` to eliminate 5–6× redundant re-parsing, asserting `assert.deepEqual`
+equivalence across 2,000 mixed tokens and all option modes.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `classifyAssistantFileLink` (2k mixed, POSIX inferred) | 28.25 ms | 4.29 ms | 6.59× |
+| `classifyAssistantFileLink` (2k mixed, explicit+decode) | 19.35 ms | 4.78 ms | 4.05× |
+| `parseAssistantFileLink` (2k mixed, POSIX inferred) | 21.21 ms | 7.98 ms | 2.66× |
+| `parseAssistantFileLink` (2k mixed, Windows workspace) | 39.34 ms | 8.62 ms | 4.57× |
+| `parseFileProtocolUrl` (2k mixed) | 9.46 ms | 0.41 ms | 23.21× |
+| `parseInlinePathToken` (2k mixed) | 0.91 ms | 0.58 ms | 1.57× |
+
+## Sticky HTML scanning and offset-based table stabilization in app `streaming-stabilize`
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-markdown-stabilize.ts`.
+Replaces `source.slice(i)` + non-sticky regex in `scanHtmlToken`/`isKnownHtmlTagPrefixAt`
+with sticky `/y` `COMPLETE_HTML_TAG_RE` and `charCodeAt` checks (`O(B²)` → `O(B)`), operates
+directly on `source` offsets in `collectTrailingTableLines`/`stabilizeTrailingTable`/`splitTableCells`,
+and lazily allocates `lineContentStarts` `Map` only when `contentOffset !== line.start`,
+asserting per-frame `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `<T>`-heavy TS prose (60 sentences, step=32, 290 frames) | 164.46 ms | 74.89 ms | 2.20× |
+| 150-row streaming GFM table (step=16, 396 frames) | 19.53 ms | 12.82 ms | 1.52× |
+| 60-line plain paragraph (`quoteDepth=0`, step=24, 290 frames) | 118.40 ms | 56.98 ms | 2.08× |
+| Mixed TS generics + 80-row table + paragraphs (step=24, 443 frames) | 123.32 ms | 54.37 ms | 2.27× |
+
+
