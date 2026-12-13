@@ -2335,3 +2335,53 @@ Benchmark `decodeBase64ToBytes` (64 KB and 1 MB), `assertTransportFrameFits` (10
 ```sh
 bun run benchmarks/client-base64-utf8-frame.ts
 ```
+
+### Collator vs `localeCompare` sort hotpaths and gallery recent sort
+
+Paired benchmark of ISO 8601 `<`/`>` vs `localeCompare` in `gallery/listing` (`sort:recent`) and
+zero-argument `localeCompare` vs cached `Intl.Collator.compare` across `file-explorer`,
+`gallery/listing` (`sort:name`), `agent-command-autocomplete`, and `workspace-switcher` with
+`assert.deepEqual` equivalence verification.
+
+```sh
+npx --prefix paseo tsx benchmarks/collator-sort-hotpaths.ts
+```
+
+### OMP metrics, todo mapper, tool-result images, and host-tools dispatch
+
+Benchmark `ompReplyStep` (10k messages), `ompReplayedTurns` (10k messages), `todo-mapper`
+(5k todo lists × 3), `tool-result-images` (10k blocks), and `host-tools` dispatch (10k events)
+with `assert.deepEqual` equivalence verification.
+
+```sh
+bun run benchmarks/server-omp-metrics-and-helpers.ts
+```
+
+### OpenCode and ACP tool-call envelope extraction
+
+Benchmark OpenCode envelope parsing and `mapOpenCodeToolPart` (10,000 parts) plus ACP tool name
+extraction and `readToolIdentity` (10,000 frames) with `assert.deepEqual` equivalence verification.
+
+```sh
+bun run benchmarks/server-opencode-acp-tool-envelopes.ts
+```
+
+### GitHub CI status check rollup and batch polling
+
+Benchmark `parseStatusCheckRollup` and `fullBatchPollCycle` across 50 PRs × 60 check-run/status-context
+nodes × 200 cycles (600,000 nodes) with `assert.deepEqual` equivalence verification.
+
+```sh
+bun run benchmarks/server-github-ci-rollup.ts
+```
+
+### Server subagent replay, rate-limit usage, and diff-highlighter budgets
+
+Benchmark `readTotalTokens`, `parseClaudeSubagentMeta`, `readClaudeRateLimitUsage`,
+`readCodexRateLimitUsage` (10k entries/events), and `exceedsSourceBudget`, `hasOversizedLine`,
+and `buildFileContent` (200 KB × 200) with `assert.deepEqual` equivalence verification.
+
+```sh
+npx --prefix paseo tsx benchmarks/server-subagent-ratelimit-diffhl.ts
+```
+

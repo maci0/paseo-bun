@@ -10604,3 +10604,93 @@ verified across all workloads).
 | `assertTransportFrameFits` (256 KB near-limit, 200 iters) | 35.72 ms | 5.45 ms | 6.56× |
 | `assertTransportFrameFits` (1 MB near-limit, 50 iters) | 36.28 ms | 5.87 ms | 6.18× |
 | `decodeUtf8` (10k chunks) | 3.54 ms | 2.33 ms | 1.52× |
+
+## Direct ISO timestamp comparison for plugin gallery recent sort
+
+Run `npx --prefix paseo tsx benchmarks/collator-sort-hotpaths.ts`.
+Replaces `right.updatedAt.localeCompare(left.updatedAt)` in `SORTS.recent` of
+`packages/app/src/plugins/gallery/listing.ts` with direct `<`/`>` comparison on ISO 8601
+timestamps (`assert.deepEqual` verified across all 6 cases, median of 15 paired rounds).
+Zero-argument `localeCompare` was intentionally kept in `file-explorer/service.ts`,
+`gallery/listing.ts` (`SORTS.name`), `agent-command-autocomplete.ts`, and
+`workspace-switcher/internal/candidates.ts` after paired benchmarking showed `new Intl.Collator().compare`
+regressed performance by 1.17×–2.21× on Node 22 / V8.
+
+| Workload | Before / Collator (median) | After / Kept (median) | Speedup |
+| --- | ---: | ---: | ---: |
+| `gallery/listing filterDirectory` (`sort:recent`, 500 plugins) [`localeCompare` → ISO `<`/`>`] | 0.288 ms | 0.230 ms | 1.25× |
+| `file-explorer sortDirectoryEntries` (`by:name`, 2,000 mixed-case) [`Collator` vs kept `localeCompare`] | 3.616 ms | 1.763 ms | 2.05× (kept) |
+| `file-explorer sortDirectoryEntries` (`by:modified`, 2,000 mixed-case) [`Collator` vs kept `localeCompare`] | 1.828 ms | 1.407 ms | 1.30× (kept) |
+| `gallery/listing filterDirectory` (`sort:name`, 500 plugins) [`Collator` vs kept `localeCompare`] | 0.621 ms | 0.280 ms | 2.21× (kept) |
+| `agent-command-autocomplete filterAndRank` (1,000 items) [`Collator` vs kept `localeCompare`] | 1.913 ms | 1.183 ms | 1.62× (kept) |
+| `workspace-switcher buildCandidates` (1,000 items, limit 1,000) [`Collator` vs kept `localeCompare`] | 1.169 ms | 1.002 ms | 1.17× (kept) |
+
+## Zero-Zod structural validators and O(1) event dispatch in OMP metrics and helpers
+
+Run `bun run benchmarks/server-omp-metrics-and-helpers.ts`.
+Replaces remaining hot-path Zod `.parse()`/`.safeParse()` calls and per-call `ZodArray`
+allocations across `packages/server/src/server/agent/providers/omp/{metrics,todo-mapper,history,tool-result-images,host-tools}.ts`
+with direct zero-Zod structural validators, single-pass copy-on-image splitting, and O(1)
+`switch (event.type)` dispatch while preserving all exported Zod schemas in `rpc-types.ts`
+(`assert.deepEqual` verified across all workloads).
+
+| Workload | Before (median) | After (median) | Speedup |
+| --- | ---: | ---: | ---: |
+| `ompReplyStep` (10k messages) | 17.11 ms | 0.52 ms | 33.11× |
+| `ompReplayedTurns` (10k messages) | 36.80 ms | 8.81 ms | 4.18× |
+| `todo-mapper` (5k todo lists × 3) | 148.95 ms | 5.64 ms | 26.43× |
+| `tool-result-images` (10k blocks) | 12.69 ms | 0.60 ms | 21.29× |
+| `host-tools` dispatch (10k events) | 115.61 ms | 0.49 ms | 233.69× |
+
+## Zero-Zod structural extractors for OpenCode and ACP tool-call envelopes
+
+Run `bun run benchmarks/server-opencode-acp-tool-envelopes.ts`.
+Replaces per-tool-call Zod `z.union().transform().safeParse()` hot paths in
+`packages/server/src/server/agent/providers/opencode-agent.ts` (`mapOpenCodeToolPart`) and
+`packages/server/src/server/agent/providers/acp-agent.ts` (`readToolIdentity`) with zero-Zod
+structural extractors (`parseOpenCodeToolPartEnvelope`, `readACPToolName`) while keeping
+`OpencodeToolPartTimelineEnvelopeSchema` and `ACPToolNameSchema` intact (`assert.deepEqual`
+verified, paired interleaved median).
+
+| Workload | Before (median) | After (median) | Speedup |
+| --- | ---: | ---: | ---: |
+| OpenCode envelope parse (10,000 parts) | 52.09 ms | 1.46 ms | 35.7× |
+| OpenCode `mapOpenCodeToolPart` (10,000 parts) | 71.72 ms | 15.59 ms | 4.6× |
+| ACP tool name extract (10,000 frames) | 113.04 ms | 0.26 ms | 439.1× |
+| ACP `readToolIdentity` (10,000 frames) | 154.77 ms | 23.18 ms | 6.7× |
+
+## Zero-Zod structural validators for GitHub CI status check rollups and batch polling
+
+Run `bun run benchmarks/server-github-ci-rollup.ts`.
+Replaces per-check-run and per-PR Zod `.safeParse()`/`.parse()` calls in
+`packages/server/src/services/github-service.ts` (`parseStatusCheckRollup`,
+`toBatchStatusCheckRollupNode`, `distributeGitHubPollBatch`, `isTerminalOnDefaultBranch`,
+`loadBatchPullRequestChecks`, `mapReviewDecision`) with direct zero-Zod structural validators
+and guards the extra pending-check rollup scan in `finalizeBatchPullRequestChecks` behind
+`item.cacheKey` (`assert.deepEqual` verified across 50 PRs × 60 nodes × 200 cycles = 600,000 nodes).
+
+| Workload | Before (median) | After (median) | Speedup |
+| --- | ---: | ---: | ---: |
+| `parseStatusCheckRollup` (50 PRs × 60 nodes × 200 cycles) | 2,652.75 ms | 464.94 ms | 5.71× |
+| `fullBatchPollCycle` (`pollRepo + checksRepo + mapNodes + rollup`, 50 PRs × 60 nodes × 200 cycles) | 6,344.65 ms | 591.33 ms | 10.73× |
+
+## Zero-Zod subagent replay and rate-limit usage parsers plus fast diff-highlighter budget checks
+
+Run `npx --prefix paseo tsx benchmarks/server-subagent-ratelimit-diffhl.ts`.
+Replaces Zod hot paths in `packages/server/src/server/agent/providers/claude/subagents/replay-source.ts`
+(`parseClaudeSubagentMeta`, `readTotalTokens`), `claude/rate-limit-usage.ts` (`readClaudeRateLimitUsage`),
+and `codex/rate-limit-usage.ts` (`readCodexRateLimitUsage`) with direct zero-Zod structural parsers,
+and adds O(1) length fast paths in `exceedsSourceBudget`, `indexOf("\n", lineStart)` cursor scanning in
+`hasOversizedLine`, O(N) min/max bounds in `buildFileContent`, and `Buffer.allocUnsafe` in
+`packages/server/src/server/utils/diff-highlighter.ts` (`assert.deepEqual` verified across 25 alternating trials).
+
+| Workload | Before (median) | After (median) | Speedup |
+| --- | ---: | ---: | ---: |
+| `readTotalTokens` (10k entries) | 43.660 ms | 0.392 ms | 111.33× |
+| `parseClaudeSubagentMeta` (10k entries) | 19.598 ms | 9.863 ms | 1.99× |
+| `readClaudeRateLimitUsage` (10k events) | 125.844 ms | 20.024 ms | 6.28× |
+| `readCodexRateLimitUsage` (10k events) | 389.746 ms | 39.261 ms | 9.93× |
+| `exceedsSourceBudget` (200 KB + 60 KB × 200) | 12.088 ms | 0.097 ms | 124.03× |
+| `hasOversizedLine` (200 KB × 200) | 266.194 ms | 11.519 ms | 23.11× |
+| `buildFileContent` (200 KB / ~2.6k lines × 200) | 105.578 ms | 91.934 ms | 1.15× |
+
