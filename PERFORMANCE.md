@@ -863,6 +863,9 @@ explicitly and include regressions alongside improvements.
 | Reconcile & write provider snapshot cache (`reconcileCache` 10k / `writeRecord` ×40 at 5k) | 447.73 ms / 194.55 ms | 48.31 ms / 145.89 ms | 9.27× / 1.33× | [Benchmark](benchmarks/results.md#indexed-app-provider-snapshot-cache-reconciliation-and-writes) | — |
 | Encode protocol binary diff frames · 10k mixed UTF-8 lines / 20k budget-split chunks (4-chunk unsplit 0.99×) | 20.89 ms / 45.35 ms | 7.59 ms / 11.52 ms | 2.75× / 3.94× | [Benchmark](benchmarks/results.md#protocol-binary-diff-frame-encoding) | — |
 | Sync viewed agent timelines (`createViewedTimelineSync`) · 500 opened / 100 visible · 1,000 opened / 20 visible | 17,476.87 ms / 11,085.05 ms | 38.28 ms / 162.52 ms | 456.58× / 68.21× | [Benchmark](benchmarks/results.md#shadow-sets-and-invalidated-on-write-caches-in-viewed-timeline-sync) | — |
+| Query server `AgentDirectory` (`queryAgents`) · 10k attention / 20k attention+cursor (`limit=50`) | 182.62 ms / 412.80 ms | 1.14 ms / 2.79 ms | 159.9× / 148.0× | [Benchmark](benchmarks/results.md#bounded-top-k-and-hoisted-filters-in-server-agentdirectory) | — |
+| Query server `WorkspaceDirectory` · 20k sorted (`project_id+name`) cursor / 20k query+cwd cursor (`limit=50`) | 1,425.56 ms / 52.53 ms | 107.91 ms / 18.14 ms | 13.21× / 2.90× | [Benchmark](benchmarks/results.md#bounded-top-k-and-hoisted-filters-in-server-workspacedirectory) | — |
+| Stream JSONL lines (`ProviderLineReader` 50k / `createBoundedNdJsonStream` 50k burst) | 109.10 ms / 213.32 ms | 32.30 ms / 98.93 ms | 3.38× / 2.16× | [Benchmark](benchmarks/results.md#zero-copy-fast-path-and-head-cursor-queue-in-providerlinereader) | — |
 
 ## Upstream PR status
 

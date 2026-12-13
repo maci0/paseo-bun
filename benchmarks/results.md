@@ -8901,4 +8901,64 @@ and listener notifications.
 | 1,000 opened / 20 visible | 11,085.05 ms | 162.52 ms | 68.21× |
 | 1,000 opened / 200 visible | — (O(A×V×D)) | 169.50 ms | — |
 
+## Bounded top-K and hoisted filters in server `AgentDirectory`
+
+Run `bun benchmarks/server-agent-directory.ts`.
+It compares per-agent query re-tokenization, repeated `expandUserPath`, uncached
+`localeCompare`, and full O(N log N) sorting in `AgentDirectory.queryAgents` against
+hoisted `prepareTextFieldsMatchClass` + memoized candidate CWD expansion, cached
+`Intl.Collator`, cursor-first filtering, and bounded top-K heap selection (`limit + 1`)
+across 5,000–20,000 agents, asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 5k default sort + cwd (`limit=50`) | 37.83 ms | 2.34 ms | 16.1× |
+| 5k attention sort + cursor (`limit=50`) | 88.80 ms | 1.29 ms | 69.1× |
+| 5k text query + cwd (`limit=50`) | 26.67 ms | 9.49 ms | 2.8× |
+| 10k default sort + cwd + cursor (`limit=50`) | 78.38 ms | 4.31 ms | 18.2× |
+| 10k attention sort (`limit=50`) | 182.62 ms | 1.14 ms | 159.9× |
+| 10k text query + cursor (`limit=50`) | 48.96 ms | 22.28 ms | 2.2× |
+| 20k default sort + cwd (`limit=50`) | 158.29 ms | 13.06 ms | 12.1× |
+| 20k attention sort + cursor (`limit=50`) | 412.80 ms | 2.79 ms | 148.0× |
+| 20k text query + cwd + cursor (`limit=50`) | 98.87 ms | 37.07 ms | 2.7× |
+
+## Bounded top-K and hoisted filters in server `WorkspaceDirectory`
+
+Run `bun benchmarks/server-workspace-directory.ts`.
+It compares per-workspace query/cwd preparation, uncached `localeCompare`, and full
+O(N log N) sorting in `WorkspaceDirectory` against hoisted `prepareWorkspaceFilter`
+with a zero-allocation POSIX CWD prefix fast path, cached `Intl.Collator`, cursor-first
+filtering, and lazy-heapify bounded top-K selection across 5,000–20,000 workspaces,
+asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 5k query + cwd page 1 / cursor page 2 (`limit=50`) | 13.34 ms / 11.88 ms | 5.97 ms / 5.14 ms | 2.24× / 2.31× |
+| 5k unfiltered discovery page 1 / cursor page 2 (`limit=50`) | 7.74 ms / 8.03 ms | 6.39 ms / 5.91 ms | 1.21× / 1.36× |
+| 5k cold project activity (625) page 1 / cursor page 2 (`limit=50`) | 0.90 ms / 0.78 ms | 0.86 ms / 0.82 ms | 1.04× / 0.95× |
+| 5k sorted (`project_id+name`) page 1 / cursor page 2 (`limit=50`) | 299.63 ms / 281.14 ms | 34.07 ms / 27.01 ms | 8.80× / 10.41× |
+| 20k query + cwd page 1 / cursor page 2 (`limit=50`) | 46.81 ms / 52.53 ms | 22.40 ms / 18.14 ms | 2.09× / 2.90× |
+| 20k unfiltered discovery page 1 / cursor page 2 (`limit=50`) | 50.82 ms / 49.72 ms | 22.89 ms / 22.57 ms | 2.22× / 2.20× |
+| 20k cold project activity (2,500) page 1 / cursor page 2 (`limit=50`) | 3.72 ms / 3.86 ms | 2.25 ms / 2.33 ms | 1.65× / 1.66× |
+| 20k sorted (`project_id+name`) page 1 / cursor page 2 (`limit=50`) | 1,284.26 ms / 1,425.56 ms | 102.12 ms / 107.91 ms | 12.58× / 13.21× |
+
+## Zero-copy fast path and head-cursor queue in `ProviderLineReader`
+
+Run `bun benchmarks/protocol-provider-line-reader.ts`.
+It compares per-line `subarray`/`Buffer.concat` allocations in `ProviderLineReader.write`
+and O(M²) `queued.shift()` draining in `createBoundedNdJsonStream` against a direct
+zero-copy single-chunk UTF-8 fast path, reused chunk arrays, and an O(1) head-cursor
+queue across 5,000–50,000 mixed LF/CRLF JSONL lines, asserting `assert.deepEqual`
+equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `ProviderLineReader` (64 KiB chunks, 5k lines) | 9.10 ms | 3.64 ms | 2.50× |
+| `ProviderLineReader` (64 KiB chunks, 20k lines) | 26.20 ms | 17.06 ms | 1.54× |
+| `ProviderLineReader` (64 KiB chunks, 50k lines) | 109.10 ms | 32.30 ms | 3.38× |
+| `createBoundedNdJsonStream` (burst, 5k lines) | 32.13 ms | 9.93 ms | 3.24× |
+| `createBoundedNdJsonStream` (burst, 20k lines) | 88.21 ms | 46.30 ms | 1.91× |
+| `createBoundedNdJsonStream` (burst, 50k lines) | 213.32 ms | 98.93 ms | 2.16× |
+
+
 

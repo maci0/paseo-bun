@@ -1469,4 +1469,33 @@ and listener notifications.
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-viewed-timeline-sync.ts
 ```
 
+### Server AgentDirectory queries
+
+Benchmark `AgentDirectory.queryAgents()` across 5,000–20,000 agents for default
+sort, attention sort, text queries, `cwd` filters, and cursor pagination.
+
+```sh
+bun benchmarks/server-agent-directory.ts
+```
+
+### Server WorkspaceDirectory queries
+
+Benchmark `WorkspaceDirectory` across 5,000–20,000 workspaces for `query+cwd`,
+unfiltered discovery, cold project activity, and multi-key sorted pages with
+cursor pagination.
+
+```sh
+bun benchmarks/server-workspace-directory.ts
+```
+
+### Protocol ProviderLineReader and bounded NDJSON stream
+
+Benchmark `ProviderLineReader` (64 KiB chunks) and `createBoundedNdJsonStream`
+(single-chunk bursts) across 5,000–50,000 mixed LF/CRLF JSONL lines.
+
+```sh
+bun benchmarks/protocol-provider-line-reader.ts
+```
+
+
 
