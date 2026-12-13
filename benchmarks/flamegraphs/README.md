@@ -5,10 +5,46 @@ Zero-dependency profiling pipeline for Paseo's hottest CPU/memory kernels, pairi
 ## Contents
 
 - [`render-flamegraph.py`](./render-flamegraph.py) — Executable, zero-dependency Python 3.12 parser & renderer for `valgrind --tool=callgrind` (`callgrind.out.*`) and Node/V8 `.cpuprofile` JSON. Produces interactive standalone SVG flamegraphs (warm flame palette, hover tooltips, click-to-zoom, `Ctrl+F` regex search highlight) and prints Top-15 self/inclusive hotspots.
-- [`profile-kernels.ts`](./profile-kernels.ts) — Steady-state profiling driver exercising 4 core Paseo hot paths (`diff-frames`, `line-reader`, `text-match`, `ws-metrics`) in `--mode cpuprof` (~0.6–1.5s native) or `--mode callgrind` (~15–30s under Valgrind).
-- **16 Interactive SVG Flamegraphs** (8 BEFORE Wave 21 + 8 AFTER Wave 21 `db9d8c5b7`):
-  - `callgrind-{diff-frames,line-reader,text-match,ws-metrics}.svg` & `callgrind-*-after.svg`
-  - `cpuprof-{diff-frames,line-reader,text-match,ws-metrics}.svg` & `cpuprof-*-after.svg`
+- [`profile-kernels.ts`](./profile-kernels.ts) — Steady-state profiling driver exercising 4 Wave 21 core Paseo hot paths (`diff-frames`, `line-reader`, `text-match`, `ws-metrics`) in `--mode cpuprof` (~0.6–1.5s native) or `--mode callgrind` (~15–30s under Valgrind).
+- [`profile-waves25-36.ts`](./profile-waves25-36.ts) + [`baseline-markdown-math.ts`](./baseline-markdown-math.ts) + [`ts-resolve-hook.mjs`](./ts-resolve-hook.mjs) — Steady-state BEFORE/AFTER profiling driver for 4 headline Waves 25–36 hot paths (`codex-notifications`, `omp-rpc-events`, `markdown-math-scan`, `timeline-reconcile`) with verified identical checksums.
+- **24 Interactive SVG Flamegraphs**:
+  - **16 Wave 21 SVGs** (8 BEFORE + 8 AFTER `db9d8c5b7`):
+    - `callgrind-{diff-frames,line-reader,text-match,ws-metrics}.svg` & `callgrind-*-after.svg`
+    - `cpuprof-{diff-frames,line-reader,text-match,ws-metrics}.svg` & `cpuprof-*-after.svg`
+  - **8 Waves 25–36 V8 CPU-Profile SVGs** (4 BEFORE + 4 AFTER):
+    - `cpuprof-{codex-notifications,omp-rpc-events,markdown-math-scan,timeline-reconcile}-before.svg`
+    - `cpuprof-{codex-notifications,omp-rpc-events,markdown-math-scan,timeline-reconcile}-after.svg`
+
+---
+
+## BEFORE vs AFTER Waves 25–36 Comparison (Node v22.23.5 `--cpu-prof`)
+
+Headline server and app hot-path optimizations from Waves 25–36 (`paseo` branch `0.21.1-bun`, `paseo/` kept read-only; baselines mirror the exact pre-optimization implementations in `benchmarks/`):
+1. **`codex-notifications`** (Wave 25, `paseo/packages/server/src/server/agent/providers/codex-app-server-agent.ts`): zero-Zod structural `parseCodexNotification` replacing `CodexNotificationSchema.parse`.
+2. **`omp-rpc-events`** (Wave 33, `paseo/packages/server/src/server/agent/providers/omp/{rpc-types,event-mapper}.ts`): zero-Zod structural `parseOmpRuntimeEvent` + `mapOmpRuntimeEventToTimelineItem` replacing `OmpLatePromptRejectionSchema.safeParse`, `OmpRuntimeEventSchema.safeParse`, and 8 telemetry `Omp*EventSchema.safeParse` schemas.
+3. **`markdown-math-scan`** (Waves 26 & 33, `paseo/packages/app/src/components/markdown/{math,block-scan}.ts`): cursor-based linear delimiter & block scanning eliminating quadratic rescanning on `<`/backtick/unclosed-bracket prose.
+4. **`timeline-reconcile`** (Waves 26 & 35, `paseo/packages/app/src/timeline/session-stream-reducers.ts` + `paseo/packages/app/src/types/stream.ts`): indexed lane reconciliation and single-pass canonical stream replacement collapsing `O(N²)` `.findIndex` + `[...lane]` copies to `O(N)`.
+
+### 1. Wall Time, V8 GC Pressure & Peak RSS (`profile-waves25-36.ts --mode cpuprof`, identical workloads & checksums)
+
+| Kernel | Workload (`profile-waves25-36.ts`) | Wall Time BEFORE | Wall Time AFTER | Speedup | V8 GC Self Time BEFORE → AFTER | Peak RSS BEFORE → AFTER |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| **`codex-notifications`** | 2,500× 34 notifications (85,000 total, checksum `1,395,000`) | 5,398.45 ms | **37.41 ms** | **144.3×** | 799.1 ms (10.28%) → **220.3 ms** (-72.4%) | 238.7 → **198.4 MiB** (-40.3 MiB) |
+| **`omp-rpc-events`** | 250× 1,000 frames (250,000 total, checksum `3,758,750`) | 12,203.00 ms | **71.57 ms** | **170.5×** | 2,573.7 ms (17.27%) → **206.3 ms** (-92.0%) | 512.6 → **207.6 MiB** (-305.0 MiB) |
+| **`markdown-math-scan`** | 80× 4 markdown docs (adapt + scan + block spans, checksum `5,312,640`) | 3,539.76 ms | **344.03 ms** | **10.29×** | 390.2 ms (6.79%) → **272.9 ms** (-30.1%) | 216.5 → **213.7 MiB** (-2.8 MiB) |
+| **`timeline-reconcile`** | 100× 600-item prompt-window + canonical merge (checksum `162,100`) | 2,989.81 ms | **373.57 ms** | **8.00×** | 390.6 ms (7.76%) → **351.6 ms** (-10.0%) | 218.4 → **218.4 MiB** (0.0 MiB) |
+
+*(Note: Because `codex-notifications` and `omp-rpc-events` become 144×–170× faster, Node v22's fixed ~1.2s ESM/TypeScript-stripping startup accounts for ~60% of total process samples in the AFTER SVGs, while the steady-state kernel loop itself drops from `5,096 ms → ~37 ms` and `10,623 ms → ~72 ms`.)*
+
+### 2. Targeted V8 Flamegraph Self-Cost Reductions
+
+| Kernel | Targeted BEFORE Hotspot | Self Time BEFORE | Self Time AFTER | Reduction |
+| --- | --- | ---: | ---: | ---: |
+| **`codex-notifications`** | `zod/v4` `inst.parse` / `inst._zod.parse` (incl.) | 4,987.2 ms (64.13% incl.) | **0 ms (eliminated at runtime)** | **-100%** |
+| **`omp-rpc-events`** | `zod/v4` `Definition` + `errors.js` `initializer` + `finalizeIssue` | 7,455.8 ms (50.01% self) | **0 ms (eliminated at runtime)** | **-100%** |
+| **`markdown-math-scan`** | `FindBalancedBracketEnd` + `FindMatchingBacktickSpan` + `MatchClosedBracketMath` | 2,998.9 ms (52.20% self) | **<56.1 ms (`skipNonMathToken`, 1.84%)** | **-98.1%** |
+| **`timeline-reconcile`** | `agentToolCallIdentity` + `baselineMatchesProjectedRow` + `streamTimelineItemIdentity` | 1,679.8 ms (33.39% self) | **47.7 ms (`lookupProjectedRowIndex`, 1.66%)** | **-97.2%** |
+| **`timeline-reconcile`** | `reconcilePromptWindowItems` (self) | 488.4 ms (9.71% self) | **56.4 ms (1.96% self)** | **-88.5%** |
 
 ---
 
@@ -55,7 +91,19 @@ Total process `Ir` includes ~1.6B fixed instructions for Node v22 startup, TypeS
 ```bash
 cd benchmarks/flamegraphs
 
-# 1. V8 CPU Profile (--cpu-prof)
+# 1. Waves 25-36 V8 CPU Profiles (BEFORE & AFTER)
+for k in codex-notifications omp-rpc-events markdown-math-scan timeline-reconcile; do
+  for v in before after; do
+    node --experimental-transform-types --import ./ts-resolve-hook.mjs --cpu-prof \
+      --cpu-prof-dir=. --cpu-prof-name="cpuprof-${k}-${v}.cpuprofile" \
+      profile-waves25-36.ts --kernel "$k" --variant "$v" --mode cpuprof
+    ./render-flamegraph.py "cpuprof-${k}-${v}.cpuprofile" \
+      -o "cpuprof-${k}-${v}.svg" --title "Paseo V8 CPU Profile: ${k} (${v^^})"
+    rm -f "cpuprof-${k}-${v}.cpuprofile"
+  done
+done
+
+# 2. Wave 21 V8 CPU Profiles (--cpu-prof)
 for k in diff-frames line-reader text-match ws-metrics; do
   node --experimental-transform-types --cpu-prof \
     --cpu-prof-dir=. --cpu-prof-name="cpuprof-${k}.cpuprofile" \
@@ -64,7 +112,7 @@ for k in diff-frames line-reader text-match ws-metrics; do
     -o "cpuprof-${k}.svg" --title "Paseo V8 CPU Profile: ${k}"
 done
 
-# 2. Valgrind Callgrind (Ir)
+# 3. Wave 21 Valgrind Callgrind (Ir)
 for k in diff-frames line-reader text-match ws-metrics; do
   valgrind --tool=callgrind --callgrind-out-file="callgrind.out.${k}" \
     node --experimental-transform-types profile-kernels.ts --kernel "$k" --mode callgrind
