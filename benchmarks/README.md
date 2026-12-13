@@ -1989,3 +1989,49 @@ validate-only).
 ```sh
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-replica-cache-hydrate.ts
 ```
+
+### Server Codex app-server notification dispatch
+
+Benchmark `parseCodexNotification` vs `CodexNotificationSchema.parse` across 20k high-frequency
+streaming deltas, mixed all 28 known notifications, and unknown/invalid payloads.
+
+```sh
+bun benchmarks/server-codex-notifications.ts
+```
+
+### Server Codex and OpenCode tool-call detail parsers and mapper
+
+Benchmark `parseCodexToolCallDetail`, `parseOpencodeToolCallDetail`, and
+`mapOpencodeToolCall` across 2k known, partial streaming, and unknown/MCP/edge tool calls.
+
+```sh
+bun benchmarks/server-codex-opencode-tool-detail.ts
+```
+
+### Highlight `budgeted-highlighter` source byte budget
+
+Benchmark `exceedsSourceBudget` and its `utf8ExceedsBudget` fallback across ASCII and
+multi-byte UTF-8 payloads (50 KB to 1 MB) against `HIGHLIGHT_MAX_SOURCE_BYTES`.
+
+```sh
+bun benchmarks/highlight-source-budget.ts
+```
+
+### Relay base64 and NaCl crypto
+
+Benchmark `arrayBufferToBase64`, `base64ToArrayBuffer`, and NaCl `encrypt`/`decrypt`
+roundtrips across 1 KB, 64 KB, and 1 MB binary and string payloads.
+
+```sh
+bun benchmarks/relay-base64-crypto.ts
+```
+
+### Protocol terminal binary frame decoding
+
+Benchmark `decodeTerminalSnapshotPayload` (24×80, 50×200+1,000 scrollback, and unknown-key
+stripping) and `decodeTerminalResizePayload` (10k frames).
+
+```sh
+bun benchmarks/protocol-terminal-binary-decode.ts
+```
+

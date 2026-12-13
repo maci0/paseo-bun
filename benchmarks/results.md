@@ -9912,3 +9912,102 @@ sub-objects, and removal of runtime Zod schema construction from `replica-cache/
 | `timelines` 2,000×10 items = 20k items | 141.41 ms | 52.63 ms | 2.7× |
 | Mixed cold-start 8k rows (`JSON.parse` + validate) | 383.19 ms | 104.73 ms | 3.7× |
 | Mixed cold-start 8k rows (validate-only) | 221.25 ms | 19.85 ms | 11.1× |
+
+## O(1) dispatch and zero-Zod validators in server Codex app-server notifications
+
+Run `bun benchmarks/server-codex-notifications.ts`.
+Replaces the 57-branch linear `CodexNotificationSchema.parse({ method, params })` scan in
+`codex-app-server-agent.ts` with `parseCodexNotification(method, params)` using direct inline
+fast paths for high-frequency streaming deltas (`item/agentMessage/delta`,
+`item/reasoning/summaryTextDelta`, `codex/event/exec_command_output_delta`), an O(1)
+null-prototype dispatch table (`CODEX_NOTIFICATION_HANDLERS`) of zero-Zod structural
+validators matching Zod v4 semantics, and deferred `toObjectRecord(params)` (`assert.deepEqual`
+verified across all 40 valid/unknown/invalid samples, median ms).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `item/agentMessage/delta` (20k) | 424.01 ms | 0.83 ms | 512.8× |
+| `item/reasoning/summaryTextDelta` (20k) | 463.43 ms | 0.72 ms | 646.9× |
+| `codex/event/exec_command_output_delta` (20k) | 1,239.87 ms | 2.84 ms | 436.8× |
+| Mixed all 28 known notifications (20k) | 1,303.41 ms | 2.51 ms | 520.0× |
+| Unknown + invalid notifications (20k) | 1,652.88 ms | 1.10 ms | 1,500.0× |
+
+## O(1) dispatch and zero-Zod parsers in server Codex and OpenCode tool-call detail parsers
+
+Run `bun benchmarks/server-codex-opencode-tool-detail.ts`.
+Replaces the 17-branch `CodexToolDetailPass2Schema` (`z.union`), `CodexToolEnvelopeSchema`,
+`CodexLooseEditOutputSchema`, `CodexSpeakToolDetailSchema`, 18-branch
+`OpencodeKnownToolDetailSchema` (`z.union`), OpenCode input/output/grep/patch schemas, and
+`OpencodeRawToolCallSchema` with O(1) tool-name `switch` dispatch and direct zero-Zod
+structural extractors reusing `tool-call-detail-primitives.ts` (`assert.deepEqual` verified
+across all Codex and OpenCode known/partial/unknown/edge/mapper cases, median ms).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| Codex known tools (2k) | 214.28 ms | 2.12 ms | 100.9× |
+| Codex partial streaming (2k) | 415.32 ms | 0.23 ms | 1,787.5× |
+| Codex unknown / MCP tools (2k) | 718.73 ms | 0.20 ms | 3,525.7× |
+| OpenCode known tools (2k) | 191.12 ms | 3.06 ms | 62.4× |
+| OpenCode partial streaming (2k) | 638.85 ms | 0.25 ms | 2,604.7× |
+| OpenCode unknown / edge tools (2k) | 1,014.36 ms | 0.34 ms | 3,023.2× |
+| OpenCode `mapOpencodeToolCall` (2k) | 326.69 ms | 2.64 ms | 123.7× |
+
+## O(1) length fast paths and native Buffer.byteLength in highlight source budget
+
+Run `bun benchmarks/highlight-source-budget.ts`.
+Adds O(1) UTF-16 length fast paths (`code.length * 3 <= maxBytes` → `false`,
+`code.length > maxBytes` → `true`), native `Buffer.byteLength(code, "utf8")` for the middle
+range (with a zero-overhead guard for Bun lone-surrogate accounting via
+`byteLength * 2 - code.length <= maxBytes`), and a zero-allocation `charCodeAt` early-exit
+fallback `utf8ExceedsBudget` in `budgeted-highlighter.ts` (exact boolean equivalence verified
+across 18 cases, cap = 786,432 bytes).
+
+| Scenario | Before | After | Speedup | Fallback | Fallback Speedup |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 50 KB ASCII (O(1) ≤ cap/3) | 628.62 µs | 13.1 ns | 48,000.3× | 152.30 µs | 4.1× |
+| 204 KB ASCII (O(1) ≤ cap/3) | 2.50 ms | 16.8 ns | 148,840.2× | 621.21 µs | 4.0× |
+| 510 KB ASCII (middle range) | 6.23 ms | 11.79 µs | 528.5× | 1.57 ms | 4.0× |
+| 510 KB multi-byte UTF-8 (middle) | 7.52 ms | 49.49 µs | 151.9× | 1.01 ms | 7.5× |
+| 510K-unit multi-byte > cap (middle) | 9.32 ms | 51.73 µs | 180.2× | 1.05 ms | 8.8× |
+| 1 MB ASCII (O(1) > cap) | 18.0 ns | 21.7 ns | 0.8× | 2.35 ms | 0.0× |
+
+## Native Buffer base64 and zero-copy ArrayBuffer paths in relay base64 and NaCl crypto
+
+Run `bun benchmarks/relay-base64-crypto.ts`.
+Feature-detects native `Buffer` via `globalThis` for SIMD base64 encode/decode in
+`packages/relay/src/base64.ts` and `crypto.ts` while preserving the `base64-js` fallback for
+browser/Workers, returns exact-sized owned `ArrayBuffer`s with zero copy, hoists
+`TextEncoder` to a module-level singleton, and uses zero-copy `subarray` slices for `nonce`
+and `ciphertext` in `decrypt()` (byte-for-byte `assert.deepEqual` verified across all sizes,
+paired median ms).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `base64 encode` 1 KB (×5,000) | 212.74 ms | 4.18 ms | 50.92× |
+| `base64 decode` 1 KB (×5,000) | 31.29 ms | 8.16 ms | 3.83× |
+| `base64 encode` 64 KB (×400) | 1,258.44 ms | 23.70 ms | 53.11× |
+| `base64 decode` 64 KB (×400) | 131.46 ms | 12.63 ms | 10.41× |
+| `base64 encode` 1 MB (×25) | 1,237.07 ms | 21.54 ms | 57.42× |
+| `base64 decode` 1 MB (×25) | 134.55 ms | 16.72 ms | 8.05× |
+| NaCl roundtrip 1 KB (×2,000) | 86.69 ms | 83.79 ms | 1.03× |
+| NaCl roundtrip 64 KB (×200) | 480.04 ms | 443.14 ms | 1.08× |
+| NaCl roundtrip 1 MB (×20) | 685.42 ms | 667.25 ms | 1.03× |
+| NaCl roundtrip string ~1 KB (×2,000) | 85.01 ms | 80.97 ms | 1.05× |
+
+## Zero-Zod structural validators in protocol terminal binary frame decoding
+
+Run `bun benchmarks/protocol-terminal-binary-decode.ts`.
+Replaces `TerminalStateSchema.safeParse` and `TerminalStreamResizeSchema.safeParse` in
+`packages/protocol/src/binary-frames/terminal.ts` with exact zero-Zod structural validators
+matching Zod v4 semantics (including `.strip()` unknown-key stripping and a zero-allocation
+`for...in` fast path reusing freshly `JSON.parse`'d `TerminalCell` objects when no unknown
+keys exist, `assert.deepEqual` verified across all valid/invalid/unknown-key cases, paired
+median ms).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| Snapshot 24×80 (100×, 52.5 KiB) | 167.35 ms | 56.39 ms | 2.97× |
+| Snapshot 50×200 + 1,000 scrollback (5×, 5.58 MiB) | 1,074.96 ms | 319.24 ms | 3.37× |
+| Snapshot 24×80 unknown-key strip (100×) | 177.95 ms | 69.30 ms | 2.57× |
+| Resize frames (10k) | 10.50 ms | 5.01 ms | 2.09× |
+
