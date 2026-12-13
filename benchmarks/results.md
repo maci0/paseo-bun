@@ -9763,6 +9763,87 @@ and reuses the shared `TextEncoder` in `encodeUtf8String` (`assert.deepEqual` ve
 | `encodeUtf8String` short JSON (25,000×) | 9.34 ms | 3.85 ms | 2.43× |
 | `encodeUtf8String` 4 KiB UTF-8 (5,000×) | 20.78 ms | 18.28 ms | 1.14× |
 
+## Single-pass sparse path-trie pruning in protocol `unknown-variants`
+
+Run `bun benchmarks/protocol-unknown-variants.ts`.
+Replaces the `O(N × K)` reverse `removeAt` loop and `JSON.stringify(element.map(String))`
+deduplication in `safeParseSkippingUnknownVariants` with a structural `PathTrieNode` and
+single-pass `O(N + K)` `pruneAndCollect` traversal, plus single-slice `lastArrayDepth`
+tracking in `locate`, preserving exact document-ordered `skipped` paths and full input
+immutability (`assert.deepEqual` verified, median ms).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| Flat N=5k, K=500 unknown (fast AOT-style) | 29.52 ms | 0.67 ms | 44.20× |
+| Flat N=5k, K=500 unknown (Zod schema) | 44.82 ms | 8.10 ms | 5.53× |
+| Nested N=5k, K=500 (250 outer + 250 inner, fast) | 25.96 ms | 1.06 ms | 24.55× |
+| Nested N=5k, K=500 (250 outer + 250 inner, Zod) | 41.62 ms | 11.57 ms | 3.60× |
+| Flat N=5k, K=0 valid happy path (fast) | 0.11 ms | 0.11 ms | 1.04× |
+
+## O(L) cursor scan and direct validation in server `agent-messages/envelope`
+
+Run `bun benchmarks/server-agent-message-envelope.ts`.
+Replaces per-message prefix slicing, trailing-newline regexes, `messages.unshift()`, and
+per-message Zod `safeParse` in `parseMarkedMessages` with an integer `end` cursor,
+`lastIndexOf` marker scanning, `push` + `reverse()`, fast-path `unescapeXml`, and direct
+attribute/`MarkedSource` validation (`O(M² + M·L) → O(L)`, `assert.deepEqual` verified,
+median ms).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| Single mixed parse (×5k) | 39.94 ms | 11.85 ms | 3.4× |
+| Batch M=50 mixed (×200) | 218.55 ms | 21.49 ms | 10.2× |
+| Batch M=500 mixed plain (×20) | 1,595.87 ms | 21.38 ms | 74.7× |
+| Batch M=500 mixed XML-escaped (×20) | 1,789.50 ms | 28.77 ms | 62.2× |
+
+## Zero-reencode canonical base64 and hoisted `TextDecoder` in server `jsonl-frame-decoder`
+
+Run `bun benchmarks/server-jsonl-frame-decoder.ts`.
+Replaces `bytes.toString("base64") !== data` throwaway re-encoding in `chunkBytes` with
+O(1) length/padding/trailing-bit validation using a 128-entry ASCII lookup table plus
+native SIMD ASCII and single-pass decode-length checks, hoists `fatalUtf8Decoder`, and
+passes `assembly.byteLength` to `Buffer.concat` (`assert.deepEqual` verified, median ms).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `chunkBytes` valid 16 MiB (64 × 256 KiB) | 53.37 ms | 7.10 ms | 7.51× |
+| `chunkBytes` valid 64 MiB (256 × 256 KiB) | 124.29 ms | 53.93 ms | 2.30× |
+| `chunkBytes` invalid (128 × 256 KiB) | 79.18 ms | 35.39 ms | 2.24× |
+| Decode 16 MiB V2 frame (64 chunks) | 73.73 ms | 50.81 ms | 1.45× |
+| Decode 32 MiB V2 frame (128 chunks) | 174.75 ms | 127.80 ms | 1.37× |
+| Decode 64 MiB V2 frame (256 chunks) | 331.48 ms | 246.09 ms | 1.35× |
+| Decode 128 invalid 256 KiB chunks | 152.18 ms | 107.63 ms | 1.41× |
+
+## SIMD newline scan and windowed active-chain reads in server `omp/history`
+
+Run `bun benchmarks/server-omp-history.ts`.
+Reuses a single 64 KiB read buffer with SIMD `indexOf(10, start)` newline scanning in
+`readOmpLines`, records `{ offset, length }` in Pass 1 so Pass 2 reads only the selected
+active entry chain in coalesced bounded 64 KiB sequential windows (skipping abandoned
+branches), and hoists role/control `Set`s (`assert.deepEqual` verified, median ms).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 20 MB branching default leaf (695/13,186 active) | 564.85 ms | 134.74 ms | 4.19× |
+| 20 MB branching mid-file explicit branch | 350.83 ms | 117.90 ms | 2.98× |
+| 16 MB multi-chunk UTF-8 + CRLF default leaf | 362.89 ms | 118.41 ms | 3.06× |
+
+## Single `getLine` and shared frozen blank cells in app native terminal viewport
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-terminal-viewport.ts`.
+Eliminates duplicate `terminal.buffer.active.getLine(bufferRow)` calls in
+`extractBufferWindow`, pre-sizes row and cell arrays, short-circuits default-styled cells
+via `cell.isAttributeDefault()`, and returns a shared frozen 12-field `DEFAULT_BLANK_CELL`
+for default-styled empty/space width-1 cells (`assert.deepEqual` verified across 50×200
+viewports, median ms).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 50×200 mixed ANSI + plain + blank | 36.25 ms | 20.80 ms | 1.74× |
+| 50×200 mostly plain + blank padding | 37.35 ms | 21.57 ms | 1.73× |
+| 50×200 dense ANSI + attributes | 40.59 ms | 25.56 ms | 1.59× |
+| 50×200 scrollback `getBufferWindow` | 35.54 ms | 19.32 ms | 1.84× |
+
 
 
 

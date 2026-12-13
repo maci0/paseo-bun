@@ -1907,6 +1907,51 @@ fallback) and `encodeUtf8String` (short JSON and 4 KiB UTF-8).
 bun benchmarks/client-transport-utils.ts
 ```
 
+### Protocol `unknown-variants` sparse path-trie pruning
+
+Benchmark `safeParseSkippingUnknownVariants` across flat and nested N=5,000, K=500
+unknown-variant payloads (fast AOT-style and Zod schemas) plus K=0 valid happy path.
+
+```sh
+bun benchmarks/protocol-unknown-variants.ts
+```
+
+### Server `agent-messages/envelope` marked message parsing
+
+Benchmark `parseAgentMessages` / `projectAgentMessages` across single messages (×5k),
+M=50 batches (×200), and M=500 plain and XML-escaped batches (×20).
+
+```sh
+bun benchmarks/server-agent-message-envelope.ts
+```
+
+### Server `jsonl-frame-decoder` chunked V2 RPC base64 decoding
+
+Benchmark `chunkBytes` and end-to-end `JsonlFrameDecoder` across 16–64 MiB valid V2
+chunked frames and 128 invalid 256 KiB chunks.
+
+```sh
+bun benchmarks/server-jsonl-frame-decoder.ts
+```
+
+### Server `omp/history` branching JSONL transcript replay
+
+Benchmark `readActiveOmpEntryChain` across 20 MB branching transcripts (default leaf and
+mid-file explicit branch) and 16 MB multi-chunk UTF-8 + CRLF transcripts.
+
+```sh
+bun benchmarks/server-omp-history.ts
+```
+
+### App native terminal `headless-terminal-state` viewport extraction
+
+Benchmark `getViewportState` and `getBufferWindow` across 50×200 viewports (mixed ANSI,
+mostly plain + blank padding, dense ANSI, and scrollback window).
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-terminal-viewport.ts
+```
+
 
 
 
