@@ -9640,5 +9640,42 @@ across 10,000 `rememberSnapshot` calls.
 | Mixed 10% changed (20 / 50 / 100 checks) | 145.73 / 490.92 / 816.67 ms | 12.97 / 27.89 / 52.66 ms | 11.2× / 17.6× / 15.5× |
 | Git-only shared forge (20 / 50 / 100 checks) | 151.17 / 464.26 / 859.66 ms | 0.67 / 0.66 / 0.67 ms | 225.1× / 708.2× / 1,279.8× |
 
+## O(1) log ring buffer and chunk-array output capture in server `PluginRuntime`
+
+Run `bun benchmarks/server-plugin-runtime-logs.ts`.
+Adds a direct single-chunk line decode fast path in `PluginOutputCapture.write()` plus
+`Buffer[]` + `pendingBytes` chunk-array accumulation replacing `O(C²)` `Buffer.concat`,
+skips redundant `Buffer.from` truncation when `Buffer.byteLength <= MAX_LOG_LINE_BYTES`,
+replaces `tail.entries.shift()` with an O(1) fixed-size ring buffer, and hoists
+`PLUGIN_ID_COLLATOR`, asserting `assert.deepEqual` equivalence across all scenarios.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| Batched 50k lines (stdout/stderr + CRLF) | 205.88 ms | 45.99 ms | 4.48× |
+| Fragmented 5k lines × 26 chunks (130k chunks) | 148.24 ms | 48.06 ms | 3.08× |
+| Mixed 50k lines + UTF-8 + >16 KiB overflow | 254.59 ms | 55.05 ms | 4.62× |
+
+## Indexed timeline subscriptions and top-K `fetchAgents` in server `Session`
+
+Run `bun benchmarks/server-session-hotpaths.ts`.
+Adds secondary index `timelineSubscriptionsByAgentId` + `subscribedSources` `Set` to
+`forwardAgentStream` and rewind broadcasts (`O(S + C·S)` → `O(S_agent + C)`), bounded
+top-K max-heap `selectTopKEntries` for `listSortedFetchAgentsEntries` (`O(M log M)` →
+`O(M log K)`), `Set`-based `handleProjectMutationForSubscription` (`O(W²)` → `O(W)`),
+and cached `Intl.Collator` + single-pass `selectWorkspaceMarkUnreadCandidate` for
+`workspace.mark_unread` (`O(N log N)` → `O(N)`), asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `forwardAgentStream` (S=200, C=80) | 38.02 ms | 2.17 ms | 17.5× |
+| `forwardAgentStream` (S=500, C=200) | 230.09 ms | 2.00 ms | 114.8× |
+| `listSortedFetchAgents` (M=2,000, K=20) | 0.68 ms | 0.08 ms | 8.8× |
+| `listSortedFetchAgents` (M=10,000, K=50) | 4.11 ms | 0.22 ms | 18.9× |
+| `handleProjectMutation` (W=500) | 3.76 ms | 0.51 ms | 7.4× |
+| `handleProjectMutation` (W=2,000) | 46.98 ms | 1.72 ms | 27.4× |
+| `workspace.mark_unread` (N=500) | 0.42 ms | 0.18 ms | 2.3× |
+| `workspace.mark_unread` (N=2,000) | 1.57 ms | 0.61 ms | 2.6× |
+
+
 
 

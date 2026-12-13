@@ -1835,5 +1835,33 @@ git-only shared forge).
 bun benchmarks/server-workspace-git-snapshot.ts
 ```
 
+### Server `PluginRuntime` output capture and log ring buffer
+
+Benchmark `PluginOutputCapture` and `appendLog`/`getLogs` across 50k batched lines,
+130k fragmented chunks, and 50k mixed UTF-8 + `>16 KiB` overflow lines.
+
+```sh
+bun benchmarks/server-plugin-runtime-logs.ts
+```
+
+### Server `Session` stream fanout, top-K `fetchAgents`, and project mutations
+
+Benchmark `forwardAgentStream`, `listSortedFetchAgents`, `handleProjectMutation`, and
+`workspace.mark_unread` across 200–10,000 items.
+
+```sh
+bun benchmarks/server-session-hotpaths.ts
+```
+
+### 1 to 100B logarithmic scaling suite (`10^0..10^11`)
+
+Run the 12-decade logarithmic scaling suite across 6 core Paseo hot paths (results
+recorded in [`scale-100b-results.md`](scale-100b-results.md)).
+
+```sh
+bun benchmarks/scale-100b-suite.ts
+```
+
+
 
 

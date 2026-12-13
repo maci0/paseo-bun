@@ -907,6 +907,8 @@ explicitly and include regressions alongside improvements.
 | Track terminal input modes (`TerminalInputModeTracker`) · 10k × 4 KiB plain / dense SGR / mixed modes | 66.69 ms / 90.74 ms / 306.53 ms | 1.79 ms / 12.68 ms / 39.58 ms | 37.34× / 7.16× / 7.74× | [Benchmark](benchmarks/results.md#zero-alloc-plain-text-fast-path-and-prefix-cursor-csi-scanner-in-terminalinputmodetracker) | — |
 | Drain `AgentManager` `sessionEventQueues` (Node/V8) · 50k mixed / 50k subagent bursts (1k ~1.0×) | 225.42 ms / 231.72 ms | 5.00 ms / 3.79 ms | 45.1× / 61.1× | [Benchmark](benchmarks/results.md#o1-head-cursor-sessioneventqueue-in-server-agentmanager) | — |
 | Deduplicate `WorkspaceGitService` snapshots · 10k calls (100 checks) deep-clone / 10% changed / shared forge | 860.35 ms / 816.67 ms / 859.66 ms | 65.35 ms / 52.66 ms / 0.67 ms | 13.2× / 15.5× / 1,279.8× | [Benchmark](benchmarks/results.md#structural-snapshot-equality-in-server-workspacegitservice) | — |
+| Capture & buffer `PluginRuntime` logs · 50k mixed+overflow / 50k batched / 130k fragmented chunks | 254.59 ms / 205.88 ms / 148.24 ms | 55.05 ms / 45.99 ms / 48.06 ms | 4.62× / 4.48× / 3.08× | [Benchmark](benchmarks/results.md#o1-log-ring-buffer-and-chunk-array-output-capture-in-server-pluginruntime) | — |
+| Fan out `Session` streams, top-K `fetchAgents`, & project mutations · `forwardAgentStream` (S=500, C=200) / `handleProjectMutation` (W=2k) / `fetchAgents` (M=10k, K=50) | 230.09 ms / 46.98 ms / 4.11 ms | 2.00 ms / 1.72 ms / 0.22 ms | 114.8× / 27.4× / 18.9× | [Benchmark](benchmarks/results.md#indexed-timeline-subscriptions-and-top-k-fetchagents-in-server-session) | — |
 
 ## Upstream PR status
 
