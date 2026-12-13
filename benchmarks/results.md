@@ -9286,6 +9286,88 @@ matching minutes, and integer UTC civil-date math across 1,000–10,000 calls, a
 | 10k IANA timezones | 5,686.62 ms | 77.49 ms | 73.4× |
 | 1k sparse & leap-day | 531.55 ms | 15.64 ms | 34.0× |
 
+## Single-pass Set-filtered Map in app `sidebar-archived-group`
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-sidebar-archived-rows.ts`.
+It compares O(H × R) `[...heights].filter(([key]) => rendered.includes(key))` + double Map
+construction in `recordRowHeight` against a single O(H + R) `new Map()` pass with a `Set`
+for `rendered.length > 4` across 200–2,000 rows, asserting `assert.deepEqual` equivalence on
+entries and insertion order.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 200 rows (100 rendered, height change) | 0.2914 ms | 0.0496 ms | 5.88× |
+| 500 rows (250 rendered, height change) | 1.7311 ms | 0.0603 ms | 28.73× |
+| 1,000 rows (500 rendered, height change) | 6.6121 ms | 0.2144 ms | 30.84× |
+| 2,000 rows (1,000 rendered, height change) | 25.3161 ms | 0.3338 ms | 75.85× |
+| 2,000 rows (1,000 rendered, off-screen key changed) | 25.7364 ms | 0.3320 ms | 77.53× |
+
+## Cached collator and reduced allocations in server `script-status-projection`
+
+Run `bun benchmarks/server-script-status-projection.ts`.
+It compares per-comparison `localeCompare(..., { numeric: true, sensitivity: "base" })`
+and per-script intermediate map/tunnel-projection allocations in `buildWorkspaceScriptPayloads`
+against a cached module-level `Intl.Collator`, shared `EMPTY_TUNNEL_PROJECTION`, and direct
+map construction across 100–2,000 workspace scripts, asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 100 scripts (90 cfg + 10 orphan) | 4.76 ms | 0.33 ms | 14.6× |
+| 250 scripts (225 cfg + 25 orphan) | 15.24 ms | 1.40 ms | 10.9× |
+| 500 scripts (450 cfg + 50 orphan) | 33.19 ms | 2.14 ms | 15.5× |
+| 1,000 scripts (900 cfg + 100 orphan) | 70.29 ms | 4.20 ms | 16.7× |
+| 2,000 scripts (1,800 cfg + 200 orphan) | 154.10 ms | 9.86 ms | 15.6× |
+
+## Backward suffix scan in app `applyProviderUpdateProgress`
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-provider-update-progress.ts`.
+It compares O(N²) array spread + `.reduce()` + `while/shift()` trimming in
+`applyProviderUpdateProgress` against an O(N) backward suffix scan (`findSuffixStart` +
+`buildRetainedOutput`) that short-circuits `previous.output` when `progress.output` exceeds
+`outputLimit` across 1k–20k chunk bursts and 10k rolling batches, asserting `assert.deepEqual`
+equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 1k burst (64 B, 64 KiB limit) | 0.11 ms | 0.06 ms | 1.9× |
+| 5k burst (32 B, 64 KiB limit) | 0.50 ms | 0.03 ms | 18.8× |
+| 10k burst (32 B, 64 KiB limit) | 1.00 ms | 0.03 ms | 33.0× |
+| 20k burst (32 B, 64 KiB limit) | 2.20 ms | 0.03 ms | 81.1× |
+| 20k burst (16 B, 64 KiB limit) | 2.03 ms | 0.06 ms | 35.7× |
+| 10k rolling (250/batch, 32 B) | 7.03 ms | 2.10 ms | 3.3× |
+
+## Direct canonical JSON serialization in server `message-receipts`
+
+Run `bun benchmarks/server-message-receipts-digest.ts`.
+It compares `JSON.stringify` replacer cloning (`Object.entries` + uncached `localeCompare` +
+`Object.fromEntries`) in `MessageReceipts` `digest` against direct canonical JSON
+serialization with a cached `Intl.Collator` and ASCII-alpha fast path across 1,000–10,000
+nested payloads, asserting `assert.deepEqual` equivalence on SHA-256 hex digests.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 1k nested payloads (unsorted) | 19.66 ms | 13.42 ms | 1.46× |
+| 5k nested payloads (unsorted) | 90.87 ms | 54.52 ms | 1.67× |
+| 10k nested payloads (unsorted) | 175.46 ms | 108.05 ms | 1.62× |
+| 10k nested payloads (already-sorted) | 170.14 ms | 101.13 ms | 1.68× |
+| 5k nested payloads (unicode + `toJSON`) | 96.32 ms | 61.21 ms | 1.57× |
+
+## Cached collator and sorted listing caches in server `TunnelManager`
+
+Run `bun benchmarks/server-tunnels-manager.ts`.
+It compares uncached `localeCompare` sorting and double-array `[...values()].map(clone)`
+allocations in `TunnelManager.listExposures` / `listProviders` against a cached
+`Intl.Collator`, ISO-UTC/ASCII-ID fast path, single-loop cloning, and mutation-invalidated
+sorted caches across 500–5,000 exposures/providers, asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `listExposures` 500 (unique ts / tied ts) | 0.59 ms / 0.53 ms | 0.13 ms / 0.13 ms | 4.3× / 4.0× |
+| `listExposures` 2,000 (mixed ties) | 2.62 ms | 0.65 ms | 4.0× |
+| `listExposures` 5,000 (unique ts / tied ts) | 7.06 ms / 7.23 ms | 1.44 ms / 2.35 ms | 4.9× / 3.1× |
+| `listProviders` 500 / 2,000 / 5,000 | 0.97 / 4.00 / 10.21 ms | 0.48 / 1.45 / 3.56 ms | 2.0× / 2.8× / 2.9× |
+| `listExposures` / `listProviders` 2,000 (cold sort) | 2.67 ms / 4.10 ms | 2.84 ms / 4.44 ms | 0.9× / 0.9× |
+
 
 
 

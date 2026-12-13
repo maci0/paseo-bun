@@ -1670,6 +1670,51 @@ and sparse/leap-day cron schedules on Node/V8.
 npx --prefix paseo tsx benchmarks/server-schedule-cron.ts
 ```
 
+### App sidebar archived row height recording
+
+Benchmark `recordRowHeight()` across 200–2,000 measured rows (in-view and
+off-screen height changes).
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-sidebar-archived-rows.ts
+```
+
+### Server script status projection
+
+Benchmark `buildWorkspaceScriptPayloads()` across 100–2,000 configured and
+orphan workspace scripts.
+
+```sh
+bun benchmarks/server-script-status-projection.ts
+```
+
+### App provider update progress
+
+Benchmark `applyProviderUpdateProgress()` across 1,000–20,000 chunk bursts and
+10,000 rolling batches at the 64 KiB output limit.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-provider-update-progress.ts
+```
+
+### Server message receipts digest
+
+Benchmark `MessageReceipts` canonical JSON SHA-256 digest generation across
+1,000–10,000 nested unsorted, already-sorted, and Unicode/`toJSON` payloads.
+
+```sh
+bun benchmarks/server-message-receipts-digest.ts
+```
+
+### Server TunnelManager listings
+
+Benchmark `TunnelManager.listExposures()` and `listProviders()` across
+500–5,000 exposures/providers (steady-state and cold-sort churn).
+
+```sh
+bun benchmarks/server-tunnels-manager.ts
+```
+
 
 
 

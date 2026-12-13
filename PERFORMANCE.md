@@ -885,6 +885,11 @@ explicitly and include regressions alongside improvements.
 | Arrange usage reports & resolve pins (`usage/preferences`) · 5k default pins / 5k 10% `cardOrder` | 4.039 ms / 9.230 ms | 0.788 ms / 6.026 ms | 5.12× / 1.53× | [Benchmark](benchmarks/results.md#cached-collator-and-nested-map-pins-in-app-usage-preferences) | — |
 | Search server chat transcripts (`chat-search`) · `normalizeSearchText` 9k entity / 2k ASCII hits | 48.34 ms / 48.54 ms | 25.80 ms / 27.25 ms | 1.87× / 1.78× | [Benchmark](benchmarks/results.md#single-pass-entity-decode-and-ascii-fast-path-in-server-chat-search) | — |
 | Compute next cron run (`computeNextRunAt`, Node/V8) · 10k IANA timezones / 10k UTC dense | 5,686.62 ms / 181.58 ms | 77.49 ms / 3.39 ms | 73.4× / 53.5× | [Benchmark](benchmarks/results.md#cached-timezone-formatters-and-bitmask-matching-in-server-schedulecron) | — |
+| Record archived sidebar row heights (`recordRowHeight`) · 2k rows / 2k off-screen key | 25.3161 ms / 25.7364 ms | 0.3338 ms / 0.3320 ms | 75.85× / 77.53× | [Benchmark](benchmarks/results.md#single-pass-set-filtered-map-in-app-sidebar-archived-group) | — |
+| Project workspace script statuses (`buildWorkspaceScriptPayloads`) · 1k / 2k scripts | 70.29 ms / 154.10 ms | 4.20 ms / 9.86 ms | 16.7× / 15.6× | [Benchmark](benchmarks/results.md#cached-collator-and-reduced-allocations-in-server-script-status-projection) | — |
+| Apply provider update progress (`applyProviderUpdateProgress`) · 20k 32B / 10k 32B burst | 2.20 ms / 1.00 ms | 0.03 ms / 0.03 ms | 81.1× / 33.0× | [Benchmark](benchmarks/results.md#backward-suffix-scan-in-app-applyproviderupdateprogress) | — |
+| Digest message receipts (`MessageReceipts` canonical JSON) · 10k already-sorted / 5k unsorted | 170.14 ms / 90.87 ms | 101.13 ms / 54.52 ms | 1.68× / 1.67× | [Benchmark](benchmarks/results.md#direct-canonical-json-serialization-in-server-message-receipts) | — |
+| List tunnel exposures & providers (`TunnelManager`) · 5k unique exposures / 5k providers (cold sort 0.9×) | 7.06 ms / 10.21 ms | 1.44 ms / 3.56 ms | 4.9× / 2.9× | [Benchmark](benchmarks/results.md#cached-collator-and-sorted-listing-caches-in-server-tunnelmanager) | — |
 
 ## Upstream PR status
 
