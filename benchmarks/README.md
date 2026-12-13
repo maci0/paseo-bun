@@ -2202,4 +2202,50 @@ idle `fs.read` syscall counts (initial second from active and steady-state idle)
 bun run benchmarks/bun-pty-readstream.ts
 ```
 
+### OMP RPC event stream parsing and telemetry mapping
 
+Benchmark `parseOmpRuntimeEvent` and `mapOmpRuntimeEventToTimelineItem` across 10,000 streaming
+RPC frames and 10,000 telemetry events covering all 8 schemas with `assert.deepEqual` parity
+verification.
+
+```sh
+bun run benchmarks/server-omp-rpc-events.ts
+```
+
+### SQLite agent catalog and workspace registry record parsing
+
+Benchmark `JSON.parse` + validation and validation-only paths across 5,000 stored agent records
+and 2,000 workspace registry records with `assert.deepEqual` equivalence verification.
+
+```sh
+bun run benchmarks/server-sqlite-record-parse.ts
+```
+
+### Plugin process IPC protocol validation
+
+Benchmark `parsePluginProcessMessage` and `parsePluginProcessRequest` across 20,000 mixed IPC
+frames (`paseo_frame`, `provider.event`, and bidirectional workloads) with `assert.deepEqual`
+parity verification.
+
+```sh
+bun run benchmarks/server-plugin-ipc-protocol.ts
+```
+
+### Native diff text runs and viewport border scan
+
+Benchmark `nativeTextRuns` (200 lines × 200 syntax tokens) and `paintNativeRange` viewport border
+scanning (1,000 files × 1,000 frames) with `assert.deepEqual` equivalence verification.
+
+```sh
+bun run benchmarks/app-native-diff-text-runs.ts
+```
+
+### Markdown inline-code path scanning and source preparation
+
+Benchmark `collectInlineCodePaths` and `prepareMarkdownSource` across 60 streaming frames for
+code-fence-heavy replies, table-free prose with inline paths, and plain prose with `assert.deepEqual`
+equivalence verification on every frame.
+
+```sh
+bun run benchmarks/app-markdown-source-paths.ts
+```

@@ -10349,4 +10349,91 @@ then exponential `2 → 4 → 8 → 16 → 32 ms` cap when idle; resets immediat
 | 1 s idle `fs.read` syscalls (initial second from active) | 97 calls/s | 37 calls/s | 2.62× fewer (−61.9%) |
 | 1 s idle `fs.read` syscalls (steady-state idle) | 96 calls/s | 31 calls/s | 3.10× fewer (−67.7%) |
 
+## Zero-Zod structural parsing for OMP RPC event stream and telemetry mapping
 
+Run `bun run benchmarks/server-omp-rpc-events.ts`.
+Replaces per-frame `OmpLatePromptRejectionSchema.safeParse` + `OmpRuntimeEventSchema.safeParse`
+in `packages/server/src/server/agent/providers/omp/rpc-types.ts` with zero-allocation late-prompt
+rejection, inline O(1) `switch (type)` dispatch for hot streaming events, O(1) `Map` dispatch for
+secondary runtime event types, and direct zero-Zod structural validators preserving `.passthrough()`
+and finite/safe-integer semantics; replaces all 8 Zod `.safeParse` calls in
+`packages/server/src/server/agent/providers/omp/event-mapper.ts` with shared exported type guards
+(`assert.deepEqual` verified across all 10,000 frames).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `parseOmpRuntimeEvent` (10,000 streaming frames) | 207.03 ms (20,703 ns/frame) | 0.561 ms (56.1 ns/frame) | 369.28× |
+| `parseOmpRuntimeEvent + mapOmpRuntimeEventToTimelineItem` (10,000 frames) | 221.77 ms (22,177 ns/frame) | 1.529 ms (152.9 ns/frame) | 145.07× |
+| `mapOmpRuntimeEventToTimelineItem` (10,000 telemetry events, 8 schemas) | 30.97 ms (3,097 ns/frame) | 13.70 ms (1,370 ns/frame) | 2.26× |
+
+## Zero-Zod structural validators for SQLite agent catalog and workspace registry reads
+
+Run `bun run benchmarks/server-sqlite-record-parse.ts`.
+Replaces hot-path Zod `.parse()` calls in `packages/server/src/server/agent/agent-storage.ts`
+(`parseStoredAgentRecord`, `parseStoredAgentPersistence`) and
+`packages/server/src/server/workspace-registry.ts` (`parsePersistedProjectRecord`,
+`parsePersistedWorkspaceRecord`) with zero-Zod structural validators preserving defaults,
+`.strip()`/`.strict()` semantics, legacy field folding, and nullable normalization while falling
+back to the original Zod schemas on invalid records (`assert.deepEqual` verified on all scenarios).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 5k agents (`JSON.parse` + validate) | 110.38 ms | 37.76 ms | 2.9× |
+| 5k agents (validate only) | 69.93 ms | 9.38 ms | 7.5× |
+| 2k workspaces (`JSON.parse` + validate) | 17.31 ms | 6.87 ms | 2.5× |
+| 2k workspaces (validate only) | 9.08 ms | 1.04 ms | 8.7× |
+| 5k agents + 2k workspaces (`JSON.parse` + validate) | 118.37 ms | 42.83 ms | 2.8× |
+| 5k agents + 2k workspaces (validate only) | 69.01 ms | 9.76 ms | 7.1× |
+
+## O(1) zero-Zod structural validation for plugin process IPC protocol
+
+Run `bun run benchmarks/server-plugin-ipc-protocol.ts`.
+Adds `parsePluginProcessMessage` and `parsePluginProcessRequest` in
+`packages/server/src/server/plugins/plugin-process-protocol.ts` with inline `switch (type)` for
+hot frames (`paseo_frame`, `paseo_close`, `provider.event`, `provider.send`) and O(1) dispatch
+tables for all remaining variants, preserving `.strict()` unknown-key rejection and falling back
+to Zod `.safeParse` on stripping edge cases or invalid payloads; routes `runtime.ts` and
+`plugin-process.ts` through the fast parsers and eliminates redundant post-init double validation
+(`assert.deepEqual` verified on all 20,000 frames).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 20k mixed `PluginProcessMessage` (child → daemon) | 55.10 ms | 4.816 ms | 11.44× |
+| 20k mixed `PluginProcessRequest` (daemon → child) | 41.48 ms | 4.356 ms | 9.52× |
+| 20k `paseo_frame` (string + `Uint8Array`) | 15.99 ms | 0.915 ms | 17.49× |
+| 20k `provider.event` (timeline / usage / turn) | 83.75 ms | 8.221 ms | 10.19× |
+| 20k bidirectional mixed (10k msg + 10k req) | 41.34 ms | 4.182 ms | 9.89× |
+
+## Single-pass native diff text runs and binary-searched viewport border scan in app
+
+Run `bun run benchmarks/app-native-diff-text-runs.ts`.
+Replaces O(T×G) `flatMap` + `fragmentTextForRange` rescanning in
+`packages/app/src/git/diff-document/native-text-runs.ts` with a single-pass O(T+G) two-pointer
+sweep (with reset fallback for overlapping/unsorted tokens), replaces the O(F) border scan in
+`packages/app/src/git/diff-document/paint.native.ts` with `visibleFileRange` binary search when
+`fileIndex === undefined` (skipping border work when `!paintsFixedContent`), and adds `"worklet"`
+to `visibleFileRange` in `model.ts` (`assert.deepEqual` verified).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `nativeTextRuns` (200 lines × 200 tokens) | 245.52 ms | 6.736 ms | 36.4× |
+| Viewport border scan (1,000 files × 1,000 frames) | 9.80 ms | 0.327 ms | 29.9× |
+
+## Cursor-based inline-code path scanner and fast-path table/autolink gates in app markdown source
+
+Run `bun run benchmarks/app-markdown-source-paths.ts`.
+Replaces `source.matchAll(/`+/g)` in `collectInlineCodePaths`
+(`packages/app/src/components/markdown/source.ts`) with an `indexOf("`")` cursor scanner featuring
+an O(1) no-backtick fast path, CommonMark backtick fence skipping, lazy `Set` allocation,
+conditional newline normalization, and regex-free space stripping; gates table-header and
+`httpsOnly` autolink regexes in `prepareMarkdownSource` behind cheap character checks and hoists
+regex constants (`assert.deepEqual` verified across all 60 streaming frames).
+
+| Workload (60 streaming frames) | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| Code-fence-heavy reply (65,919 chars) · `collectInlineCodePaths` | 54.96 ms | 2.78 ms | 19.80× |
+| Code-fence-heavy reply (65,919 chars) · `prepareMarkdownSource` | 89.66 ms | 8.24 ms | 10.88× |
+| Table-free prose with inline paths (27,835 chars) · `collectInlineCodePaths` | 28.61 ms | 4.24 ms | 6.75× |
+| Table-free prose with inline paths (27,835 chars) · `prepareMarkdownSource` | 37.56 ms | 4.64 ms | 8.09× |
+| Table-free plain prose, no backticks (24,580 chars) · `collectInlineCodePaths` | 1.32 ms | 0.01 ms | 104.98× |
+| Table-free plain prose, no backticks (24,580 chars) · `prepareMarkdownSource` | 9.08 ms | 0.24 ms | 37.25× |
