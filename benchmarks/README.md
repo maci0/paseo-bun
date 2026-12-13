@@ -2035,3 +2035,48 @@ stripping) and `decodeTerminalResizePayload` (10k frames).
 bun benchmarks/protocol-terminal-binary-decode.ts
 ```
 
+
+### Plugin provider event and ACP JSON validation
+
+Benchmark `parseProviderEvent`, `parseStrictProviderEvent`, `jsonValue`, and `jsonRecord`
+across 5,000 mixed/timeline provider events and 500 × 4.3 KB nested JSON payloads.
+
+```sh
+bun benchmarks/plugin-acp-event-validation.ts
+```
+
+### App markdown math and block scanner
+
+Benchmark `adaptMarkdownMath`, `scanMarkdownMath`, and `findBlockMathSpans` across `<`-heavy
+docs, adversarial unclosed delimiters, currency `$` prose, and 101-frame streaming docs.
+
+```sh
+bun benchmarks/app-markdown-math-scan.ts
+```
+
+### App diff-document canvas selection and wrapping
+
+Benchmark visible-row clamped `selectionRectangles` (10k selected rows, 40 visible) and
+`measureFragments` across wrapped ASCII and Unicode+emoji+ligature lines.
+
+```sh
+bun run --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-diff-document-canvas.ts
+```
+
+### Server tool-call output normalizers
+
+Benchmark `extractCodexShellOutput` and `stripReadLineNumberGutter` across 50 KB and 1 MB
+non-matching, Codex `Chunk ID:`, and line-number-guttered payloads.
+
+```sh
+bun benchmarks/server-tool-call-output-normalizers.ts
+```
+
+### App timeline prompt-window and canonical stream reconciliation
+
+Benchmark `reconcilePromptWindowItems` and `replaceWithCanonicalStream` across N=500, 2,000,
+and 5,000 timeline items.
+
+```sh
+bun benchmarks/app-timeline-reconcile.ts
+```

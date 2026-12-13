@@ -10011,3 +10011,92 @@ median ms).
 | Snapshot 24×80 unknown-key strip (100×) | 177.95 ms | 69.30 ms | 2.57× |
 | Resize frames (10k) | 10.50 ms | 5.01 ms | 2.09× |
 
+
+## Zero-Zod structural validators in plugin provider events and ACP JSON values
+
+Run `bun benchmarks/plugin-acp-event-validation.ts`.
+Adds zero-clone `isJsonValue` (matching Zod v4 `z.json()` semantics) and direct structural
+dispatch-table validators (`tryParseProviderEvent` / `parseStrictProviderEvent`) covering all
+20 `ProviderEvent` variants, 9 `timeline.item` types, and 11 `toolCallDetail` types with exact
+`.strip()` and fallback-to-Zod error parity (`assert.deepEqual` verified across all 5,000 events
+and 500 payloads, paired median ms).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `parseProviderEvent` (5,000 mixed/timeline) | 24.22 ms | 1.93 ms | 12.6× |
+| `parseStrictProviderEvent` / `emit` (5,000) | 23.19 ms | 1.19 ms | 19.4× |
+| `jsonValue` (500 × 4.3 KB payloads) | 86.17 ms | 2.77 ms | 31.2× |
+| `jsonRecord` (500 × 4.3 KB payloads) | 89.54 ms | 2.77 ms | 32.3× |
+
+## Horizon-bounded markdown math and block scanner
+
+Run `bun benchmarks/app-markdown-math-scan.ts`.
+Eliminates O(N²) rescanning and per-line slicing in `packages/app/src/components/markdown/block-scan.ts`
+and `math.ts` using `indexOf("\n")` + charCode block classifiers, per-scan failed-horizon tracking
+for unclosed backticks/math/HTML comments/images, monotonic pipe and close-bracket cursors, and lazy
+prefix flushing in `adaptMarkdownMath` (`assert.deepEqual` verified across all scenarios, paired median ms).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `<` heavy (67,632 chars) · `adaptMarkdownMath` | 3.65 ms | 1.22 ms | 3.00× |
+| `<` heavy (67,632 chars) · `scanMarkdownMath` | 3.52 ms | 1.08 ms | 3.26× |
+| `<` heavy (67,632 chars) · `findBlockMathSpans` | 3.61 ms | 1.09 ms | 3.32× |
+| Unclosed delimiters (35,659 chars) · `adaptMarkdownMath` | 239.67 ms | 1.67 ms | 143.29× |
+| Unclosed delimiters (35,659 chars) · `scanMarkdownMath` | 240.00 ms | 1.31 ms | 182.92× |
+| Unclosed delimiters (35,659 chars) · `findBlockMathSpans` | 239.52 ms | 1.13 ms | 212.72× |
+| Currency `$` prose (157,890 chars) · `adaptMarkdownMath` | 6.81 ms | 3.47 ms | 1.96× |
+| Currency `$` prose (157,890 chars) · `scanMarkdownMath` | 8.65 ms | 2.80 ms | 3.10× |
+| Currency `$` prose (157,890 chars) · `findBlockMathSpans` | 7.50 ms | 1.75 ms | 4.29× |
+| Real math+code streaming doc (12,926 chars, 101 frames, all 3 scanners) | 105.19 ms | 53.28 ms | 1.97× |
+
+## Visible-row selection clamping and ASCII wrap fast paths in diff-document canvas
+
+Run `bun run --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-diff-document-canvas.ts`.
+Adds `visibleRowRange` clamping to `selectionRectangles` / `selectedCellRanges` (wired from
+`paintWebViewport` → `paintSelection`) and pure-ASCII fast paths with per-measurer `Float64Array`
+width caching and single-pass O(N) additive wrapping in `segmentGraphemes` / `measureFragments`
+(`assert.deepEqual` verified across all scenarios, paired median ms).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `selectionRectangles` (10k selected rows, 40 visible rows, 10 frames/iter) | 86.821 ms | 0.348 ms | 249.5× |
+| `measureFragments` (60 wrapped long ASCII lines, default `{ measure }`) | 29.432 ms | 1.722 ms | 17.1× |
+| `measureFragments` (60 wrapped long ASCII lines, web-like measurer) | 26.458 ms | 4.577 ms | 5.8× |
+| `measureFragments` (40 wrapped long Unicode+emoji+ligature lines, web-like measurer) | 20.685 ms | 19.481 ms | 1.1× |
+
+## Zero-allocation fast-reject and indexOf scanning in server tool-call output normalizers
+
+Run `bun benchmarks/server-tool-call-output-normalizers.ts`.
+Replaces full-string `replace`/`split` scans in `extractCodexShellOutput` and
+`stripReadLineNumberGutter` (`packages/server/src/server/agent/providers/tool-call-mapper-utils.ts`)
+with zero-allocation charCode + `indexOf("\n")` fast-reject paths and single-pass `indexOf`
+scanning (`assert.deepEqual` verified across all scenarios and 29 edge cases, paired median ms).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `extractCodexShellOutput` non-match 50 KB (×200) | 8.68 ms | 0.040 ms | 214.7× |
+| `extractCodexShellOutput` non-match 1 MB (×20) | 14.84 ms | 0.008 ms | 1,820.9× |
+| `extractCodexShellOutput` chunk-id 50 KB (×200) | 12.00 ms | 0.616 ms | 19.5× |
+| `extractCodexShellOutput` chunk-id 1 MB (×20) | 25.46 ms | 0.553 ms | 46.0× |
+| `stripReadLineNumberGutter` non-match 50 KB (×200) | 5.23 ms | 0.034 ms | 156.0× |
+| `stripReadLineNumberGutter` non-match 1 MB (×20) | 11.51 ms | 0.008 ms | 1,490.0× |
+| `stripReadLineNumberGutter` guttered 50 KB (×100) | 26.78 ms | 11.482 ms | 2.3× |
+| `stripReadLineNumberGutter` guttered 1 MB (×10) | 50.36 ms | 19.852 ms | 2.5× |
+
+## O(N) indexed reconciliation in app timeline prompt-window and canonical stream merges
+
+Run `bun benchmarks/app-timeline-reconcile.ts`.
+Replaces quadratic array scanning and per-item slicing in `reconcilePromptWindowItems` and
+`replaceWithCanonicalStream` (`packages/app/src/types/stream.ts` and
+`packages/app/src/timeline/session-stream-reducers.ts`) with `createCanonicalUserMessageIndex`,
+lazy O(1) lifecycle/projected-row index maps, copy-on-write lane buffers, and single-pass
+compaction (`assert.deepEqual` and immutability verified across all sizes, paired median ms).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `reconcilePromptWindowItems` (N=500) | 52.82 ms | 5.19 ms | 10.2× |
+| `reconcilePromptWindowItems` (N=2,000) | 323.16 ms | 5.54 ms | 58.4× |
+| `reconcilePromptWindowItems` (N=5,000) | 1,967.92 ms | 11.84 ms | 166.2× |
+| `replaceWithCanonicalStream` (N=500) | 3.19 ms | 1.71 ms | 1.9× |
+| `replaceWithCanonicalStream` (N=2,000) | 35.29 ms | 3.53 ms | 10.0× |
+| `replaceWithCanonicalStream` (N=5,000) | 146.23 ms | 6.09 ms | 24.0× |
