@@ -2249,3 +2249,52 @@ equivalence verification on every frame.
 ```sh
 bun run benchmarks/app-markdown-source-paths.ts
 ```
+
+### Pi and OMP session descriptor scanning
+
+Benchmark `listPiImportableSessions`, `listOmpImportableSessions`, and combined scanning across 100
+session files (50 small + 50 ~1 MB) with `assert.deepEqual` list and config verification.
+
+```sh
+bun run benchmarks/server-pi-omp-session-descriptors.ts
+```
+
+### Codex and Claude tool-call mappers and patch helpers
+
+Benchmark `mapCodexToolCallFromThreadItem`, `mapCodexToolCallEnvelope`, `mapClaudeToolCall`,
+`readClaudeMcpTool`, `codexApplyPatchToUnifiedDiff`, `contentToDeletionDiff`, and patch path
+detection with `assert.deepEqual` equivalence verification.
+
+```sh
+bun run benchmarks/server-codex-claude-tool-mappers.ts
+```
+
+### Untracked git line counting and terminal tail extraction
+
+Benchmark `countUntrackedAdditions` (50×100 KB + 1 MB), `extractLastOutputLines` (10k rows,
+limit=20), and `extractLastOutputLinesFromText` (10k lines, limit=20) with `assert.deepEqual`
+equivalence verification.
+
+```sh
+bun run benchmarks/server-git-untracked-and-terminal-tail.ts
+```
+
+### Pi turn metrics and chat-search bloom filter
+
+Benchmark `piReplyStep` (10k messages), `piReplayedTurns` (10k messages),
+`buildSearchPageFilter` (5k messages), and `compileSearchPageFilter` (50k checks) with
+`assert.deepEqual` bit-exact parity verification.
+
+```sh
+bun run benchmarks/server-pi-metrics-and-bloom.ts
+```
+
+### Ungrouped sidebar workspace sorting
+
+Benchmark `sortUngroupedWorkspaces` across 200, 1,000, and 5,000 workspaces and all 5 sort modes
+(`status`, `statusChange`, `created`, `lastPrompt`, `undefined`) with `assert.deepEqual`
+equivalence verification.
+
+```sh
+bun run benchmarks/app-sidebar-ungrouped-sort.ts
+```

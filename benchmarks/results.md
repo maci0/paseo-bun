@@ -10437,3 +10437,95 @@ regex constants (`assert.deepEqual` verified across all 60 streaming frames).
 | Table-free prose with inline paths (27,835 chars) · `prepareMarkdownSource` | 37.56 ms | 4.64 ms | 8.09× |
 | Table-free plain prose, no backticks (24,580 chars) · `collectInlineCodePaths` | 1.32 ms | 0.01 ms | 104.98× |
 | Table-free plain prose, no backticks (24,580 chars) · `prepareMarkdownSource` | 9.08 ms | 0.24 ms | 37.25× |
+
+## Single-FD pooled buffer scanning and byte pre-filters for Pi and OMP session descriptors
+
+Run `bun run benchmarks/server-pi-omp-session-descriptors.ts`.
+Optimizes `packages/server/src/server/agent/providers/pi/session-descriptor.ts` and
+`packages/server/src/server/agent/providers/omp/session-descriptor.ts` with single-FD
+`fsPromises.open` + deferred `handle.stat()` (skipping both `fstat` and tail read for files
+`<= 64 KiB`), bounded concurrency-safe 64 KiB / 256 KiB scratch buffer pools, raw
+`Buffer.indexOf(0x0a)` / `lastIndexOf(0x0a)` line scanning with byte-needle pre-filters before
+UTF-8 decode and `JSON.parse`, and early exit once required metadata fields are resolved
+(`assert.deepEqual` verified across all 50 Pi + 50 OMP list and config results).
+
+| Workload | Before (median) | After (median) | Speedup |
+| --- | ---: | ---: | ---: |
+| Pi `listPiImportableSessions` (50 files: 25 small + 25 ~1 MB) | 151.42 ms | 49.04 ms | 3.09× |
+| OMP `listOmpImportableSessions` (50 files: 25 small + 25 ~1 MB) | 162.97 ms | 53.66 ms | 3.04× |
+| Combined Pi + OMP (100 files: 50 small + 50 ~1 MB) | 308.01 ms | 99.52 ms | 3.10× |
+
+## Zero-Zod structural validation, prefix MCP matching, and cursor diff scanning in Codex and Claude tool-call mappers
+
+Run `bun run benchmarks/server-codex-claude-tool-mappers.ts`.
+Replaces hot-path Zod `.safeParse` calls in
+`packages/server/src/server/agent/providers/codex/tool-call-mapper.ts` and
+`packages/server/src/server/agent/providers/claude/tool-call-mapper.ts` with exact zero-Zod
+structural validators (eliminating the per-call `{ ...params, status, error }` spread in Claude),
+replaces `.map().filter().toSorted()` in `readClaudeMcpTool` with zero-allocation code-unit prefix
+matching preserving longest-match and stable tie-breaking, and replaces full-string regex
+`.replace()`/`.split()` in Codex diff/patch helpers with cursor-based `indexOf("\n")` scanning
+(`assert.deepEqual` verified across all workloads).
+
+| Workload | Before (median) | After (median) | Speedup |
+| --- | ---: | ---: | ---: |
+| `mapCodexToolCallFromThreadItem` (7 mixed items, 3,000×) | 115.17 ms | 33.29 ms | 3.46× |
+| `mapCodexToolCallEnvelope` (5 mixed envelopes, 5,000×) | 61.79 ms | 37.99 ms | 1.63× |
+| `mapClaudeToolCall` (7 mixed calls incl. MCP & `ExitPlanMode`, 5,000×) | 130.41 ms | 31.12 ms | 4.19× |
+| `readClaudeMcpTool` (12 configured servers, 20,000×) | 260.90 ms | 27.01 ms | 9.66× |
+| `codexApplyPatchToUnifiedDiff` (1 MB LF patch, 30×) | 351.38 ms | 50.64 ms | 6.94× |
+| `codexApplyPatchToUnifiedDiff` (1 MB CRLF patch, 30×) | 388.23 ms | 65.75 ms | 5.91× |
+| `contentToDeletionDiff` (1 MB LF file, 30×) | 97.81 ms | 49.66 ms | 1.97× |
+| `contentToDeletionDiff` (1 MB CRLF file, 30×) | 138.85 ms | 93.37 ms | 1.49× |
+| `extractPatchPrimaryFilePath` + `looksLikeCodexApplyPatch` (1 MB patch, 200×) | 502.52 ms | 0.16 ms | 3,101.54× |
+
+## Pooled Buffer SIMD newline counting for untracked git files and bounded reverse scan for terminal tail extraction
+
+Run `bun run benchmarks/server-git-untracked-and-terminal-tail.ts`.
+Replaces 7-syscall `stat` + prefix read + full UTF-8 `readFile` + CRLF regex + `.split("\n")` in
+`countUntrackedAdditions` (`packages/server/src/utils/checkout-git.ts`) with single-FD
+`openFile` + `handle.stat()` + pooled 64 KB `Buffer` per worker (16-worker queue) + first-chunk
+binary sniff + SIMD `Buffer.indexOf(0x0a, pos)` newline counting; replaces full-scrollback forward
+scans and O(N²) `shift()` in `extractLastOutputLines` and `extractLastOutputLinesFromText`
+(`packages/server/src/terminal/terminal.ts`) with bounded reverse scanning stripping ANSI only on
+inspected tail lines (`assert.deepEqual` verified across all 3 workloads).
+
+| Workload | Before (median) | After (median) | Speedup |
+| --- | ---: | ---: | ---: |
+| `countUntrackedAdditions` (50×100 KB + 1 MB) | 38.62 ms | 14.28 ms | 2.7× |
+| `extractLastOutputLines` (10k rows, limit=20) | 1.02 ms | 0.02 ms | 60.9× |
+| `extractLastOutputLinesFromText` (10k lines, limit=20) | 3.25 ms | 0.02 ms | 184.8× |
+
+## Zero-Zod Pi turn metrics extraction and single-pass fused 3/5-gram chat-search bloom filter
+
+Run `bun run benchmarks/server-pi-metrics-and-bloom.ts`.
+Replaces `PiReplyMetricsSchema.parse` / `PiTimedMessageSchema.parse` in
+`packages/server/src/server/agent/providers/pi/metrics.ts` with zero-allocation structural
+extraction preserving exact `.catch(undefined)` / finite-nonnegative semantics; fuses 3-gram and
+5-gram hashing in `packages/server/src/server/agent/chat-search/page-filter.ts` into a single-pass
+loop with inline bitmasking, zero modulo, `Int8Array(128)` ASCII lookup table, local bindings for
+module constants, and precomputed `(byteIndex, byteMask)` typed arrays in `compileSearchPageFilter`
+(`assert.deepEqual` verified across all workloads).
+
+| Workload | Before (median) | After (median) | Speedup |
+| --- | ---: | ---: | ---: |
+| `piReplyStep` (10k messages) | 15.79 ms | 1.05 ms | 15.07× |
+| `piReplayedTurns` (10k messages) | 24.68 ms | 4.01 ms | 6.15× |
+| `buildSearchPageFilter` (5k messages) | 42.13 ms | 17.55 ms | 2.40× |
+| `compileSearchPageFilter` (50k checks) | 8.14 ms | 2.51 ms | 3.25× |
+
+## Cached Intl.Collator and typed-array timestamp sorting for ungrouped sidebar workspaces
+
+Run `bun run benchmarks/app-sidebar-ungrouped-sort.ts`.
+Exports a cached `compareLocaleStrings` (`new Intl.Collator().compare`) and `sortIndicesByTimeDesc`
+(3-way quicksort on `Float64Array` + `Int32Array` with lazy tie-breaker runs) in
+`packages/app/src/hooks/sidebar-status-view-model.ts`, and updates `sortUngroupedWorkspaces` in
+`packages/app/src/hooks/sidebar-ungrouped-view-model.ts` to dispatch `status` / `statusChange` via
+O(N) bucketing and `created` / `lastPrompt` via precomputed `Float64Array` timestamps
+(`assert.deepEqual` verified across all 15 workspace-count × sort-mode scenarios).
+
+| Workload | Before (median) | After (median) | Speedup |
+| --- | ---: | ---: | ---: |
+| 200 workspaces · `status` / `statusChange` / `created` / `lastPrompt` / `undefined` | 0.114 / 0.096 / 0.066 / 0.087 / 0.178 ms | 0.112 / 0.074 / 0.038 / 0.025 / 0.142 ms | 1.02× / 1.31× / 1.72× / 3.54× / 1.25× |
+| 1,000 workspaces · `status` / `statusChange` / `created` / `lastPrompt` / `undefined` | 0.884 / 0.729 / 0.459 / 0.474 / 1.165 ms | 0.309 / 0.287 / 0.262 / 0.218 / 0.891 ms | 2.86× / 2.54× / 1.75× / 2.18× / 1.31× |
+| 5,000 workspaces · `status` / `statusChange` / `created` / `lastPrompt` / `undefined` | 6.434 / 5.692 / 3.291 / 3.408 / 7.582 ms | 2.199 / 2.228 / 2.029 / 1.669 / 5.871 ms | 2.93× / 2.55× / 1.62× / 2.04× / 1.29× |
