@@ -2126,3 +2126,49 @@ Benchmark `V2Timeline` 5,000-token monotonic `delta()` streams and 500 unsettled
 ```sh
 bun run benchmarks/server-opencode-v2-timeline.ts
 ```
+
+### App diff layout and diff-document model building
+
+Benchmark `buildNumberedDiffHunks`, `buildUnifiedDiffLines`, `buildSplitDiffRows`,
+`buildDiffDocumentModel` (unified wrapped, split wrapped, split unwrapped), and
+`resolveScrollAnchor` across 50 files × 200 lines (10,000 lines).
+
+```sh
+bun run benchmarks/app-diff-layout-build.ts
+```
+
+### Protocol network-tunnel binary frame codec
+
+Benchmark `encodeNetworkTunnelFrame` and `decodeNetworkTunnelFrame` across 100k control frames
+(ping/pong/close) and 256 B / 16 KB data frames.
+
+```sh
+bun run benchmarks/protocol-network-tunnel-codec.ts
+```
+
+### App draft-store hydration and attachment validation
+
+Benchmark `parsePersistedDraftEnvelope` across 100 and 1,000 persisted drafts with mixed
+attachments and `plugin_resource` + `agent_attachment` payloads.
+
+```sh
+bun run benchmarks/app-draft-store-hydrate.ts
+```
+
+### App tool-call word scanner and task entry parser
+
+Benchmark `splitIntoWords` (10k code lines) and `extractTaskEntriesFromToolCall` (20k mixed calls
+and 5k `TodoWrite`/`update_plan` calls).
+
+```sh
+bun run benchmarks/app-tool-call-parsers.ts
+```
+
+### Desktop diagnostics log tailing
+
+Benchmark `tailFile` reading the last 50 non-empty lines from 1 MB and 20 MB diagnostic log files.
+
+```sh
+bun run benchmarks/desktop-cli-io.ts
+```
+

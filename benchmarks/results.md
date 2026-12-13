@@ -10187,3 +10187,88 @@ median ms).
 | --- | ---: | ---: | ---: |
 | `delta()` 5,000-token monotonic stream | 41.47 ms | 4.84 ms | 8.6× |
 | `toolPart()` 500 unsettled polls (5 tools/poll) | 50.78 ms | 15.57 ms | 3.3× |
+
+## Single-pass diff layout and diff-document model building in app
+
+Run `bun run benchmarks/app-diff-layout-build.ts`.
+Eliminates multi-pass intermediate allocations in `packages/app/src/utils/diff-layout.ts` and
+`packages/app/src/git/diff-document/model.ts`: builds unified lines and split rows directly in a
+single pass without `buildNumberedDiffHunks` intermediates or `toReviewTarget` clones, fuses
+`lineSources`, `geometryLines`, and row emission into `appendNewFileRows`, hoists per-file wrap
+columns and review-activity fast paths, replaces tab-counting regex with an `indexOf("\t")` loop,
+and uses indexed loops in `resolveScrollAnchor` (`assert.deepEqual` verified, 21 interleaved
+samples, median ms).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `buildNumberedDiffHunks` (50×200 = 10k lines) | 2.655 ms | 1.432 ms | 1.85× |
+| `buildUnifiedDiffLines` (50×200 = 10k lines) | 3.970 ms | 1.032 ms | 3.85× |
+| `buildSplitDiffRows` (50×200 = 10k lines) | 5.200 ms | 1.518 ms | 3.43× |
+| `buildDiffDocumentModel` unified wrapped (50×200) | 19.846 ms | 4.652 ms | 4.27× |
+| `buildDiffDocumentModel` split wrapped (50×200) | 20.921 ms | 4.672 ms | 4.48× |
+| `buildDiffDocumentModel` split unwrapped (50×200) | 18.103 ms | 5.676 ms | 3.19× |
+| `resolveScrollAnchor` (1,000 lookups) | 6.687 ms | 2.833 ms | 2.36× |
+
+## Direct big-endian Uint8Array codec in protocol network-tunnel
+
+Run `bun run benchmarks/protocol-network-tunnel-codec.ts`.
+Replaces per-frame `DataView` allocations in `packages/protocol/src/network-tunnel/internal/codec.ts`
+with direct big-endian `Uint8Array` reads/writes, inlines header decoding to avoid `DecodedHeader`
+wrapper objects and `bytes.subarray(16)` slices, and reuses a shared `EMPTY_BYTES` singleton for
+empty control/data payloads (`assert.deepEqual` byte-for-byte wire and decoded frame equivalence
+verified, 100k ops, median ms).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| control (ping/pong/close) encode (100k) | 51.45 ms | 5.83 ms | 8.82× |
+| control (ping/pong/close) decode (100k) | 27.23 ms | 5.90 ms | 4.61× |
+| data 256 B encode+decode (100k) | 103.91 ms | 26.65 ms | 3.90× |
+| data 256 B decode only (100k) | 32.93 ms | 14.16 ms | 2.33× |
+| data 16 KB encode+decode (100k) | 787.55 ms | 739.48 ms | 1.07× |
+| data 16 KB decode only (100k) | 378.07 ms | 324.83 ms | 1.16× |
+
+## Zero-Zod structural validators in app draft-store hydration
+
+Run `bun run benchmarks/app-draft-store-hydrate.ts`.
+Replaces `DraftStoreStateSchema.safeParse` in `parsePersistedDraftEnvelope` and Zod schema calls in
+`isUserComposerAttachment` (`packages/app/src/stores/draft-store/state.ts` and `index.ts`) with
+zero-Zod copy-on-write structural validators preserving exact Zod v4 `.strip()`, `.default("github")`,
+`z.url()`, and `TextAttachmentSchema` `.transform()` semantics (`assert.deepEqual` verified, median ms).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 100 persisted drafts (mixed attachments, 40.3 KiB) | 1.305 ms | 0.328 ms | 3.98× |
+| 1,000 persisted drafts (mixed attachments, 405.2 KiB) | 7.569 ms | 3.486 ms | 2.17× |
+| 100 persisted drafts (`plugin_resource` + `agent_attachment`, 87.5 KiB) | 1.691 ms | 0.673 ms | 2.51× |
+| 1,000 persisted drafts (`plugin_resource` + `agent_attachment`, 879.4 KiB) | 15.928 ms | 6.545 ms | 2.43× |
+
+## CharCode word scanning and zero-Zod task tool-call parsing in app
+
+Run `bun run benchmarks/app-tool-call-parsers.ts`.
+Replaces per-character `/\w/.test(char)` regex calls and string concatenation in `splitIntoWords`
+with a `charCodeAt` + `text.slice` scanner, adds an O(1) `classifyTaskToolName` fast-reject gate in
+`extractTaskEntriesFromToolCall`, and replaces Zod `.safeParse` for `TodoWrite` and `update_plan`
+with zero-Zod structural validators in `packages/app/src/utils/tool-call-parsers.ts`
+(`assert.deepEqual` verified, median ms).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `splitIntoWords` (10k code lines) | 68.98 ms | 13.338 ms | 5.2× |
+| `extractTaskEntriesFromToolCall` (20k mixed calls) | 8.62 ms | 1.221 ms | 7.1× |
+| `extractTaskEntriesFromToolCall` (5k todo/plan) | 24.89 ms | 3.625 ms | 6.9× |
+
+## Backward chunked EOF reads in desktop diagnostics tailFile
+
+Run `bun run benchmarks/desktop-cli-io.ts`.
+Replaces full-file `readFileSync` in `packages/desktop/src/diagnostics/tail-file.ts` with backward
+16 KB chunked reads from EOF (`openSync` + `fstatSync` + `readSync` + `closeSync`), scanning raw
+`0x0a` bytes until the requested non-empty line count is satisfied, assembling tail chunks in
+forward order, and decoding UTF-8 once (`assert.deepEqual` verified, median ms/call). CLI
+`fetchOneShotTimelineItems` (`--since`) was audited and intentionally kept full-scan because
+`logs.ts:454` and `logs.test.ts:133` require handling non-monotonic timestamps across pages.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 1 MB log (last 50 lines) | 0.999 ms/call | 0.084 ms/call | 11.8× |
+| 20 MB log (last 50 lines) | 27.199 ms/call | 0.062 ms/call | 440.9× |
+
