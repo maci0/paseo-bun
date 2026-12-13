@@ -860,6 +860,9 @@ explicitly and include regressions alongside improvements.
 | Sort server directory suggestions (`sortRawChildEntries`) · 50k / 500k simple-ASCII (mixed/tied 0.69×–1.02×) | 94.15 ms / 2,125.64 ms | 82.90 ms / 1,741.86 ms | 1.14× / 1.22× | [Benchmark](benchmarks/results.md#server-directory-suggestions-collation-and-basename-caching) | — |
 | Build file-panel settings rows (`buildFilePanelSettingsRows`) · 1k/5k keys / 2k/10k keys | 1,895.06 ms / 8,994.04 ms | 12.92 ms / 26.84 ms | 146.73× / 335.11× | [Benchmark](benchmarks/results.md#indexed-app-file-panel-settings-row-construction) | [#12766](https://github.com/getpaseo/paseo/pull/12766) |
 | Index app file-explorer tree (`indexExplorerTree`) · 50k / 250k unsorted mixed dirs/files | 48.43 ms / 377.63 ms | 19.14 ms / 105.21 ms | 2.53× / 3.59× | [Benchmark](benchmarks/results.md#msd-radix-sort-and-cached-collation-in-app-file-explorer-tree) | — |
+| Reconcile & write provider snapshot cache (`reconcileCache` 10k / `writeRecord` ×40 at 5k) | 447.73 ms / 194.55 ms | 48.31 ms / 145.89 ms | 9.27× / 1.33× | [Benchmark](benchmarks/results.md#indexed-app-provider-snapshot-cache-reconciliation-and-writes) | — |
+| Encode protocol binary diff frames · 10k mixed UTF-8 lines / 20k budget-split chunks (4-chunk unsplit 0.99×) | 20.89 ms / 45.35 ms | 7.59 ms / 11.52 ms | 2.75× / 3.94× | [Benchmark](benchmarks/results.md#protocol-binary-diff-frame-encoding) | — |
+| Sync viewed agent timelines (`createViewedTimelineSync`) · 500 opened / 100 visible · 1,000 opened / 20 visible | 17,476.87 ms / 11,085.05 ms | 38.28 ms / 162.52 ms | 456.58× / 68.21× | [Benchmark](benchmarks/results.md#shadow-sets-and-invalidated-on-write-caches-in-viewed-timeline-sync) | — |
 
 ## Upstream PR status
 

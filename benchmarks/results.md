@@ -8846,3 +8846,59 @@ radix sort for large directories, and zero-allocation binary search across
 | 25k unsorted mixed Unicode + ASCII dirs/files | 26.74 ms | 15.72 ms | 1.70× |
 | 250k tree · 20k `indexOfPath` binary searches | 67.55 ms | 62.44 ms | 1.08× |
 
+## Indexed app provider snapshot cache reconciliation and writes
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-provider-snapshot-cache.ts`.
+It compares O(N²) `entries.find()` / `!keysToRemove.includes()` / `retainedEntries.shift()`
+reconciliation and repeated index copy-sort writes in `provider-snapshot-cache.ts`
+against single-pass key partitioning, O(1) `Map`/`Set` lookups, cursor-based budget
+eviction, and an incrementally maintained sorted index across 1,000–10,000 records,
+asserting `assert.deepEqual` equivalence on final storage, index JSON, and `multiRemove` batches.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| `reconcileCache` (N=1,000) | 6.09 ms | 4.02 ms | 1.52× |
+| `reconcileCache` (N=2,500) | 28.09 ms | 9.96 ms | 2.82× |
+| `reconcileCache` (N=5,000) | 110.66 ms | 28.01 ms | 3.95× |
+| `reconcileCache` (N=10,000) | 447.73 ms | 48.31 ms | 9.27× |
+| `writeRecord` ×40 (N=1,000) | 40.34 ms | 35.51 ms | 1.14× |
+| `writeRecord` ×40 (N=2,500) | 76.91 ms | 61.03 ms | 1.26× |
+| `writeRecord` ×40 (N=5,000) | 194.55 ms | 145.89 ms | 1.33× |
+| `writeRecord` ×40 (N=10,000) | 470.77 ms | 390.70 ms | 1.20× |
+
+## Protocol binary diff frame encoding
+
+Run `bun benchmarks/protocol-diff-frames.ts`.
+It compares linear `findIndex`/`indexOf` table scans, per-string `TextEncoder.encode()`
+allocations, and `.slice()` chunk retries in `binary-frames/diff.ts` against precomputed
+`Map` lookup tables, single-reserve inline varint encoding, direct ASCII / `encodeInto`
+string writing, reusable `Writer` buffers, and lower-bound budget split checks across
+10,000 highlighted lines and 20,000-entry manifests, asserting byte-for-byte `assert.deepEqual`
+equivalence and decoded round-trip equality.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 10,000 highlighted lines (pure ASCII, 907 KiB) | 17.51 ms | 8.60 ms | 2.03× |
+| 10,000 highlighted lines (mixed ASCII + 5% UTF-8, 900 KiB) | 20.89 ms | 7.59 ms | 2.75× |
+| `encodeDiffFrame` 20,000 entries (892 KiB) | 15.05 ms | 11.77 ms | 1.28× |
+| `encodeDiffFrameChunks` 20,000 entries (4 chunks) | 10.05 ms | 10.16 ms | 0.99× |
+| `encodeDiffFrameChunks` 20,000 long-path entries (10 chunks, budget-split) | 45.35 ms | 11.52 ms | 3.94× |
+
+## Shadow sets and invalidated-on-write caches in viewed-timeline-sync
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-viewed-timeline-sync.ts`.
+It compares repeated O(A×V×D) nested `.includes()` scans and per-call visibility
+re-flattening/sorting in `createViewedTimelineSync` against shadow `Set`s (`desiredSet`,
+`acknowledgedSet`, `openedAgentIdSet`), invalidated-on-write visibility and catch-up
+caches, and single-pass `Set` membership checks across 200–1,000 opened agents,
+asserting `assert.deepEqual` equivalence on port call sequences, statuses, visibility,
+and listener notifications.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 200 opened / 40 visible | 985.33 ms | 36.95 ms | 26.66× |
+| 500 opened / 100 visible | 17,476.87 ms | 38.28 ms | 456.58× |
+| 1,000 opened / 20 visible | 11,085.05 ms | 162.52 ms | 68.21× |
+| 1,000 opened / 200 visible | — (O(A×V×D)) | 169.50 ms | — |
+
+

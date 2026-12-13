@@ -1439,3 +1439,34 @@ unsorted, already-sorted, and mixed Unicode + ASCII nodes.
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-file-explorer-tree.ts
 ```
 
+### App provider snapshot cache
+
+Benchmark `reconcileCache` and `writeRecord` across 1,000–10,000 cached provider
+snapshot records with equivalence assertions on storage state, index JSON, and
+`multiRemove` batches.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-provider-snapshot-cache.ts
+```
+
+### Protocol binary diff frames
+
+Benchmark `encodeDiffFrame` and `encodeDiffFrameChunks` across 10,000 highlighted
+lines (pure ASCII and mixed UTF-8) and 20,000-entry manifests (including
+budget-split chunks) with byte-for-byte equivalence checks.
+
+```sh
+bun benchmarks/protocol-diff-frames.ts
+```
+
+### App viewed timeline sync
+
+Benchmark `createViewedTimelineSync` across 200–1,000 opened agents and 20–200
+visible agents with equivalence assertions on port calls, statuses, visibility,
+and listener notifications.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-viewed-timeline-sync.ts
+```
+
+
