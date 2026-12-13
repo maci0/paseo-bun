@@ -2172,3 +2172,34 @@ Benchmark `tailFile` reading the last 50 non-empty lines from 1 MB and 20 MB dia
 bun run benchmarks/desktop-cli-io.ts
 ```
 
+### Relay Noise AEAD and protected record framing
+
+Benchmark `CipherState` and `ProtectedRecord` encrypt+decrypt round-trips across 256 B, 4 KB, and
+64 KB payloads with bit-exact parity verification under both Node.js (native `node:crypto`
+ChaCha20-Poly1305) and Bun (portable `@noble/ciphers` fallback).
+
+```sh
+npx --prefix paseo tsx benchmarks/relay-noise-records.ts
+bun run benchmarks/relay-noise-records.ts
+```
+
+### Desktop-Bun UI host and streaming updater
+
+Benchmark SPA `indexResponse` serving (1,000 requests), mixed static+SPA serving (1,000 requests),
+and 32 MiB streaming SHA-256 archive verification (elapsed time, peak RSS delta, and max
+event-loop lag).
+
+```sh
+bun run benchmarks/desktop-bun-ui-host.ts
+```
+
+### Bun node-pty readstream adaptive polling
+
+Benchmark interactive burst delivery latency (3×40 chunks with 1–5 ms varied gaps) and 1-second
+idle `fs.read` syscall counts (initial second from active and steady-state idle).
+
+```sh
+bun run benchmarks/bun-pty-readstream.ts
+```
+
+

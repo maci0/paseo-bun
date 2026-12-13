@@ -10272,3 +10272,81 @@ forward order, and decoding UTF-8 once (`assert.deepEqual` verified, median ms/c
 | 1 MB log (last 50 lines) | 0.999 ms/call | 0.084 ms/call | 11.8× |
 | 20 MB log (last 50 lines) | 27.199 ms/call | 0.062 ms/call | 440.9× |
 
+## Native ChaCha20-Poly1305 AEAD and in-place protected record framing in relay
+
+Run `npx --prefix paseo tsx benchmarks/relay-noise-records.ts` (Node.js) and
+`bun run benchmarks/relay-noise-records.ts` (Bun).
+Replaces per-message 12-byte nonce allocations and `BigInt` shift loops in
+`packages/relay/src/noise/cipher-state.ts` with a reused 12-byte `Uint8Array` + `DataView` and
+32-bit `nLo`/`nHi` counters, adds an optional caller-supplied `output` view to
+`encryptWithAd`/`decryptWithAd`, and dynamically detects Node.js `node:crypto` `chacha20-poly1305`
+via `globalThis.process?.getBuiltinModule("node:crypto")` with automatic fallback to
+`@noble/ciphers` on browsers, Cloudflare Workers, and Bun. In
+`packages/relay/src/protected-records.ts`, `encodeProtectedRecord` writes 6-byte headers and chunk
+payloads directly into the preallocated output wire buffer and encrypts in-place via `output`
+views, while `decodeProtectedRecord` returns a zero-copy subarray for single-chunk records and
+reuses a single scratch buffer for multi-chunk records. In `packages/relay/src/secure-channel.ts`,
+`TextEncoder`/`TextDecoder` instances are hoisted to module singletons, `toArrayBuffer` is
+zero-copy when the `Uint8Array` owns its full `ArrayBuffer`, and `utf8ByteLength` uses
+`Buffer.byteLength` with a zero-allocation pure-JS fallback (`assert.deepEqual` bit-exact parity
+across 0 B–64 KB, median of 9 interleaved rounds).
+
+Node.js (`npx --prefix paseo tsx benchmarks/relay-noise-records.ts`):
+
+| Workload | Before | After | Speedup | Throughput |
+| --- | ---: | ---: | ---: | ---: |
+| `CipherState` enc+dec (256 B) | 51.33 µs | 22.06 µs | 2.33× | 11.1 MB/s |
+| `ProtectedRecord` enc+dec (256 B) | 64.20 µs | 24.59 µs | 2.61× | 9.9 MB/s |
+| `CipherState` enc+dec (4,096 B) | 142.43 µs | 35.16 µs | 4.05× | 111.1 MB/s |
+| `ProtectedRecord` enc+dec (4,096 B) | 160.01 µs | 38.41 µs | 4.17× | 101.7 MB/s |
+| `CipherState` enc+dec (65,536 B) | 1,716.27 µs | 171.94 µs | 9.98× | 363.4 MB/s |
+| `ProtectedRecord` enc+dec (65,536 B) | 1,823.34 µs | 220.64 µs | 8.26× | 283.3 MB/s |
+
+Bun (`bun run benchmarks/relay-noise-records.ts`, portable `@noble/ciphers` fallback):
+
+| Workload | Before | After | Speedup | Throughput |
+| --- | ---: | ---: | ---: | ---: |
+| `CipherState` enc+dec (256 B) | 30.00 µs | 28.36 µs | 1.06× | 8.6 MB/s |
+| `ProtectedRecord` enc+dec (256 B) | 36.81 µs | 33.33 µs | 1.10× | 7.3 MB/s |
+| `CipherState` enc+dec (4,096 B) | 158.73 µs | 158.94 µs | 1.00× | 24.6 MB/s |
+| `ProtectedRecord` enc+dec (4,096 B) | 167.61 µs | 161.14 µs | 1.04× | 24.2 MB/s |
+| `CipherState` enc+dec (65,536 B) | 2,096.67 µs | 2,083.70 µs | 1.01× | 30.0 MB/s |
+| `ProtectedRecord` enc+dec (65,536 B) | 2,295.61 µs | 2,364.67 µs | 0.97× | 26.4 MB/s |
+
+## Cached SPA index, fast route parsing, and streaming archive verification in desktop-bun
+
+Run `bun run benchmarks/desktop-bun-ui-host.ts`.
+Optimizes `packages/desktop-bun/src/ui-host.js` and `packages/desktop-bun/src/updater.js`: converts
+system clipboard read/write helpers to async `Bun.spawn` with `PATH`-aware `Bun.which` memoization,
+caches the rendered `index.html` `Buffer` keyed by `(mtimeMs, size)` with precomputed injection
+script and headers, precomputes `allowedHosts`/`allowedOrigins` `Set`s once after `Bun.serve()`
+binds, avoids redundant `new URL(request.url)` calls via fast pathname extraction, and rewrites
+`downloadVerifiedArchive` to stream `archiveResponse.body` chunks directly into SHA-256 and an
+async `.part` `FileHandle` with atomic `rename()` on match and cleanup on mismatch/error (exact
+route/header/SHA-256 equivalence verified).
+
+| Workload | Before | After | Speedup / Reduction |
+| --- | ---: | ---: | ---: |
+| SPA `indexResponse` (1,000 reqs) | 141.60 ms | 88.44 ms | 1.60× (37.5% faster) |
+| Mixed static+SPA (1,000 reqs) | 130.41 ms | 107.70 ms | 1.21× (17.4% faster) |
+| 32 MiB archive verify (time) | 260.10 ms | 207.74 ms | 1.25× |
+| 32 MiB archive verify (peak RSS delta) | +32.61 MiB | +11.72 MiB | 2.78× lower |
+| 32 MiB archive verify (max event-loop lag) | 232.66 ms | 6.63 ms | 35.09× lower |
+
+## Adaptive backoff polling and wake hook in Bun node-pty readstream
+
+Run `bun run benchmarks/bun-pty-readstream.ts`.
+Replaces fixed 10 ms `setTimeout(read, 10)` polling on `EAGAIN`/`EWOULDBLOCK` in
+`scripts/node-pty-bun-readstream.cjs` with adaptive backoff (3 fast `1 ms` polls after active data,
+then exponential `2 → 4 → 8 → 16 → 32 ms` cap when idle; resets immediately on `bytesRead > 0` or
+`stream.wake()`), and adds `clearTimeout` + in-flight async `fs.read` teardown guards on
+`destroy()`/`close` so timers never leak.
+
+| Workload | Before | After | Speedup / Reduction |
+| --- | ---: | ---: | ---: |
+| Interactive burst (3×40 chunks, 1–5 ms gaps) · avg latency | 7.46 ms | 0.73 ms | 10.19× faster |
+| Interactive burst · p50 / p95 / max latency | 7.19 / 9.95 / 10.55 ms | 0.40 / 1.89 / 4.11 ms | 17.98× / 5.26× / 2.57× |
+| 1 s idle `fs.read` syscalls (initial second from active) | 97 calls/s | 37 calls/s | 2.62× fewer (−61.9%) |
+| 1 s idle `fs.read` syscalls (steady-state idle) | 96 calls/s | 31 calls/s | 3.10× fewer (−67.7%) |
+
+
