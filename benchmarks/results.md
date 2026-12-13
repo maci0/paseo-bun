@@ -10529,3 +10529,78 @@ O(N) bucketing and `created` / `lastPrompt` via precomputed `Float64Array` times
 | 200 workspaces · `status` / `statusChange` / `created` / `lastPrompt` / `undefined` | 0.114 / 0.096 / 0.066 / 0.087 / 0.178 ms | 0.112 / 0.074 / 0.038 / 0.025 / 0.142 ms | 1.02× / 1.31× / 1.72× / 3.54× / 1.25× |
 | 1,000 workspaces · `status` / `statusChange` / `created` / `lastPrompt` / `undefined` | 0.884 / 0.729 / 0.459 / 0.474 / 1.165 ms | 0.309 / 0.287 / 0.262 / 0.218 / 0.891 ms | 2.86× / 2.54× / 1.75× / 2.18× / 1.31× |
 | 5,000 workspaces · `status` / `statusChange` / `created` / `lastPrompt` / `undefined` | 6.434 / 5.692 / 3.291 / 3.408 / 7.582 ms | 2.199 / 2.228 / 2.029 / 1.669 / 5.871 ms | 2.93× / 2.55× / 1.62× / 2.04× / 1.29× |
+
+## Zero-Zod structural validation for panel-store buckets, review state, and sidebar order hydration
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-store-buckets-hydration.ts`.
+Replaces hot-path Zod `.safeParse()` calls with exact zero-Zod structural validators in
+`packages/app/src/stores/panel-store/path-catalog.ts`, `packages/app/src/review/state.ts`, and
+`packages/app/src/stores/sidebar-order-store.ts`, preserving `.strictObject()` unknown-key
+rejection, ISO `.datetime({ offset: true })` Gregorian leap-year validation, `__proto__` record
+skipping, and all exported Zod schemas (`assert.deepEqual` verified across all workloads).
+
+| Workload | Before (median) | After (median) | Speedup |
+| --- | ---: | ---: | ---: |
+| `encodeBucket` (500 buckets × 50 paths) | 2.289 ms | 1.111 ms | 2.06× |
+| `normalizePersistedState` (500 review comments) | 0.608 ms | 0.196 ms | 3.10× |
+| `migrateSidebarOrderState` (500 workspaces) | 0.210 ms | 0.120 ms | 1.74× |
+
+## indexOf expression masking, dialect parser singletons, and charCodeAt lookup tables in Astro/JS scanner
+
+Run `bun run benchmarks/highlight-astro-js-scanner.ts`.
+Rewrites `findExpressions` and `maskExpressions` in `packages/highlight/src/astro/parser.ts` to scan
+with `text.indexOf("{", ...)` and build masked strings from bulk `text.slice(...)` + `"a".repeat(...)`
+chunks (returning `text` directly when no non-empty expressions exist), preconfigures module-level JS
+dialect parser singletons (`tsxParser`, `typescriptParser`, `jsxOnlyParser`, `jsParser`) in
+`nestedLanguage`, and rewrites `isRegexStart` in `packages/highlight/src/js-scanner.ts` using
+`charCodeAt`, 128-byte `Uint8Array` classification/identifier tables, and a module-level
+`REGEX_PRECEDING_KEYWORDS` `Set` (`assert.deepEqual` verified across all workloads).
+
+| Workload | Before (median) | After (median) | Speedup |
+| --- | ---: | ---: | ---: |
+| `maskExpressions` static 50 KB (200×) | 215.53 ms | 0.22 ms | 1,001.7× |
+| `maskExpressions` dynamic 50 KB (200×) | 297.64 ms | 60.93 ms | 4.9× |
+| `isRegexStart` dense `/` 50 KB (200×) | 91.28 ms | 47.60 ms | 1.9× |
+| `findClosingBrace` JS+Vue 50 KB (200×) | 248.14 ms | 209.85 ms | 1.2× |
+| `astroParser.parse` dynamic 50 KB (20×) | 925.22 ms | 876.31 ms | 1.1× |
+
+## Indexed lane reconciliation and merged-interval retirement in timeline session-stream reducers
+
+Run `bun run benchmarks/app-timeline-overlap-reconcile.ts`.
+Refactors `reconcileOverlappingProjectedStreamItems` in
+`packages/app/src/timeline/session-stream-reducers.ts` to use lazy per-lane index maps
+(`OverlapLaneState` + `OverlapPrefixTextIndex` with scalar/array slot entries and `maxSlotIndex`
+early exit) plus lazy copy-on-write tombstoned buffers compacted once on materialize, and refactors
+`retireRewoundStreamItems` and `retireForPage` to use single-pass lazy copy-on-write filtering over
+merged disjoint retirement intervals (with 0/1-range fast paths and binary search for >8 ranges),
+preserving exact last-match precedence, `[retireFromSeq, seq)` bounds, and input/no-op array
+identity (`assert.deepEqual` verified across all workloads).
+
+| Workload | Before (median) | After (median) | Speedup |
+| --- | ---: | ---: | ---: |
+| `reconcileOverlappingProjectedStreamItems` (N=200, 160 units) | 2.186 ms | 0.836 ms | 2.61× |
+| `reconcileOverlappingProjectedStreamItems` (N=1,000, 800 units) | 26.826 ms | 3.040 ms | 8.82× |
+| `reconcileOverlappingProjectedStreamItems` (N=3,000, 2,400 units) | 215.916 ms | 10.013 ms | 21.56× |
+| `retireForPage` multi-retirement (N=200, 25 retirements) | 0.268 ms | 0.101 ms | 2.66× |
+| `retireForPage` multi-retirement (N=1,000, 50 retirements) | 1.659 ms | 0.066 ms | 25.31× |
+| `retireForPage` multi-retirement (N=3,000, 100 retirements) | 7.618 ms | 0.249 ms | 30.56× |
+
+## Zero-alloc UTF-8 byte length, Buffer base64 decode, and shared TextEncoder/TextDecoder singletons
+
+Run `bun run benchmarks/client-base64-utf8-frame.ts`.
+Updates `packages/client/src/daemon-client-core.ts` (`decodeBase64ToBytes` via `globalThis.Buffer.from`
+with `atob` fallback, `assertTransportFrameFits` via `globalThis.Buffer.byteLength` + `isWellFormed`
+guard and zero-alloc `charCodeAt` fallback, hoisted `SHARED_TEXT_ENCODER`),
+`packages/relay/src/encrypted-channel.ts` (`utf8ByteLength` zero-alloc byte length + hoisted
+`UTF8_DECODER` / `FATAL_UTF8_DECODER`), `packages/client/src/terminal-stream-router.ts`, and
+`packages/app/src/utils/decode-utf8.ts` (hoisted `UTF8_DECODER` singletons) (`assert.deepEqual`
+verified across all workloads).
+
+| Workload | Before (median) | After (median) | Speedup |
+| --- | ---: | ---: | ---: |
+| `decodeBase64ToBytes` (64 KB, 100 iters) | 23.63 ms | 1.94 ms | 12.19× |
+| `decodeBase64ToBytes` (1 MB, 15 iters) | 54.74 ms | 13.41 ms | 4.08× |
+| `assertTransportFrameFits` (10 KB near-limit, 2,000 iters) | 15.97 ms | 1.74 ms | 9.17× |
+| `assertTransportFrameFits` (256 KB near-limit, 200 iters) | 35.72 ms | 5.45 ms | 6.56× |
+| `assertTransportFrameFits` (1 MB near-limit, 50 iters) | 36.28 ms | 5.87 ms | 6.18× |
+| `decodeUtf8` (10k chunks) | 3.54 ms | 2.33 ms | 1.52× |

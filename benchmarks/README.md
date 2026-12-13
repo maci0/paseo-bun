@@ -2298,3 +2298,40 @@ equivalence verification.
 ```sh
 bun run benchmarks/app-sidebar-ungrouped-sort.ts
 ```
+
+### App store buckets and hydration Zod removal
+
+Benchmark `encodeBucket` (500 buckets × 50 paths), `normalizePersistedState` (500 review comments),
+and `migrateSidebarOrderState` (500 workspaces) with `assert.deepEqual` equivalence verification.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-store-buckets-hydration.ts
+```
+
+### Astro/Vue expression masking and JS regex scanner
+
+Benchmark `maskExpressions` (static and dynamic 50 KB × 200), `isRegexStart` (dense `/` 50 KB × 200),
+`findClosingBrace` (JS+Vue 50 KB × 200), and `astroParser.parse` (dynamic 50 KB × 20) with
+`assert.deepEqual` equivalence verification.
+
+```sh
+bun run benchmarks/highlight-astro-js-scanner.ts
+```
+
+### Timeline overlap reconciliation and page retirement
+
+Benchmark `reconcileOverlappingProjectedStreamItems` and `retireForPage` across N=200, 1,000, and
+3,000 stream items with `assert.deepEqual` equivalence and immutability verification.
+
+```sh
+bun run benchmarks/app-timeline-overlap-reconcile.ts
+```
+
+### Client base64 decode, UTF-8 frame sizing, and TextDecoder reuse
+
+Benchmark `decodeBase64ToBytes` (64 KB and 1 MB), `assertTransportFrameFits` (10 KB, 256 KB, and
+1 MB near-limit), and `decodeUtf8` (10k chunks) with `assert.deepEqual` equivalence verification.
+
+```sh
+bun run benchmarks/client-base64-utf8-frame.ts
+```
