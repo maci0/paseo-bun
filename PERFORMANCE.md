@@ -875,6 +875,11 @@ explicitly and include regressions alongside improvements.
 | Build plugin Command Center contributions (`buildPluginCommandCenterContributions`) · 20×1k warm / cold `WeakMap` | 130.67 ms / 119.25 ms | 12.97 ms / 12.85 ms | 10.07× / 9.28× | [Benchmark](benchmarks/results.md#weakmap-action-index-in-app-plugin-command-center-contributions) | — |
 | Drain server file-observer classification queue (Node/V8) · 16k burst / 16k + `discardIgnored@500` (4k–8k 0.3×–0.9×) | 577.61 ms / 407.76 ms | 55.65 ms / 48.73 ms | 10.4× / 8.4× | [Benchmark](benchmarks/results.md#head-cursor-classification-queue-in-server-file-observers) | — |
 | Open & refresh plugin session attachments (`session-attachments`) · `open` 100p×30t / 100p×50t (100p×50t handoff 0.8×) | 50.18 ms / 164.36 ms | 1.19 ms / 6.51 ms | 42.0× / 25.2× | [Benchmark](benchmarks/results.md#indexed-tool-ownership-in-server-plugin-session-attachments) | — |
+| Flush server `TunnelSession` outbound chunk queue (Node/V8) · 30k single window / 30k incremental+split (5k–10k 0.8×–1.0×) | 434.06 ms / 722.14 ms | 70.09 ms / 140.27 ms | 6.2× / 5.1× | [Benchmark](benchmarks/results.md#head-cursor-outbound-queue-in-server-tunnelsession) | — |
+| Schedule `GitProcessScheduler` priority lanes (Node/V8) · 20k / 30k 85% bg (10k–30k balanced 0.8×) | 381.65 ms / 714.39 ms | 165.62 ms / 195.30 ms | 2.3× / 3.7× | [Benchmark](benchmarks/results.md#head-cursor-priority-lanes-in-server-gitprocessscheduler) | — |
+| Select recent project combos (`selectRecentProjectCombos`) · 10k heavy ties (`limit=3`) / 2k no MRU (`limit=3`) | 50.64 ms / 5.71 ms | 11.38 ms / 1.60 ms | 4.45× / 3.56× | [Benchmark](benchmarks/results.md#bounded-top-k-and-lazy-workspace-indexing-in-app-recent-project-combos) | — |
+| Drain native terminal output (`createNativeTerminalOutputDrain`) · 8 MB / 16 MB streaming backlog | 42.57 ms / 160.86 ms | 3.43 ms / 17.76 ms | 12.4× / 9.1× | [Benchmark](benchmarks/results.md#chunked-write-buffers-and-head-cursors-in-app-native-terminal-output-drain) | — |
+| Queue & promote workspace git refreshes (`PriorityConcurrencyLimit`, Node/V8) · 20k clear / 10k clear (2k–5k drain 0.7×–0.9×) | 434.07 ms / 154.36 ms | 112.75 ms / 51.59 ms | 3.8× / 3.0× | [Benchmark](benchmarks/results.md#intrusive-doubly-linked-priority-lanes-in-server-workspacegitservice) | — |
 
 ## Upstream PR status
 

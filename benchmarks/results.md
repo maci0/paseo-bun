@@ -9113,6 +9113,93 @@ O(1) `Map`-indexed tool ownership and lazy `retainedByOwner` reference tracking 
 | `refresh` 50p × 30t (no collisions / tool handoff / 10% stealing) | 6.61 / 6.72 / 5.21 ms | 5.28 / 1.17 / 2.23 ms | 1.3× / 5.7× / 2.3× |
 | `refresh` 100p × 30t / 100p × 50t (tool handoff) | 10.29 ms / 16.90 ms | 4.70 ms / 20.62 ms | 2.2× / 0.8× |
 
+## Head-cursor outbound queue in server `TunnelSession`
+
+Run `npx --prefix paseo tsx benchmarks/server-tunnel-session-flush.ts` (Node/V8).
+It compares O(C²) `stream.pendingOutboundChunks.shift()` in `TunnelSession.flushStreamOutbound`
+against an O(1) head-cursor (`pendingOutboundHead`) with GC slot clearing, empty reset,
+and `copyWithin` compaction across 5,000–30,000 backlogged chunks (single-window and
+incremental split flushes), asserting `assert.deepEqual` equivalence on emitted frame payloads.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 5k chunks (single window flush) | 9.98 ms | 13.14 ms | 0.8× |
+| 10k chunks (single window flush) | 24.70 ms | 25.85 ms | 1.0× |
+| 20k chunks (single window flush) | 175.87 ms | 36.23 ms | 4.9× |
+| 30k chunks (single window flush) | 434.06 ms | 70.09 ms | 6.2× |
+| 10k chunks (incremental + split) | 47.20 ms | 53.80 ms | 0.9× |
+| 30k chunks (incremental + split) | 722.14 ms | 140.27 ms | 5.1× |
+
+## Head-cursor priority lanes in server `GitProcessScheduler`
+
+Run `npx --prefix paseo tsx benchmarks/server-git-process-scheduler.ts` (Node/V8).
+It compares O(Q²) `queues.{high,normal,background}.shift()` in `GitProcessScheduler`
+against O(1) head-cursor `PriorityQueueLane` queues with GC slot clearing, empty reset,
+and threshold compaction across 5,000–30,000 mixed-priority jobs (balanced and 85%
+background fan-out), asserting `assert.deepEqual` equivalence on execution order.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 5k mixed-priority (balanced) | 52.39 ms | 50.17 ms | 1.0× |
+| 10k mixed-priority (balanced) | 65.97 ms | 82.57 ms | 0.8× |
+| 20k mixed-priority (85% bg) | 381.65 ms | 165.62 ms | 2.3× |
+| 30k mixed-priority (balanced) | 219.42 ms | 260.14 ms | 0.8× |
+| 30k mixed-priority (85% bg) | 714.39 ms | 195.30 ms | 3.7× |
+
+## Bounded top-K and lazy workspace indexing in app `recent-project-combos`
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-recent-project-combos.ts`.
+It compares full O(N log N) sorting and unconditional `workspaceByKey` indexing in
+`selectRecentProjectCombos` against bounded top-K selection (insertion-sorted buffer for
+`slots <= 32`, worst-root min-heap for `slots > 32`) and MRU-filtered workspace indexing
+across 2,000–10,000 placements/workspaces, asserting `assert.deepEqual` equivalence.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 2k placements / 2k ws (`limit=3`, no MRU) | 5.71 ms | 1.60 ms | 3.56× |
+| 5k placements / 5k ws (`limit=3`, no MRU) | 15.03 ms | 4.64 ms | 3.24× |
+| 10k placements / 10k ws (`limit=3`, no MRU) | 36.12 ms | 11.96 ms | 3.02× |
+| 10k placements / 10k ws (`limit=3`, 1 MRU) | 35.54 ms | 10.43 ms | 3.41× |
+| 10k placements / 10k ws (`limit=3`, heavy ties) | 50.64 ms | 11.38 ms | 4.45× |
+| 10k placements / 10k ws (`limit=20`, linear) | 33.66 ms | 10.49 ms | 3.21× |
+| 10k placements / 10k ws (`limit=50`, heap) | 34.43 ms | 10.96 ms | 3.14× |
+
+## Chunked write buffers and head cursors in app native terminal output drain
+
+Run `bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-terminal-output-drain.ts`.
+It compares repeated `last.text += text` concatenation, `operation.text.slice(chunk.length)`
+re-slicing, and `operations.shift()` / `idleWaiters.shift()` in `createNativeTerminalOutputDrain`
+against chunked `WriteOperation` buffers (`chunks` + `chunkHead` + `charOffset`) and O(1)
+head cursors across 8–32 MB bursts, streaming backlogs, and 10k–30k interleaved ops,
+asserting `assert.deepEqual` equivalence on parsed chunks and resize events.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 8 MB single-payload burst | 0.18 ms | 0.14 ms | 1.3× |
+| 32 MB single-payload burst | 0.43 ms | 0.37 ms | 1.2× |
+| 8 MB fragmented (4,000 × 2 KB) | 7.69 ms | 5.84 ms | 1.3× |
+| 8 MB streaming (2 MB backlog + live) | 42.57 ms | 3.43 ms | 12.4× |
+| 16 MB streaming (4 MB backlog + live) | 160.86 ms | 17.76 ms | 9.1× |
+| 10k interleaved ops + 5k flushers | 9.12 ms | 8.85 ms | 1.0× |
+| 30k interleaved ops + 15k flushers | 24.37 ms | 25.12 ms | 1.0× |
+
+## Intrusive doubly-linked priority lanes in server `WorkspaceGitService`
+
+Run `npx --prefix paseo tsx benchmarks/server-workspace-git-queue.ts` (Node/V8).
+It compares array-backed priority lanes (`indexOf` + `splice` on `promote`, `.shift()` on
+drain) in `PriorityConcurrencyLimit` against intrusive doubly-linked `PriorityLane` lists
+for O(1) enqueue, promote, and shift plus O(Q) `clearQueue` across 2,000–20,000 queued
+refreshes and promotions, asserting `assert.deepEqual` equivalence on execution/abort order.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 2k queued + 1k promotes + drain | 7.23 ms | 9.69 ms | 0.7× |
+| 5k queued + 2.5k promotes + drain | 23.22 ms | 24.85 ms | 0.9× |
+| 10k queued + 5k promotes + drain | 69.53 ms | 54.71 ms | 1.3× |
+| 20k queued + 10k promotes + drain | 143.31 ms | 116.17 ms | 1.2× |
+| 10k queued + 5k promotes + clear | 154.36 ms | 51.59 ms | 3.0× |
+| 20k queued + 10k promotes + clear | 434.07 ms | 112.75 ms | 3.8× |
+
 
 
 

@@ -1580,6 +1580,51 @@ plugins × 30–50 tools (collision-free, tool handoff, and stealing).
 bun benchmarks/server-plugin-session-attachments.ts
 ```
 
+### Server TunnelSession outbound queue flush
+
+Benchmark `TunnelSession.flushStreamOutbound()` draining 5,000–30,000 backlogged
+outbound chunks (single-window and incremental split flushes) on Node/V8.
+
+```sh
+npx --prefix paseo tsx benchmarks/server-tunnel-session-flush.ts
+```
+
+### Server GitProcessScheduler priority queue
+
+Benchmark `GitProcessScheduler` draining 5,000–30,000 mixed-priority jobs
+(balanced and 85% background fan-out) on Node/V8.
+
+```sh
+npx --prefix paseo tsx benchmarks/server-git-process-scheduler.ts
+```
+
+### App recent project combos
+
+Benchmark `selectRecentProjectCombos()` across 2,000–10,000 placements and
+workspaces (`limit=3`, `20`, `50`, with/without MRU and heavy ties).
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-recent-project-combos.ts
+```
+
+### App native terminal output drain
+
+Benchmark `createNativeTerminalOutputDrain()` across 8–32 MB bursts, streaming
+backlogs, and 10,000–30,000 interleaved operations and flush waiters.
+
+```sh
+bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-terminal-output-drain.ts
+```
+
+### Server WorkspaceGitService priority queue
+
+Benchmark `PriorityConcurrencyLimit` across 2,000–20,000 queued refreshes,
+priority promotions, drains, and `clearQueue()` calls on Node/V8.
+
+```sh
+npx --prefix paseo tsx benchmarks/server-workspace-git-queue.ts
+```
+
 
 
 
