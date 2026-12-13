@@ -9594,4 +9594,51 @@ asserting per-frame `assert.deepEqual` equivalence.
 | 60-line plain paragraph (`quoteDepth=0`, step=24, 290 frames) | 118.40 ms | 56.98 ms | 2.08× |
 | Mixed TS generics + 80-row table + paragraphs (step=24, 443 frames) | 123.32 ms | 54.37 ms | 2.27× |
 
+## Zero-alloc plain-text fast path and prefix-cursor CSI scanner in `TerminalInputModeTracker`
+
+Run `bun benchmarks/protocol-terminal-input-mode.ts`.
+Adds a zero-allocation plain-text fast path (`pending.length === 0 && text.indexOf("\x1b[") === -1`),
+avoids `getState()` allocation in `supportsModifiedEnter()`, and replaces global regex
+`CSI_INPUT_MODE_SEQUENCE.exec(text)`, `tail` slicing, `params.split(";")`, and `new Set()`
+with 1-byte SIMD `indexOf` prefix cursors (`?`, `>`, `=`, `<`) + direct `charCodeAt` integer
+param parsing and O(1) Kitty stack pop, asserting `assert.deepEqual` equivalence across
+10,000 × 4,096 B PTY chunks.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| Plain PTY output (no CSI) | 66.69 ms | 1.79 ms | 37.34× |
+| Dense SGR logs (no mode changes) | 90.74 ms | 12.68 ms | 7.16× |
+| Mixed SGR + input modes + splits | 306.53 ms | 39.58 ms | 7.74× |
+
+## O(1) head-cursor `SessionEventQueue` in server `AgentManager`
+
+Run `./paseo/node_modules/.bin/tsx benchmarks/server-agent-manager-queue.ts`.
+Replaces `SessionEventQueueItem[]` `.shift()` in `pumpSessionEventQueue` and
+`takeProviderSubagentTimelineBatch` with an O(1) head-cursor `SessionEventQueue` clearing
+consumed slots for GC and compacting when `head >= 1024 && head * 2 >= items.length`,
+preserving exact dispatch order and 256-item batch grouping (`assert.deepEqual` verified).
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| 1k queued (mixed stream + subagent) | 0.252 ms | 0.250 ms | 1.0× |
+| 10k queued (mixed stream + subagent) | 1.443 ms | 0.639 ms | 2.3× |
+| 50k queued (mixed stream + subagent) | 225.419 ms | 5.003 ms | 45.1× |
+| 50k queued (subagent timeline bursts) | 231.723 ms | 3.794 ms | 61.1× |
+
+## Structural snapshot equality in server `WorkspaceGitService`
+
+Run `bun benchmarks/server-workspace-git-snapshot.ts`.
+Replaces `JSON.stringify(snapshot)` fingerprinting on `WorkspaceGitTarget` with
+`lastEmittedSnapshot` + monotonic `snapshotRevision` and zero-allocation structural equality
+`sameWorkspaceGitRuntimeSnapshot(a, b)` covering all `git`, `forge`, `forgeSpecific`, and
+`forgeWeb` fields with `===` reference fast paths, asserting `assert.deepEqual` equivalence
+across 10,000 `rememberSnapshot` calls.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| Unchanged deep-clone (20 / 50 / 100 checks) | 172.33 / 467.57 / 860.35 ms | 16.49 / 34.58 / 65.35 ms | 10.5× / 13.5× / 13.2× |
+| Mixed 10% changed (20 / 50 / 100 checks) | 145.73 / 490.92 / 816.67 ms | 12.97 / 27.89 / 52.66 ms | 11.2× / 17.6× / 15.5× |
+| Git-only shared forge (20 / 50 / 100 checks) | 151.17 / 464.26 / 859.66 ms | 0.67 / 0.66 / 0.67 ms | 225.1× / 708.2× / 1,279.8× |
+
+
 

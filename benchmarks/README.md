@@ -1807,4 +1807,33 @@ streaming GFM tables, 60-line plain paragraphs, and mixed documents.
 bun --tsconfig-override paseo/packages/app/tsconfig.json benchmarks/app-markdown-stabilize.ts
 ```
 
+### Protocol `TerminalInputModeTracker`
+
+Benchmark `TerminalInputModeTracker` across 10,000 × 4,096 B PTY chunks (plain output,
+dense SGR logs, and mixed SGR + input modes + split-boundary chunks).
+
+```sh
+bun benchmarks/protocol-terminal-input-mode.ts
+```
+
+### Server `AgentManager` session event queue
+
+Benchmark `SessionEventQueue` draining 1k, 10k, and 50k mixed stream + subagent timeline
+events on Node/V8.
+
+```sh
+./paseo/node_modules/.bin/tsx benchmarks/server-agent-manager-queue.ts
+```
+
+### Server `WorkspaceGitService` snapshot deduplication
+
+Benchmark `rememberSnapshot` structural equality vs `JSON.stringify` fingerprinting across
+10,000 calls with 20, 50, and 100 PR checks (unchanged deep-clone, mixed 10% changed, and
+git-only shared forge).
+
+```sh
+bun benchmarks/server-workspace-git-snapshot.ts
+```
+
+
 

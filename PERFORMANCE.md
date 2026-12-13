@@ -904,6 +904,9 @@ explicitly and include regressions alongside improvements.
 | Format usage amounts & percentages (`usage/format`) · 10k `formatShortAmount` / `formatAmount` / `formatPct` (en/fr/ja) | 632.47 ms / 770.73 ms / 661.90 ms | 7.49 ms / 11.35 ms / 12.69 ms | 84.41× / 67.91× / 52.18× | [Benchmark](benchmarks/results.md#bounded-locale-keyed-intl-formatter-caches-in-app-usageformat) | — |
 | Parse & classify assistant file links (`assistant-file-links/parse`) · 2k `parseFileProtocolUrl` / `classifyAssistantFileLink` (POSIX) | 9.46 ms / 28.25 ms | 0.41 ms / 4.29 ms | 23.21× / 6.59× | [Benchmark](benchmarks/results.md#gated-file-url-parsing-and-threaded-state-in-app-assistant-file-links) | — |
 | Stabilize streaming markdown (`streaming-stabilize`) · Mixed TS+table+paragraphs / `<T>`-heavy TS prose / 150-row table | 123.32 ms / 164.46 ms / 19.53 ms | 54.37 ms / 74.89 ms / 12.82 ms | 2.27× / 2.20× / 1.52× | [Benchmark](benchmarks/results.md#sticky-html-scanning-and-offset-based-table-stabilization-in-app-streaming-stabilize) | — |
+| Track terminal input modes (`TerminalInputModeTracker`) · 10k × 4 KiB plain / dense SGR / mixed modes | 66.69 ms / 90.74 ms / 306.53 ms | 1.79 ms / 12.68 ms / 39.58 ms | 37.34× / 7.16× / 7.74× | [Benchmark](benchmarks/results.md#zero-alloc-plain-text-fast-path-and-prefix-cursor-csi-scanner-in-terminalinputmodetracker) | — |
+| Drain `AgentManager` `sessionEventQueues` (Node/V8) · 50k mixed / 50k subagent bursts (1k ~1.0×) | 225.42 ms / 231.72 ms | 5.00 ms / 3.79 ms | 45.1× / 61.1× | [Benchmark](benchmarks/results.md#o1-head-cursor-sessioneventqueue-in-server-agentmanager) | — |
+| Deduplicate `WorkspaceGitService` snapshots · 10k calls (100 checks) deep-clone / 10% changed / shared forge | 860.35 ms / 816.67 ms / 859.66 ms | 65.35 ms / 52.66 ms / 0.67 ms | 13.2× / 15.5× / 1,279.8× | [Benchmark](benchmarks/results.md#structural-snapshot-equality-in-server-workspacegitservice) | — |
 
 ## Upstream PR status
 
