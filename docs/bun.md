@@ -7,10 +7,10 @@ This fork now uses **native AOT**, rather than dsh-bun's runtime/JIT build.
 
 ## Build
 
-Requirements: Linux, Node 22+, npm, tar, and a Bun build that supports
-`bun compile`. Tested compiler: `1.4.6-canary.1+b15f51302`; stable Bun 1.4.5 does
-not provide this AOT command. Builds target the current host; Linux x64 is the
-validated distribution. `bun upgrade --canary` installs Bun's experimental build.
+Requirements: Linux, Node 22+, npm, tar, and Bun 1.5.0 or later, the first
+stable release with `bun compile`. Tested compiler: `1.5.0+9749a871a`. Bun 1.4.x
+does not provide this AOT command. Builds target the current host; Linux x64 is
+the validated distribution. `bun upgrade` installs the latest stable release.
 
 ```sh
 git clone --recurse-submodules https://github.com/maci0/paseo-bun.git

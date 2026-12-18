@@ -29,8 +29,8 @@ makepkg -si
 ```
 
 Install `base-devel` before using makepkg. Build dependencies include Node 24+,
-npm, Rust and an AOT-capable Bun compiler. Arch's stable Bun 1.4.4 does not
-support `bun compile`; put a compatible compiler first in PATH as explained in
+npm, Rust and Bun 1.5.0 or later. Arch's `bun` 1.4.5 does not support
+`bun compile`; until Arch packages 1.5, put Bun 1.5 first in PATH as explained in
 [the build guide](bun.md). The recipe checks this before downloading npm packages.
 The build uses pinned Git sources; npm/Cargo dependencies are fetched during the
 build, so this is not an offline/reproducible-build claim.

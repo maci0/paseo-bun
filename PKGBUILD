@@ -20,7 +20,7 @@ prepare() {
   local _help
   _help=$(bun compile --help 2>&1) || _help=''
   if [[ $_help != *'--aot-allow-code-from-disk'* ]]; then
-    printf '%s\n' 'An AOT-capable Bun compiler must be first in PATH (see docs/bun.md).' >&2
+    printf '%s\n' 'Bun 1.5.0 or later must be first in PATH (see docs/bun.md).' >&2
     return 1
   fi
   npm ci --ignore-scripts --no-audit --no-fund
