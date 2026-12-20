@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Self-contained, idempotent script to open all 12 perf/* PRs against getpaseo/paseo:main.
-# Rebased onto upstream/main (c99cfd000).
+# Self-contained, idempotent script to open all 15 perf/* PRs against getpaseo/paseo:main.
+# Waves 1–37 rebased onto upstream/main (c99cfd000); Waves 38–39 atop origin/main (4fa39dce8).
 # Usage: ./scripts/open-upstream-prs.sh [--draft]
 set -euo pipefail
 
@@ -345,3 +345,71 @@ Optimizes terminal PTY tail extraction, worker process reaping, and native headl
   - `packages/app/src/terminal/native-renderer/headless-terminal-output-drain.test.ts`: 15 passed
   - `packages/app/src/terminal/native-renderer/headless-terminal-state.test.ts`: 21 passed
 PR_BODY_EOF
+
+# 13. perf/agent-subscriptions-and-server-queues
+open_pr 'perf/agent-subscriptions-and-server-queues' 'perf(server): optimize agent subscriptions graph, MCP auth, queues, and schedule equality' <<'PR_BODY_EOF'
+## Summary
+
+Optimizes graph traversal, MCP credential validation, archive/workspace/schedule sorting, refresh queues, and schedule target equality in `@getpaseo/server` without changing observable behavior.
+
+## Key Optimizations & Measured Speedups
+
+- **Agent Subscriptions (`packages/server/src/server/agent/agent-subscriptions/index.ts`)**: Adjacency indexes, head-pointer BFS, in-place DFS backtracking, and collision-free keys (**44.07x** at 150v/500e).
+- **MCP Credential Store (`packages/server/src/server/mcp-server/internal/credential-store.ts`)**: Manual ISO/token validator with bounded cache (**7.05x**).
+- **Code-Unit Sorting (`archive/internal/{rows.ts,agent-head.ts}`, `session/workspace-git-observer/active-workspace-policy.ts`, `schedule/service.ts`)**: Code-unit comparison replacing ICU `localeCompare` on ISO timestamps and opaque IDs (**2.53x**).
+- **Workspace Refresh Queue (`session/workspace-git-observer/workspace-refresh-queue.ts`)**: O(1) head-pointer `pendingCwds` queue (**1.77x**).
+- **Schedule Store (`schedule/store.ts`)**: Zero-alloc recursive JSON deep-equality in `isSameTarget`/`matchesNameAndTarget` (**13.19x**) + code-unit sort.
+
+## Verification
+
+- `oxfmt --check` on all 8 changed files: passed
+- `oxlint` on all 8 changed files: 0 warnings, 0 errors
+- Focused unit tests (`vitest run --no-file-parallelism` in `packages/server`): **7 files, 167 passed** (`agent-subscriptions.test.ts`, `credential-store.test.ts`, `archive-heads.test.ts`, `active-workspace-policy.test.ts`, `workspace-refresh-queue.test.ts`, `store.test.ts`, `service.test.ts`)
+PR_BODY_EOF
+
+# 14. perf/git-metadata-and-status-v2
+open_pr 'perf/git-metadata-and-status-v2' 'perf(server): optimize git refs stamping, topology probing, and status-v2 parsing' <<'PR_BODY_EOF'
+## Summary
+
+Accelerates git metadata cache stamping, repository topology probing, and porcelain v2 status parsing in `@getpaseo/server` without changing observable behavior.
+
+## Key Optimizations & Measured Speedups
+
+- **Loose-Ref Stamping (`packages/server/src/git-metadata/internal/refs-signature.ts`)**: Bounded 24-concurrent loose-ref stamping (**2.68x**).
+- **Topology Cache (`packages/server/src/git-metadata/internal/topology-cache.ts`)**: Parallel `Promise.all` ancestor `.git`/bare probing (**1.53x**) + zero-alloc `rev-parse` scan (**3.35x**).
+- **Porcelain v2 Status Parser (`packages/server/src/utils/git-status-v2.ts`)**: Cursor scan with early break (**24.2x–161.1x**).
+
+## Verification
+
+- `oxfmt --check` on all 3 changed files: passed
+- `oxlint` on all 3 changed files: 0 warnings, 0 errors
+- Focused unit tests (`vitest run --no-file-parallelism` in `packages/server`): **2 files, 5 passed** (`git-metadata/internal/primitives.test.ts`, `utils/git-status-v2.test.ts`)
+PR_BODY_EOF
+
+# 15. perf/builtin-providers-and-app-sync
+open_pr 'perf/builtin-providers-and-app-sync' 'perf(plugins,app): optimize builtin provider guards, Pi MCP scan, and app sync queues' <<'PR_BODY_EOF'
+## Summary
+
+Optimizes hot paths across builtin provider plugins (`antigravity-provider`, `muse-provider`), the Pi provider adapter check, and `@getpaseo/app` directory sync, layout caching, and mutation queues.
+
+*(Note: `packages/app/src/subagents/managed-index.ts` was omitted because it does not exist on `origin/main`.)*
+
+## Key Optimizations & Measured Speedups
+
+- **Antigravity Provider (`plugins/antigravity-provider/server/{subagents.ts,subagent-transcript.ts,tool-calls.ts}`)**: Single `JSON.stringify` in `emitChildItem` (**2.08x**), stat-before-open and bounded parallel poll (**4.07x–15.76x**), zero-Zod tool-call guards (**5.17x**).
+- **Muse Provider (`plugins/muse-provider/server/timeline.ts`)**: Exact typed property guards replacing `patchSchema.parse` and `toolArgsSchema.safeParse` (**1.30x**).
+- **Pi Provider (`packages/server/src/server/agent/providers/pi/agent.ts`)**: Bounded cycle-safe scan in `isPiMcpAdapterCommand` (**1.97x–2.11x**).
+- **Agent Directory Replica (`packages/app/src/runtime/directory-sync/agent-replica.{ts,test.ts}`)**: Incremental delta path in `commitChanges` preserving unchanged refs and selective `onObservedChange` (**68.0x** 1-agent / **13.2x** 5-agent) + regression tests.
+- **Agent Stream Layout (`packages/app/src/agent-stream/layout.ts`)**: `WeakMap` last-entry scalar cache + length-prefixed fallback key (**6.12x**).
+- **Entity Mutation Queue (`packages/app/src/runtime/entity-mutation-queue.ts`)**: O(1) head-pointer dequeue with `copyWithin` compaction (**13.13x**), adapted directly onto `origin/main`.
+
+## Verification
+
+- `oxfmt --check` on all 9 changed files: passed
+- `oxlint` on all 9 changed files: 0 warnings, 0 errors
+- Focused unit tests (`vitest run --no-file-parallelism`):
+  - `packages/server`: `pi/agent.test.ts` (**208 passed**)
+  - `packages/app`: `agent-replica.test.ts` (**23 passed**), `entity-mutation-queue.test.ts` (**6 passed**); `agent-stream/layout.test.ts` hits pre-existing `origin/main` circular-import error in `src/runtime/replica-cache/index.ts:142` (`UserMessageAuthorSchema.optional()`)
+  - `plugins`: `antigravity-provider/server/provider.test.ts` (all 3 targeted subagent tests passed) and `muse-provider/test/provider.test.ts` (**213 passed**, 2 skipped across full plugin run; 3 unrelated mode-decoration/usage failures from `origin/main` vs symlinked workspace `node_modules`)
+PR_BODY_EOF
+
