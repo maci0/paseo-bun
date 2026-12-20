@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Self-contained, idempotent script to open all 15 perf/* PRs against getpaseo/paseo:main.
-# Waves 1–37 rebased onto upstream/main (c99cfd000); Waves 38–39 atop origin/main (4fa39dce8).
+# Self-contained, idempotent script to open all 18 perf/* PRs against getpaseo/paseo:main.
+# Waves 1–37 rebased onto upstream/main (c99cfd000); Waves 38–41 atop origin/main (4fa39dce8).
 # Usage: ./scripts/open-upstream-prs.sh [--draft]
 set -euo pipefail
 
@@ -413,3 +413,79 @@ Optimizes hot paths across builtin provider plugins (`antigravity-provider`, `mu
   - `plugins`: `antigravity-provider/server/provider.test.ts` (all 3 targeted subagent tests passed) and `muse-provider/test/provider.test.ts` (**213 passed**, 2 skipped across full plugin run; 3 unrelated mode-decoration/usage failures from `origin/main` vs symlinked workspace `node_modules`)
 PR_BODY_EOF
 
+
+# 16. perf/server-extensions-watches-proj
+open_pr 'perf/server-extensions-watches-proj' 'perf(server,plugins): optimize worktree-include copies, Pi extensions, PR watches, and agent projections' <<'PR_BODY_EOF'
+## Summary
+
+Packages Wave 40 hot-path optimizations for the `worktree-include` plugin, Pi MCP/subagents extensions, change-request watch snapshot comparison, and agent projection sanitization on top of `main` (`4fa39dce8`).
+
+## Key Optimizations
+
+- **`plugins/worktree-include/server/copy.ts`**: Memoized destination ancestor directory checks with in-flight deduplication and bounded copy concurrency (`16`) preserving deterministic ordering (**7.98×**: `1567.24ms` / 1,400 lstats → `196.51ms` / 230 lstats).
+- **`packages/server/src/server/agent/providers/pi/extensions/pi-mcp-adapter/index.ts`**: Replaced Zod `safeParse` with structural `readToolAndServer` guard and reused parsed args (**32.02×**: `2319.37ms` → `72.43ms`).
+- **`packages/server/src/server/agent/providers/pi/extensions/pi-subagents/index.ts` (+ `index.test.ts`)**: Added `statSync` `{ mtimeMs, size, ino }` gating on `status.json` plus a lightweight `parseAsyncStatus` guard (**5.79×**: `546.16ms` / 5,000 reads → `94.27ms` / 1 read).
+- **`packages/server/src/server/agent/change-request-watches/index.ts`**: Zero-alloc recursive `areJsonValuesEqual` on poll snapshots (**890.83×** on same ref: `862.19ms` → `0.97ms`; **1.20×** fresh clone; **1.21×** late change).
+- **`packages/server/src/server/agent/agent-projections.ts`**: Hoisted `USAGE_NUMERIC_FIELDS` and optimized `sanitizeOptionalJson` (**1.79×**) and `sanitizeUsage` (**4.02×**).
+
+## Verification
+
+- `npx oxfmt --check` (6 files): passed.
+- `npx oxlint` (6 files): 0 warnings, 0 errors.
+- Focused `npx vitest run --no-file-parallelism`: 5/6 suites passed (119/120 tests; the 1 failure is an `EMFILE` during `Promise.all` fixture creation in `copy.test.ts:302` under VM fd limits).
+- No Bun-only APIs (`Bun.`, `bun:`).
+PR_BODY_EOF
+
+# 17. perf/app-search-sidebar-composer
+open_pr 'perf/app-search-sidebar-composer' 'perf(app): optimize composer checks, command autocomplete, archive tracking, and workspace tab keys' <<'PR_BODY_EOF'
+## Summary
+
+Packages the clean, standalone Wave 40–41 app composer, command-autocomplete, archive tracking, and workspace tab key optimizations on top of `main` (`4fa39dce8`).
+
+## Key Optimizations
+
+- **`packages/app/src/composer/draft/input-draft-core.ts`**: Zero-serialization `areJsonCompatibleValuesEqual` in `areAttachmentsEqual` (**3.82×**: `913.01ms` → `239.28ms`).
+- **`packages/app/src/composer/agent-controls/mode-control.tsx`**: Direct length + field compare in `compareAvailableModes` (**29.61×**: `693.37ms` → `23.42ms`).
+- **`packages/app/src/utils/agent-command-autocomplete.ts`**: Code-unit sort for command names instead of `localeCompare` (**1.92×**: `296.22ms` → `154.34ms`).
+- **`packages/app/src/workspace/workspace-archive.ts`**: Nested `Map` replacing `JSON.stringify` attempt key.
+- **`packages/app/src/screens/workspace/workspace-pane-content.tsx`**: Deterministic length-prefixed `workspaceTabTargetKey` replacing `JSON.stringify(target)`.
+- **`packages/app/src/screens/workspace/workspace-deck-retention.ts`**: Code-unit comparator replacing `localeCompare`.
+
+## Notes
+
+- `command-center/workspace-search.ts`, `command-center/results.ts`, and `hooks/sidebar-workspaces-view-model.ts` (Wave 40) depend on earlier multi-wave refactors not present on `main` (`4fa39dce8`), and `screens/workspace/workspace-desktop-tabs-row.tsx` (Wave 41) does not exist on `main`. All four were omitted.
+
+## Verification
+
+- `npx oxfmt --check` (6 files): passed.
+- `npx oxlint` (6 files): 0 warnings, 0 errors.
+- Focused `npx vitest run --project=unit --no-file-parallelism`: `workspace-deck-retention.test.ts` (17/17 passed), `project-workspace-archive.test.ts` (2/2 passed); `workspace-archive.test.ts` and `workspace-pane-content.test.tsx` fail at import time due to unrelated `packages/protocol/dist` version mismatch on `UserMessageAuthorSchema`.
+- No Bun-only APIs (`Bun.`, `bun:`).
+PR_BODY_EOF
+
+# 18. perf/usage-sync-cli-hotpaths
+open_pr 'perf/usage-sync-cli-hotpaths' 'perf(server,client,cli): optimize usage-sources canonical JSON, sync partition keys, and CLI equality checks' <<'PR_BODY_EOF'
+## Summary
+
+Packages Wave 41 hot-path optimizations across usage-source discovery deduplication, client sync partition keys, and CLI JSON/YAML serialization equality checks on top of `main` (`4fa39dce8`).
+
+## Key Optimizations
+
+- **`packages/server/src/server/plugins/usage-sources/index.ts`**: Structural `canonicalJsonEqual` in `sameLogin` (**11.33×**) and single-pass `stableJsonStringify` with code-unit sort (**1.51×**).
+- **`packages/client/src/sync/registry.ts` (+ `sync.test.ts`)**: Length-prefixed partition key replacing `JSON.stringify` (**6.82×**).
+- **`packages/cli/src/output/{json,yaml}.ts`**: Structural `allSerializedEqual` replacing repeated `JSON.stringify` (**5.28×** on heterogeneous lists).
+
+## Notes
+
+- `packages/server/src/server/agent/directory-page.ts` was omitted because it does not exist on `main` (`4fa39dce8`).
+
+## Verification
+
+- `npx oxfmt --check` (5 files): passed.
+- `npx oxlint` (5 files): 0 warnings, 0 errors.
+- Focused `npx vitest run --no-file-parallelism`:
+  - `packages/server`: `src/server/plugins/usage-sources/index.test.ts` (**90/90 passed**).
+  - `packages/cli`: `src/output/{pairing,json-lines,render}.test.ts` (**3/3 files, 12/12 passed**).
+  - `packages/client`: `src/sync/sync.test.ts` fails at import time due to unrelated `packages/protocol/dist` version mismatch on `@getpaseo/protocol/device-auth-transcript`.
+- No Bun-only APIs (`Bun.`, `bun:`).
+PR_BODY_EOF
