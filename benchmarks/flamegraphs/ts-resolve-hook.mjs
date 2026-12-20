@@ -14,6 +14,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const APP_SRC = resolve(HERE, "../../paseo/packages/app/src");
+const APP_PKG_URL = pathToFileURL(resolve(HERE, "../../paseo/packages/app/package.json")).href;
 
 function tryResolveTs(baseDir, specifier) {
   const candidates = [];
@@ -55,6 +56,8 @@ registerHooks({
         if (hit) {
           return { url: hit, shortCircuit: true };
         }
+      } else if (!specifier.startsWith(".") && !specifier.startsWith("/") && !specifier.startsWith("node:")) {
+        return nextResolve(specifier, { ...context, parentURL: APP_PKG_URL });
       }
       throw err;
     }

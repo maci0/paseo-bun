@@ -7,13 +7,49 @@ Zero-dependency profiling pipeline for Paseo's hottest CPU/memory kernels, pairi
 - [`render-flamegraph.py`](./render-flamegraph.py) — Executable, zero-dependency Python 3.12 parser & renderer for `valgrind --tool=callgrind` (`callgrind.out.*`) and Node/V8 `.cpuprofile` JSON. Produces interactive standalone SVG flamegraphs (warm flame palette, hover tooltips, click-to-zoom, `Ctrl+F` regex search highlight) and prints Top-15 self/inclusive hotspots.
 - [`profile-kernels.ts`](./profile-kernels.ts) — Steady-state profiling driver exercising 4 Wave 21 core Paseo hot paths (`diff-frames`, `line-reader`, `text-match`, `ws-metrics`) in `--mode cpuprof` (~0.6–1.5s native) or `--mode callgrind` (~15–30s under Valgrind).
 - [`profile-waves25-36.ts`](./profile-waves25-36.ts) + [`baseline-markdown-math.ts`](./baseline-markdown-math.ts) + [`ts-resolve-hook.mjs`](./ts-resolve-hook.mjs) — Steady-state BEFORE/AFTER profiling driver for 4 headline Waves 25–36 hot paths (`codex-notifications`, `omp-rpc-events`, `markdown-math-scan`, `timeline-reconcile`) with verified identical checksums.
-- **24 Interactive SVG Flamegraphs**:
+- [`profile-waves37-42.ts`](./profile-waves37-42.ts) + [`baselines-w37-42.ts`](./baselines-w37-42.ts) — Steady-state BEFORE (`v0.22.1` `81466668f`) / AFTER (`0.22.1-bun` `HEAD` `5a1f1335c`) profiling driver for 4 headline Waves 37–42 hot paths (`markdown-streaming`, `packed-refs`, `agent-subscriptions`, `workspace-replica`) with verified `assert.deepEqual` parity.
+- **32 Interactive SVG Flamegraphs**:
   - **16 Wave 21 SVGs** (8 BEFORE + 8 AFTER `db9d8c5b7`):
     - `callgrind-{diff-frames,line-reader,text-match,ws-metrics}.svg` & `callgrind-*-after.svg`
     - `cpuprof-{diff-frames,line-reader,text-match,ws-metrics}.svg` & `cpuprof-*-after.svg`
   - **8 Waves 25–36 V8 CPU-Profile SVGs** (4 BEFORE + 4 AFTER):
     - `cpuprof-{codex-notifications,omp-rpc-events,markdown-math-scan,timeline-reconcile}-before.svg`
     - `cpuprof-{codex-notifications,omp-rpc-events,markdown-math-scan,timeline-reconcile}-after.svg`
+  - **8 Waves 37–42 V8 CPU-Profile SVGs** (4 BEFORE + 4 AFTER):
+    - `cpuprof-{markdown-streaming,packed-refs,agent-subscriptions,workspace-replica}-before.svg`
+    - `cpuprof-{markdown-streaming,packed-refs,agent-subscriptions,workspace-replica}-after.svg`
+
+---
+
+## BEFORE vs AFTER Waves 37–42 Comparison (Node v22.23.5 `--cpu-prof`)
+
+Headline server and app hot-path optimizations from Waves 37–42 (`paseo` branch `0.22.1-bun`, `HEAD` `5a1f1335c` vs `v0.22.1` baseline `81466668f`; `paseo/` kept read-only; baselines mirror the exact `81466668f` implementations in [`baselines-w37-42.ts`](./baselines-w37-42.ts)):
+1. **`markdown-streaming`** (Waves 37 & 42, `paseo/packages/app/src/components/markdown/{streaming,html,source}.ts`): fast-settle plain-paragraph/block detection, disabled unnecessary inline extensions, and incremental `head` sealing eliminating repeated `fromMarkdown` reparses across settled lines.
+2. **`packed-refs`** (Wave 42, `paseo/packages/server/src/git-metadata/internal/packed-refs.ts`): backward native `Buffer.lastIndexOf` with `matchPackedRefStartAt` validation replacing forward line-by-line scanning across raw `packed-refs` buffers.
+3. **`agent-subscriptions`** (Wave 38, `paseo/packages/server/src/server/agent/agent-subscriptions/index.ts`): `outgoingBySubscriber` / `incomingLocalByTarget` adjacency indexes, head-pointer BFS queue, backtracking DFS (`visited.add`/`delete`), and null-delimited target keys replacing `O(E²)` edge scans, `Set` cloning, `queue.shift()`, and `JSON.stringify` keys.
+4. **`workspace-replica`** (Waves 39–40, `paseo/packages/app/src/runtime/directory-sync/workspace-replica.ts`): `syncModes: "changes"` incremental delta batching (`applyWorkspaceBatchToMaps` / `flushBatchToStore`) replacing full `O(N)` map rebuilds and per-item store mutations.
+
+### 1. Wall Time, V8 GC Pressure & Peak RSS (`profile-waves37-42.ts --mode cpuprof`, identical workloads & `assert.deepEqual` parity)
+
+| Kernel | Workload (`profile-waves37-42.ts`) | Wall Time BEFORE | Wall Time AFTER | Speedup | V8 GC Self Time BEFORE → AFTER | Peak RSS BEFORE → AFTER |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| **`markdown-streaming`** | 40× streaming docs (table+code+math+HTML `<details>` + `prepareMarkdownSource`, checksum `1,516,640`) | 9,399.08 ms | **1,854.27 ms** | **5.07×** | 1,339.2 ms (9.77%) → **660.8 ms** (-50.7%) | 167.0 → **166.4 MiB** (-0.7 MiB) |
+| **`packed-refs`** | 350× lookups (late + mid ref on 100K-line ~8.9 MiB buffer, checksum `28,000`) | 45,650.22 ms | **1,731.69 ms** | **26.36×** | 1,019.9 ms (1.94%) → **489.6 ms** (-52.0%) | 163.9 → **166.9 MiB** (+3.0 MiB) |
+| **`agent-subscriptions`** | 250× transitive `refreshAwaitedCounts` on 1,200-node / ~1,800-edge DAG (checksum `8,512`) | 4,594.26 ms | **104.53 ms** | **43.95×** | 316.1 ms (4.13%) → **348.3 ms** (+10.2%)* | 169.2 → **167.4 MiB** (-1.7 MiB) |
+| **`workspace-replica`** | 40× incremental 2-workspace commits on 5,000-workspace / 100-project replica (checksum `384`) | 672.24 ms | **390.91 ms** | **1.72×** | 516.0 ms (10.31%) → **592.3 ms*** | 166.7 → **167.9 MiB** (+1.2 MiB) |
+
+*(\*In AFTER profiles for `agent-subscriptions` and `workspace-replica`, the steady-state kernel loop shrinks to `104.5 ms` and `390.9 ms`, so Node v22's fixed ~3.5s ESM + TypeScript-stripping startup accounts for most GC and process samples.)*
+
+### 2. Targeted V8 Flamegraph Self-Cost Reductions
+
+| Kernel | Targeted BEFORE Hotspot | Self Time BEFORE | Self Time AFTER | Reduction |
+| --- | --- | ---: | ---: | ---: |
+| **`markdown-streaming`** | `subtokenize` + `syntaxExtension` + `go` + `splice` + `compile` | 2,985.5 ms (21.78% self) | **314.9 ms (4.91% self)** | **-89.5%** |
+| **`markdown-streaming`** | `baselineParseBlocks` (incl.) | 8,729.8 ms (63.69% incl.) | **Off Top-8 incl.** | **—** |
+| **`packed-refs`** | `baselineScanPackedRefsBufferForRef` + `parsePackedRefLineRange` | 40,152.9 ms (76.37% self) | **1,797.8 ms (`indexOfBuffer` native, 31.05%)** | **-95.5%** |
+| **`agent-subscriptions`** | `canWatchReachWork` (self) | 4,098.3 ms (53.50% self) | **70.1 ms (1.93% self)** | **-98.3%** |
+| **`agent-subscriptions`** | `outgoingWatches` + `localAwaitedCount` + `awaitedCount` (self) | 562.9 ms (7.35% self) | **0 ms (off Top-8)** | **-100%** |
+| **`workspace-replica`** | `replace` + `preserveMapIdentity` + `reindexWorkspace` + `internWorkspaceRef` | 628.2 ms (12.55% self) | **178.8 ms (`applyWorkspaceBatchToMaps`, 4.67%)** | **-71.5%** |
 
 ---
 
@@ -90,6 +126,19 @@ Total process `Ir` includes ~1.6B fixed instructions for Node v22 startup, TypeS
 
 ```bash
 cd benchmarks/flamegraphs
+
+# 0. Waves 37-42 V8 CPU Profiles (BEFORE & AFTER) + Parity Check
+node --experimental-transform-types --import ./ts-resolve-hook.mjs profile-waves37-42.ts --verify-parity
+for k in markdown-streaming packed-refs agent-subscriptions workspace-replica; do
+  for v in before after; do
+    node --experimental-transform-types --import ./ts-resolve-hook.mjs --cpu-prof \
+      --cpu-prof-dir=. --cpu-prof-name="cpuprof-${k}-${v}.cpuprofile" \
+      profile-waves37-42.ts --kernel "$k" --variant "$v" --mode cpuprof
+    ./render-flamegraph.py "cpuprof-${k}-${v}.cpuprofile" \
+      -o "cpuprof-${k}-${v}.svg" --title "Paseo V8 CPU Profile: ${k} (${v^^})"
+    rm -f "cpuprof-${k}-${v}.cpuprofile"
+  done
+done
 
 # 1. Waves 25-36 V8 CPU Profiles (BEFORE & AFTER)
 for k in codex-notifications omp-rpc-events markdown-math-scan timeline-reconcile; do
