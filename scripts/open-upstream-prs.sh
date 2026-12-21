@@ -24,7 +24,7 @@ open_pr() {
   body="$(cat)"
   local head="${FORK_OWNER}:${branch}"
   local existing
-  existing="$(gh pr list --repo "$UPSTREAM_REPO" --state open --head "$head" --base "$BASE_BRANCH" --json url --jq ".[0].url // empty")"
+  existing="$(gh api -X GET "repos/${UPSTREAM_REPO}/pulls" -f state=open -f "head=${head}" -f "base=${BASE_BRANCH}" --jq '.[0].html_url // empty')"
   if [[ -n "$existing" ]]; then
     echo "[skip] $branch already has open PR: $existing"
     return 0
