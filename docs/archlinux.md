@@ -17,6 +17,10 @@ Bun, Node or Rust installation is needed at runtime. GTK 3 and WebKitGTK 4.1
 are package dependencies. The Wayland launcher and icon are installed system-wide
 with the matching `sh.paseo.bun` application ID.
 
+Both recipes also install the experimental GPUI client as `paseo-gpui`, with its
+runtime in `/usr/lib/paseo-gpui`. It needs a Vulkan driver and connects to a
+running daemon, for example one started by `paseo-bun-desktop`.
+
 ## Build from source
 
 The root `PKGBUILD` builds a pinned source commit with native Bun AOT and

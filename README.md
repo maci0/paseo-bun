@@ -79,6 +79,11 @@ All downloads are **0.22.4-bun.3**. Linux x64 also ships as an
 [AppImage](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.3/Paseo-Bun-0.22.4-bun.3-x86_64.AppImage)
 ([SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.3/Paseo-Bun-0.22.4-bun.3-x86_64.AppImage.sha256)).
 
+The experimental GPUI client for Linux x64 is a separate
+[archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.3/paseo-gpui-0.22.4-bun.3-linux-x64.tar.gz)
+([SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.3/paseo-gpui-0.22.4-bun.3-linux-x64.tar.gz.sha256)).
+It needs a Vulkan driver and connects to a running daemon. Both Arch packages install it as `paseo-gpui`.
+
 | Platform | Desktop | Checksum | CLI / web | Checksum |
 | --- | --- | --- | --- | --- |
 | Linux x64 | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.3/paseo-bun-desktop-0.22.4-bun.3-linux-x64-aot.tar.gz) | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.3/paseo-bun-desktop-0.22.4-bun.3-linux-x64-aot.tar.gz.sha256) | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.3/paseo-bun-0.22.4-bun.3-linux-x64-aot.tar.gz) | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.3/paseo-bun-0.22.4-bun.3-linux-x64-aot.tar.gz.sha256) |
