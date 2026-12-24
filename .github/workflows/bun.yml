@@ -127,8 +127,81 @@ jobs:
             paseo/packages/desktop-bun/src-tauri/target
           key: tauri-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('paseo/packages/desktop-bun/src-tauri/Cargo.lock') }}
 
+  gpui:
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    defaults:
+      run:
+        shell: bash
+        working-directory: paseo
+    env:
+      ONNXRUNTIME_NODE_INSTALL: skip
+      RN_GPUI_JS_ENGINE: v8
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/cache/restore@v4
+        id: gpui-cache
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            paseo/.artifacts/gpui/linux/target
+            paseo/.artifacts/gpui/linux/native-deps
+          key: gpui-linux-x64-${{ hashFiles('paseo/packages/app/gpui/desktop/Cargo.lock', 'paseo/packages/app/gpui/package-lock.json') }}
+          restore-keys: gpui-linux-x64-
+      - run: find .artifacts/gpui/linux/target -name CMakeCache.txt -delete 2>/dev/null || true
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang cmake ninja-build pkg-config \
+            libssl-dev libfontconfig-dev libfreetype-dev libvulkan-dev libwayland-dev \
+            libx11-xcb-dev libxcb1-dev libxcb-render0-dev libxcb-shape0-dev libxcb-shm0-dev \
+            libxcb-xfixes0-dev libxkbcommon-dev libxkbcommon-x11-dev
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run postinstall
+      # Skipping install scripts also skips the pinned grammar downloads.
+      - run: node postinstall.mjs
+        working-directory: paseo/packages/react-native-enriched-markdown
+      - run: npm run build:app-deps
+      - run: npm run gpui:install
+      - name: Build the GPUI client
+        env:
+          CARGO_BUILD_JOBS: "4"
+          CARGO_TARGET_DIR: ${{ github.workspace }}/paseo/.artifacts/gpui/linux/target
+          RN_GPUI_NATIVE_DEPS_CACHE: ${{ github.workspace }}/paseo/.artifacts/gpui/linux/native-deps
+        run: |
+          node scripts/gpui.mjs package-linux --out dist-gpui
+          version="$(node -p 'require("./packages/desktop-bun/package.json").version')"
+          cd dist-gpui
+          archive="paseo-gpui-$version-linux-x64.tar.gz"
+          mv paseo-gpui-experimental-linux-x64.tar.gz "$archive"
+          sha256sum "$archive" > "$archive.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paseo-gpui-linux-x64
+          path: paseo/dist-gpui/*
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/cache/save@v4
+        if: always() && steps.gpui-cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            paseo/.artifacts/gpui/linux/target
+            paseo/.artifacts/gpui/linux/native-deps
+          key: ${{ steps.gpui-cache.outputs.cache-primary-key }}
+
   release:
-    needs: [build]
+    needs: [build, gpui]
     if: startsWith(github.ref, 'refs/tags/bun-aot-v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
     runs-on: ubuntu-24.04
     permissions:
@@ -137,7 +210,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          pattern: paseo-bun-*-aot
+          pattern: paseo-*
           path: release-assets
           merge-multiple: true
       - name: Create or update GitHub release
@@ -146,10 +219,10 @@ jobs:
           RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
           shopt -s nullglob
-          assets=(release-assets/*-aot.tar.gz release-assets/*-aot.tar.gz.sha256 release-assets/*.AppImage release-assets/*.AppImage.sha256)
+          assets=(release-assets/*.tar.gz release-assets/*.tar.gz.sha256 release-assets/*.AppImage release-assets/*.AppImage.sha256)
           if published=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'); then
             missing=()
-            for archive in release-assets/*-aot.tar.gz release-assets/*.AppImage; do
+            for archive in release-assets/*.tar.gz release-assets/*.AppImage; do
               name=${archive##*/}
               if ! grep -Fxq -- "$name" <<< "$published" && ! grep -Fxq -- "$name.sha256" <<< "$published"; then
                 test -f "$archive.sha256"

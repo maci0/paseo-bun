@@ -28,6 +28,7 @@ archives = {
     for platform in ("linux-x64", "darwin-arm64", "darwin-x64", "win32-x64")
 }
 archives.add(f"Paseo-Bun-{version}-x86_64.AppImage")
+archives.add(f"paseo-gpui-{version}-linux-x64.tar.gz")
 expected = archives | {f"{name}.sha256" for name in archives}
 unexpected = assets.keys() - expected
 if unexpected:
