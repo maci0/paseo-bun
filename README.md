@@ -7,7 +7,7 @@
 
 [Paseo](https://github.com/getpaseo/paseo) **0.22.4** repackaged with a native Bun AOT CLI/daemon, an Elysia UI host, a Rust/Tauri v2 desktop window using the system WebView instead of Electron, and UI/server performance patches. Packaging follows [dsh-bun](https://github.com/evinelias/dsh-bun).
 
-[Releases (0.22.4-bun.3)](https://github.com/maci0/paseo-bun/releases/tag/bun-aot-v0.22.4-bun.3) ·
+[Releases (0.22.4-bun.4)](https://github.com/maci0/paseo-bun/releases/tag/bun-aot-v0.22.4-bun.4) ·
 [Desktop guide](docs/bun-desktop.md) ·
 [CLI guide](docs/bun-dist.md) ·
 [Build from source](docs/bun.md) ·
@@ -22,8 +22,8 @@ Pick your platform below, or grab an archive directly from the [downloads table]
 Use `darwin-arm64` for Apple Silicon or `darwin-x64` for Intel:
 
 ```sh
-release_url=https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.3
-archive=paseo-bun-desktop-0.22.4-bun.3-darwin-arm64-aot.tar.gz
+release_url=https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.4
+archive=paseo-bun-desktop-0.22.4-bun.4-darwin-arm64-aot.tar.gz
 curl -fLO "$release_url/$archive" &&
 curl -fLO "$release_url/$archive.sha256" &&
 shasum -a 256 -c "$archive.sha256" &&
@@ -40,8 +40,8 @@ Builds are ad-hoc signed without Apple notarization, so clearing the quarantine 
 Requires glibc 2.39+, GTK 3, and WebKitGTK 4.1 (Ubuntu 24.04 or newer with those libraries installed).
 
 ```sh
-release_url=https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.3
-archive=paseo-bun-desktop-0.22.4-bun.3-linux-x64-aot.tar.gz
+release_url=https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.4
+archive=paseo-bun-desktop-0.22.4-bun.4-linux-x64-aot.tar.gz
 curl -fLO "$release_url/$archive" &&
 curl -fLO "$release_url/$archive.sha256" &&
 sha256sum -c "$archive.sha256" &&
@@ -67,7 +67,7 @@ On Arch Linux / CachyOS, use the root [PKGBUILD](PKGBUILD) to build from source 
 Requires Microsoft WebView2 Runtime. Download the `win32-x64` archive and its checksum, verify with `Get-FileHash -Algorithm SHA256 <archive>`, then extract and run:
 
 ```powershell
-tar -xzf paseo-bun-desktop-0.22.4-bun.3-win32-x64-aot.tar.gz
+tar -xzf paseo-bun-desktop-0.22.4-bun.4-win32-x64-aot.tar.gz
 .\paseo-bun\paseo-bun-desktop.exe
 ```
 
@@ -75,21 +75,21 @@ Builds are not Authenticode signed, so Windows may show a publisher warning. Kee
 
 ## Downloads
 
-All downloads are **0.22.4-bun.3**. Linux x64 also ships as an
-[AppImage](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.3/Paseo-Bun-0.22.4-bun.3-x86_64.AppImage)
-([SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.3/Paseo-Bun-0.22.4-bun.3-x86_64.AppImage.sha256)).
+All downloads are **0.22.4-bun.4**. Linux x64 also ships as an
+[AppImage](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.4/Paseo-Bun-0.22.4-bun.4-x86_64.AppImage)
+([SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.4/Paseo-Bun-0.22.4-bun.4-x86_64.AppImage.sha256)).
 
 The experimental GPUI client for Linux x64 is a separate
-[archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.3/paseo-gpui-0.22.4-bun.3-linux-x64.tar.gz)
-([SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.3/paseo-gpui-0.22.4-bun.3-linux-x64.tar.gz.sha256)).
+[archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.4/paseo-gpui-0.22.4-bun.4-linux-x64.tar.gz)
+([SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.4/paseo-gpui-0.22.4-bun.4-linux-x64.tar.gz.sha256)).
 It needs a Vulkan driver and connects to a running daemon. Both Arch packages install it as `paseo-gpui`.
 
 | Platform | Desktop | Checksum | CLI / web | Checksum |
 | --- | --- | --- | --- | --- |
-| Linux x64 | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.3/paseo-bun-desktop-0.22.4-bun.3-linux-x64-aot.tar.gz) | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.3/paseo-bun-desktop-0.22.4-bun.3-linux-x64-aot.tar.gz.sha256) | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.3/paseo-bun-0.22.4-bun.3-linux-x64-aot.tar.gz) | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.3/paseo-bun-0.22.4-bun.3-linux-x64-aot.tar.gz.sha256) |
-| macOS Apple Silicon | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.3/paseo-bun-desktop-0.22.4-bun.3-darwin-arm64-aot.tar.gz) | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.3/paseo-bun-desktop-0.22.4-bun.3-darwin-arm64-aot.tar.gz.sha256) | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.3/paseo-bun-0.22.4-bun.3-darwin-arm64-aot.tar.gz) | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.3/paseo-bun-0.22.4-bun.3-darwin-arm64-aot.tar.gz.sha256) |
-| macOS Intel | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.3/paseo-bun-desktop-0.22.4-bun.3-darwin-x64-aot.tar.gz) | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.3/paseo-bun-desktop-0.22.4-bun.3-darwin-x64-aot.tar.gz.sha256) | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.3/paseo-bun-0.22.4-bun.3-darwin-x64-aot.tar.gz) | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.3/paseo-bun-0.22.4-bun.3-darwin-x64-aot.tar.gz.sha256) |
-| Windows x64 | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.3/paseo-bun-desktop-0.22.4-bun.3-win32-x64-aot.tar.gz) | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.3/paseo-bun-desktop-0.22.4-bun.3-win32-x64-aot.tar.gz.sha256) | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.3/paseo-bun-0.22.4-bun.3-win32-x64-aot.tar.gz) | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.3/paseo-bun-0.22.4-bun.3-win32-x64-aot.tar.gz.sha256) |
+| Linux x64 | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.4/paseo-bun-desktop-0.22.4-bun.4-linux-x64-aot.tar.gz) | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.4/paseo-bun-desktop-0.22.4-bun.4-linux-x64-aot.tar.gz.sha256) | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.4/paseo-bun-0.22.4-bun.4-linux-x64-aot.tar.gz) | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.4/paseo-bun-0.22.4-bun.4-linux-x64-aot.tar.gz.sha256) |
+| macOS Apple Silicon | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.4/paseo-bun-desktop-0.22.4-bun.4-darwin-arm64-aot.tar.gz) | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.4/paseo-bun-desktop-0.22.4-bun.4-darwin-arm64-aot.tar.gz.sha256) | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.4/paseo-bun-0.22.4-bun.4-darwin-arm64-aot.tar.gz) | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.4/paseo-bun-0.22.4-bun.4-darwin-arm64-aot.tar.gz.sha256) |
+| macOS Intel | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.4/paseo-bun-desktop-0.22.4-bun.4-darwin-x64-aot.tar.gz) | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.4/paseo-bun-desktop-0.22.4-bun.4-darwin-x64-aot.tar.gz.sha256) | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.4/paseo-bun-0.22.4-bun.4-darwin-x64-aot.tar.gz) | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.4/paseo-bun-0.22.4-bun.4-darwin-x64-aot.tar.gz.sha256) |
+| Windows x64 | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.4/paseo-bun-desktop-0.22.4-bun.4-win32-x64-aot.tar.gz) | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.4/paseo-bun-desktop-0.22.4-bun.4-win32-x64-aot.tar.gz.sha256) | [Archive](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.4/paseo-bun-0.22.4-bun.4-win32-x64-aot.tar.gz) | [SHA-256](https://github.com/maci0/paseo-bun/releases/download/bun-aot-v0.22.4-bun.4/paseo-bun-0.22.4-bun.4-win32-x64-aot.tar.gz.sha256) |
 
 Keep the entire extracted `paseo-bun/` directory together; it holds native addons, bundled plugins, notices, and web assets. Both archive types unpack to `paseo-bun/`, so extract them into separate directories if you compare both. Older releases are on the [releases page](https://github.com/maci0/paseo-bun/releases).
 
