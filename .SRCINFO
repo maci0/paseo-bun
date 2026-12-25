@@ -32,7 +32,7 @@ pkgbase = paseo-bun
 	options = !strip
 	options = !debug
 	options = !lto
-	source = paseo-bun-source::git+https://github.com/maci0/paseo.git#commit=a3c4241f38ad09db605deb003fa5d8ed4aade1a6
+	source = paseo-bun-source::git+https://github.com/maci0/paseo.git#commit=f5a8be2392422779fda863ad49e2906f6495e226
 	source = bun-1.5.0-linux-x64-baseline.zip::https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-x64-baseline.zip
 	sha256sums = SKIP
 	sha256sums = 95e57eecbe15d4570b0353bad0e9eee33656c8a4e533aee867781adbe2da701d
