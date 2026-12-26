@@ -6,7 +6,7 @@ pkgdesc='Paseo desktop and daemon with native Bun AOT, Elysia, Tauri v2 and UI p
 arch=('x86_64')
 url='https://github.com/maci0/paseo-bun'
 license=('Apache-2.0')
-depends=('glibc' 'gcc-libs' 'gtk3' 'webkit2gtk-4.1' 'openssl' 'zlib' 'git'
+depends=('glibc' 'libgcc' 'libstdc++' 'gtk3' 'webkit2gtk-4.1' 'openssl' 'zlib' 'git'
          'libxkbcommon' 'libxkbcommon-x11' 'libxcb' 'libatomic' 'vulkan-icd-loader' 'fontconfig' 'wayland')
 makedepends=('nodejs>=24' 'npm' 'rust' 'pkgconf' 'clang' 'cmake' 'ninja')
 optdepends=('openssh: SSH connections and Git remotes'
