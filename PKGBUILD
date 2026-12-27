@@ -1,7 +1,7 @@
 # Maintainer: Paseo Bun contributors
 pkgname=paseo-bun
 pkgver=0.22.4
-pkgrel=6
+pkgrel=7
 pkgdesc='Paseo desktop and daemon with native Bun AOT, Elysia, Tauri v2 and UI performance patches'
 arch=('x86_64')
 url='https://github.com/maci0/paseo-bun'
@@ -13,7 +13,7 @@ optdepends=('openssh: SSH connections and Git remotes'
             'vulkan-driver: GPU rendering in paseo-gpui')
 conflicts=('paseo-bun-bin')
 options=('!strip' '!debug' '!lto')
-_commit=31d292bd386896d0b13b8d4204b5a79541bf6c3f
+_commit=7ce4f15e6363c73910dc8f6dbcf7999dc175b0f6
 _bunver=1.5.0
 source=("paseo-bun-source::git+https://github.com/maci0/paseo.git#commit=${_commit}"
         "bun-${_bunver}-linux-x64-baseline.zip::https://github.com/oven-sh/bun/releases/download/bun-v${_bunver}/bun-linux-x64-baseline.zip")
