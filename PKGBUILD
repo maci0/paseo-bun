@@ -13,7 +13,7 @@ optdepends=('openssh: SSH connections and Git remotes'
             'vulkan-driver: GPU rendering in paseo-gpui')
 conflicts=('paseo-bun-bin')
 options=('!strip' '!debug' '!lto')
-_commit=03c0a9836cea53f722f56d8d29eb44aa77a021d4
+_commit=e0165b33419ee66dbb808cdc32918e79e1f7ee4f
 _bunver=1.5.0
 source=("paseo-bun-source::git+https://github.com/maci0/paseo.git#commit=${_commit}"
         "bun-${_bunver}-linux-x64-baseline.zip::https://github.com/oven-sh/bun/releases/download/bun-v${_bunver}/bun-linux-x64-baseline.zip")
