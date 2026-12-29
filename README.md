@@ -5,6 +5,13 @@
   </picture>
 </h1>
 
+> [!IMPORTANT]
+> Paseo Bun is no longer developed, and this repository is archived. Work continues in
+> [turbopaseo](https://github.com/maci0/turbopaseo), native builds of Paseo compiled with Porffor.
+>
+> The last release is [0.22.4-bun.9](https://github.com/maci0/paseo-bun/releases/tag/bun-aot-v0.22.4-bun.9).
+> The commands and download links below still point to 0.22.4-bun.7.
+
 [Paseo](https://github.com/getpaseo/paseo) **0.22.4** repackaged with a native Bun AOT CLI/daemon, an Elysia UI host, a Rust/Tauri v2 desktop window using the system WebView instead of Electron, and UI/server performance patches. Packaging follows [dsh-bun](https://github.com/evinelias/dsh-bun).
 
 [Releases (0.22.4-bun.7)](https://github.com/maci0/paseo-bun/releases/tag/bun-aot-v0.22.4-bun.7) ·
